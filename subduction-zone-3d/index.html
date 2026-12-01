@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subductiezone — Interactieve 3D Geologische Simulatie</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/controls/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene-canvas"></canvas>
+
+    <!-- 3D Geprojecteerde Labels -->
+    <div id="labels-layer"></div>
+
+    <!-- Wetenschappelijke Bovenbalk -->
+    <header id="top-bar" class="sci-panel">
+      <div class="brand">
+        <div class="sci-mark" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <div>
+          <h1>Simulatie van Tektonische Subductie</h1>
+          <p class="subtitle">3D Convergente Plaatgrens &amp; Ontwikkeling van Vulkanische Boog</p>
+        </div>
+      </div>
+
+      <!-- Visuele Oorzakelijke Keten -->
+      <nav class="causal-chain" id="causal-chain" aria-label="Geologische oorzakelijke keten">
+        <span class="chain-node" data-phase="0">Oceanische Plaat</span>
+        <span class="chain-arrow">→</span>
+        <span class="chain-node" data-phase="2">Subductie</span>
+        <span class="chain-arrow">→</span>
+        <span class="chain-node" data-phase="4">Waterafgifte</span>
+        <span class="chain-arrow">→</span>
+        <span class="chain-node" data-phase="5">Mantelsmelting</span>
+        <span class="chain-arrow">→</span>
+        <span class="chain-node" data-phase="6">Magmavorming</span>
+        <span class="chain-arrow">→</span>
+        <span class="chain-node" data-phase="7">Magmakamer</span>
+        <span class="chain-arrow">→</span>
+        <span class="chain-node" data-phase="8">Vulkaan</span>
+      </nav>
+
+      <div class="top-controls">
+        <button id="btn-labels" class="sci-btn active" title="Labels aan/uit zetten (L)">Labels: AAN</button>
+        <button id="btn-reset-cam" class="sci-btn" title="Herstel 45°-helikopteraanzicht (R)">45°-aanzicht</button>
+      </div>
+    </header>
+
+    <!-- Fase-uitlegpaneel -->
+    <aside id="phase-panel" class="sci-panel">
+      <div class="phase-header">
+        <span class="phase-badge" id="phase-badge">FASE 1 VAN 10</span>
+        <span class="phase-tag" id="phase-tag">GESCHEIDEN PLATEN</span>
+      </div>
+      <h2 id="phase-title">Gescheiden Platen</h2>
+      <p id="phase-text" class="phase-lead">
+        "De oceanische en continentale platen bewegen naar elkaar toe."
+      </p>
+      <p id="phase-detail" class="phase-detail"></p>
+
+      <div class="legend-grid">
+        <div class="legend-item"><i class="swatch oceanic"></i> Oceanische Plaat</div>
+        <div class="legend-item"><i class="swatch continent"></i> Continentale Plaat</div>
+        <div class="legend-item"><i class="swatch mantle"></i> Bovenmantel</div>
+        <div class="legend-item"><i class="swatch astheno"></i> Asthenosfeer</div>
+        <div class="legend-item"><i class="swatch melt"></i> Smelting / Magma</div>
+        <div class="legend-item"><i class="swatch water"></i> Water (H₂O)</div>
+      </div>
+    </aside>
+
+    <!-- Klik-voor-uitleg Onderdelenpaneel -->
+    <aside id="feature-panel" class="sci-panel hidden">
+      <div class="feature-header">
+        <span class="feature-tag" id="feature-tag">GEOLOGISCH ONDERDEEL</span>
+        <button id="btn-close-feature" class="icon-btn" aria-label="Sluit paneel">&times;</button>
+      </div>
+      <h3 id="feature-title">Oceanische Plaat</h3>
+      <div class="explain-stack" id="feature-explain"></div>
+      <div class="feature-metrics" id="feature-metrics"></div>
+    </aside>
+
+    <!-- Aanwijstooltip -->
+    <div id="hover-toast" class="hidden">
+      Klik om te inspecteren: <strong id="hover-name">Onderdeel</strong>
+    </div>
+
+    <!-- Onderste Tijdlijn & Helikoptercamera-bediening -->
+    <footer id="timeline-bar" class="sci-panel">
+      <div class="timeline-top-row">
+        <div class="timeline-controls">
+          <button id="btn-prev" class="ctrl-btn" title="Vorige fase">⏮ Vorige</button>
+          <button id="btn-play" class="ctrl-btn primary" title="Simulatie afspelen">▶ Afspelen</button>
+          <button id="btn-pause" class="ctrl-btn" title="Simulatie pauzeren">⏸ Pauze</button>
+          <button id="btn-next" class="ctrl-btn" title="Volgende fase">Volgende ⏭</button>
+        </div>
+
+        <div class="slider-wrap">
+          <label for="timeline-slider" class="sr-only">Geologische Tijdlijn</label>
+          <input id="timeline-slider" type="range" min="0" max="10" step="0.01" value="0.5" />
+          <div class="phase-ticks" id="phase-ticks"></div>
+        </div>
+
+        <div class="camera-presets">
+          <button class="cam-btn active" data-preset="overview">45° Overzicht</button>
+          <button class="cam-btn" data-preset="trench">Diepzeetrog</button>
+          <button class="cam-btn" data-preset="mantle">Ondergronds</button>
+          <button class="cam-btn" data-preset="volcano">Vulkaan</button>
+        </div>
+      </div>
+      <div class="controls-hint">
+        Helikopter-orbitcamera: Sleep om te draaien • Scroll om te zoomen • Rechtermuisknop om te pannen • Versleep de tijdlijn of klik op een aardlaag voor uitleg
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

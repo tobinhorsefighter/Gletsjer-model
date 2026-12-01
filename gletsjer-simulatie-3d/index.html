@@ -6,7 +6,7 @@
   <title>GletsjerSim 3D — Interactieve Alpiene Gletsjersimulatie</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -42,20 +42,24 @@
     <header id="top-bar">
       <div class="brand">
         <div class="brand-icon" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <path d="M2 20L9 6l4 7 3-4 6 11H2z" />
-            <path d="M9 6l2 4 2-1.5" stroke="#7dd3fc" />
+            <path d="M9 6l2 4 2-1.5" stroke="#967D54" />
           </svg>
         </div>
         <div>
           <h1>GletsjerSim 3D</h1>
-          <p class="brand-sub">Alpiene Geologie &amp; Klimaat</p>
+          <p class="brand-sub">Alpiene geologie &amp; klimaat</p>
         </div>
       </div>
 
       <nav id="section-nav" aria-label="Onderdelen van de simulatie"></nav>
 
       <div class="top-actions">
+        <button id="btn-glossary" class="icon-btn" title="Overzicht van alle begrippen in dit model">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Begrippen</span>
+        </button>
         <button id="btn-play-pause" class="icon-btn" title="Animatie pauzeren/hervatten">
           <svg id="icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
           <svg id="icon-play" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
@@ -120,7 +124,33 @@
         <button id="popup-close" class="mini-btn" aria-label="Sluiten">&times;</button>
       </div>
       <p id="popup-text" class="popup-text"></p>
+      <div id="popup-photo-wrap" class="popup-photo-wrap hidden">
+        <button type="button" id="popup-photo-btn" class="real-photo-btn" title="Klik om de praktijkfoto te vergroten">
+          <img id="popup-photo-img" alt="" />
+        </button>
+        <p id="popup-photo-caption" class="popup-photo-caption"></p>
+      </div>
       <div id="popup-details" class="popup-details"></div>
+    </div>
+
+    <!-- Glossary / Begrippenoverzicht Modal -->
+    <div id="glossary-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-title">
+      <div class="glossary-dialog glass-panel">
+        <div class="glossary-header">
+          <div>
+            <span class="section-badge" id="glossary-count">Begrippenlijst · 8 onderdelen</span>
+            <h2 id="glossary-title">Alle begrippen in dit gletsjermodel</h2>
+          </div>
+          <button id="glossary-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+        </div>
+
+        <div class="glossary-toolbar">
+          <input id="glossary-search" class="glossary-search" type="search" placeholder="Zoek op begrip, proces of uitleg..." aria-label="Zoek een begrip" />
+          <div id="glossary-filters" class="glossary-filters" role="tablist" aria-label="Filter op onderdeel"></div>
+        </div>
+
+        <div id="glossary-list" class="glossary-list"></div>
+      </div>
     </div>
 
     <!-- Real-World Photo Lightbox Modal -->

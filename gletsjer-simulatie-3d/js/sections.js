@@ -213,6 +213,13 @@ window.GlacierSim = window.GlacierSim || {};
               'Stenen vastgevroren onderin het ijs schuren krassen in het gesteente (abrasie), terwijl ijs in rotsspleten hele rotsblokken losrukt (plucking).',
             details:
               'Al het losgerukte gesteente en gruis wordt door de gletsjer meegenomen naar beneden (puintransport) en vormt later de morenen.',
+            photo: {
+              key: 'abrasie',
+              src: 'img/abrasie-praktijk.jpg',
+              title: 'In het echt: abrasie en gletsjerkrassen op gladgeschuurde rots',
+              alt: 'Echte foto van gletsjerkrassen (abrasie) uitgeslepen in hard gesteente',
+              caption: 'Diepe, evenwijdige gletsjerkrassen en ribbels in de rotsbodem, uitgeschuurd door stenen onderin het bewegende gletsjerijs.'
+            },
             getPos: () => {
               const z = -2;
               const cx = T.valleyCenterX(z) + 3.0;
@@ -431,6 +438,13 @@ window.GlacierSim = window.GlacierSim || {};
               'Doordat er in de zomer veel meer ijs smelt dan er in de winter aan sneeuw bijkomt, trekt de gletsjertong zich razendsnel bergopwaarts terug.',
             details:
               'Bij hoge CO₂-uitstoot kan meer dan 90% van het Alpiene gletsjervolume vóór 2100 verdwijnen, met grote gevolgen voor de drinkwater- en riviervoorziening in Europa.',
+            photo: {
+              key: 'retreat',
+              src: 'img/terugtrekking-praktijk.jpg',
+              title: 'In het echt: terugtrekking van een Alpiene gletsjer (voor & na)',
+              alt: 'Voor- en nafoto van een terugtrekkende Alpiene gletsjer',
+              caption: 'Links: dikke gletsjertong met gletsjerpoort. Rechts: hetzelfde dal na sterke terugtrekking met kale rotsbodem.'
+            },
             getPos: () => {
               const snoutZ = GS.AppState ? GS.AppState.retreatClimate.snoutZ : 0;
               const z = Math.max(-52, snoutZ - 8);
@@ -445,6 +459,13 @@ window.GlacierSim = window.GlacierSim || {};
               'In de uitgeschuurde kom achter de oude eindmorene verzamelt zich smeltwater en ontstaat een turquoise gletsjermeer.',
             details:
               'De melkachtig-turquoise kleur komt door fijn vermalen rotsmeel in het water. Zulke meren zijn kwetsbaar voor doorbraken (GLOFs) als de losse morenewal bezwijkt.',
+            photo: {
+              key: 'gletsjermeer',
+              src: 'img/gletsjermeer-praktijk.jpg',
+              title: 'In het echt: proglaciaal gletsjermeer voor een terugtrekkende gletsjer',
+              alt: 'Echte foto van een melkachtig-turquoise gletsjermeer aan de voet van een Alpiene gletsjer',
+              caption: 'Een echt proglaciaal gletsjermeer voor de gletsjertong: het fijne rotsmeel (gletsjermelk) geeft het water de kenmerkende melkachtig-groene kleur.'
+            },
             getPos: () => {
               const climate = GS.AppState ? GS.AppState.retreatClimate : null;
               if (!climate || climate.lakeFill < 0.08) return null;

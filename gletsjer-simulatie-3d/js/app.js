@@ -220,6 +220,16 @@ window.GlacierSim = window.GlacierSim || {};
     const lightboxCaption = document.getElementById('lightbox-caption');
     const lightboxClose = document.getElementById('lightbox-close');
 
+    function getPhotoSrc(key, fallbackPath) {
+      if (GS.PHOTO_DATA_URIS && GS.PHOTO_DATA_URIS[key]) {
+        return GS.PHOTO_DATA_URIS[key];
+      }
+      if (key === 'retreat' && GS.RETREAT_PHOTO_DATA_URI) {
+        return GS.RETREAT_PHOTO_DATA_URI;
+      }
+      return fallbackPath;
+    }
+
     function openPhotoLightbox(src, title, caption) {
       if (!photoLightbox || !lightboxImg) return;
       lightboxImg.src = src;
@@ -232,15 +242,240 @@ window.GlacierSim = window.GlacierSim || {};
       if (photoLightbox) photoLightbox.classList.add('hidden');
     }
 
+    GS.openPhotoLightbox = openPhotoLightbox;
+
     if (lightboxClose) lightboxClose.addEventListener('click', closePhotoLightbox);
     if (photoLightbox) {
       photoLightbox.addEventListener('click', (e) => {
         if (e.target === photoLightbox) closePhotoLightbox();
       });
     }
+
+    // --- GLOSSARY / BEGRIPPENOVERZICHT MODAL ---
+    const btnGlossary = document.getElementById('btn-glossary');
+    const glossaryModal = document.getElementById('glossary-modal');
+    const glossaryClose = document.getElementById('glossary-close');
+    const glossarySearch = document.getElementById('glossary-search');
+    const glossaryFilters = document.getElementById('glossary-filters');
+    const glossaryList = document.getElementById('glossary-list');
+    const glossaryCount = document.getElementById('glossary-count');
+
+    let glossaryActiveSection = 'all';
+
+    function buildGlossaryEntries() {
+      const entries = [];
+      sections.forEach((sec, secIdx) => {
+        (sec.hotspots || []).forEach((h) => {
+          // Split Abrasie & Plucking into two crystal-clear dedicated concepts in the glossary
+          if (h.id === 'abrasie-plucking') {
+            entries.push({
+              term: 'Abrasie (gletsjerkrassen)',
+              definition:
+                'Stenen en rotsgruis die vastgevroren zitten onderin de gletsjer schuren als grof schuurpapier over de rotsbodem en laten gladde rotsvlakken en evenwijdige gletsjerkrassen achter.',
+              details:
+                'De richting van gletsjerkrassen op kale rotsbodems laat geologen nog duizenden jaren later zien in welke richting de gletsjer heeft gestroomd.',
+              sectionIndex: secIdx,
+              sectionNum: sec.num,
+              sectionShort: sec.shortTitle,
+              hotspotId: h.id,
+              photo: h.photo
+            });
+            entries.push({
+              term: 'Plucking (losrukken)',
+              definition:
+                'Smeltwater dringt door in barsten en spleten van de rotsbodem, bevriest daar weer vast aan de gletsjer en rukt hele rotsblokken los zodra het ijs verder beweegt.',
+              details:
+                'Samen met abrasie verbreedt en verdiept plucking een smal V-dal tot een breed, steilwandig U-dal en levert het het grootste deel van het puin voor de morenen.',
+              sectionIndex: secIdx,
+              sectionNum: sec.num,
+              sectionShort: sec.shortTitle,
+              hotspotId: h.id,
+              photo: null
+            });
+            return;
+          }
+
+          entries.push({
+            term: h.label,
+            definition: h.popup,
+            details: h.details || '',
+            sectionIndex: secIdx,
+            sectionNum: sec.num,
+            sectionShort: sec.shortTitle,
+            hotspotId: h.id,
+            photo: h.photo || null
+          });
+        });
+
+        // Add Massabalans as an explicit core concept under Seizoenen
+        if (sec.id === 'seasons') {
+          entries.push({
+            term: 'Massabalans (neemt toe / neemt af)',
+            definition:
+              'Het verschil tussen de hoeveelheid sneeuw die een gletsjer in de winter krijgt (neemt toe / accumulatie) en de hoeveelheid ijs die in de zomer wegsmelt (neemt af / ablatie).',
+            details:
+              'Bij een positieve massabalans groeit de gletsjer aan en schuift de tong naar voren; bij een langdurig negatieve massabalans door klimaatopwarming krimpt de gletsjer en trekt zij terug.',
+            sectionIndex: secIdx,
+            sectionNum: sec.num,
+            sectionShort: sec.shortTitle,
+            hotspotId: 'seizoens-sneeuwgrens',
+            photo: null
+          });
+        }
+      });
+      return entries;
+    }
+
+    const glossaryEntries = buildGlossaryEntries();
+
+    function renderGlossaryFilters() {
+      if (!glossaryFilters) return;
+      glossaryFilters.innerHTML = '';
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.className = `glossary-filter-btn ${glossaryActiveSection === 'all' ? 'is-active' : ''}`;
+      allBtn.textContent = `Alle (${glossaryEntries.length})`;
+      allBtn.addEventListener('click', () => {
+        glossaryActiveSection = 'all';
+        renderGlossaryFilters();
+        renderGlossaryItems();
+      });
+      glossaryFilters.appendChild(allBtn);
+
+      sections.forEach((sec, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `glossary-filter-btn ${glossaryActiveSection === idx ? 'is-active' : ''}`;
+        btn.textContent = `${sec.num} ${sec.shortTitle}`;
+        btn.addEventListener('click', () => {
+          glossaryActiveSection = idx;
+          renderGlossaryFilters();
+          renderGlossaryItems();
+        });
+        glossaryFilters.appendChild(btn);
+      });
+    }
+
+    function renderGlossaryItems() {
+      if (!glossaryList) return;
+      const q = (glossarySearch ? glossarySearch.value : '').trim().toLowerCase();
+      const filtered = glossaryEntries.filter((item) => {
+        if (glossaryActiveSection !== 'all' && item.sectionIndex !== glossaryActiveSection) {
+          return false;
+        }
+        if (!q) return true;
+        return (
+          item.term.toLowerCase().includes(q) ||
+          item.definition.toLowerCase().includes(q) ||
+          item.details.toLowerCase().includes(q) ||
+          item.sectionShort.toLowerCase().includes(q)
+        );
+      });
+
+      if (glossaryCount) {
+        glossaryCount.textContent = `${filtered.length} van ${glossaryEntries.length} begrippen · ${sections.length} onderdelen`;
+      }
+
+      if (!filtered.length) {
+        glossaryList.innerHTML = '<div class="glossary-empty">Geen begrippen gevonden voor deze zoekopdracht.</div>';
+        return;
+      }
+
+      glossaryList.innerHTML = '';
+      filtered.forEach((item) => {
+        const card = document.createElement('article');
+        card.className = 'glossary-item';
+
+        const photoSrc = item.photo ? getPhotoSrc(item.photo.key, item.photo.src) : '';
+        card.innerHTML = `
+          <div class="glossary-item-head">
+            <h3 class="glossary-term">${item.term}</h3>
+            <span class="glossary-sec-tag">${item.sectionNum} · ${item.sectionShort}</span>
+          </div>
+          <p class="glossary-def">${item.definition}</p>
+          ${item.details ? `<p class="glossary-extra">${item.details}</p>` : ''}
+          ${
+            item.photo
+              ? `<button type="button" class="glossary-thumb-btn" title="Klik om de praktijkfoto te vergroten">
+                   <img src="${photoSrc}" alt="${item.photo.alt || item.term}" />
+                 </button>`
+              : ''
+          }
+          <div class="glossary-item-foot">
+            <span class="metric-label">Onderdeel ${item.sectionNum} / ${sections.length}</span>
+            <button type="button" class="glossary-jump-btn">Bekijk in 3D &rarr;</button>
+          </div>
+        `;
+
+        if (item.photo) {
+          const thumbBtn = card.querySelector('.glossary-thumb-btn');
+          if (thumbBtn) {
+            thumbBtn.addEventListener('click', () => {
+              openPhotoLightbox(photoSrc, item.photo.title || item.term, item.photo.caption || item.definition);
+            });
+          }
+        }
+
+        const jumpBtn = card.querySelector('.glossary-jump-btn');
+        if (jumpBtn) {
+          jumpBtn.addEventListener('click', () => {
+            closeGlossaryModal();
+            goToSection(item.sectionIndex);
+            // If jumping specifically to Gletsjermeer, advance retreat year so the lake is visibly filled!
+            if (item.hotspotId === 'gletsjermeer') {
+              appState.retreatAutoPlay = false;
+              appState.retreatYear = 2065;
+              syncSceneToState(true);
+              renderSectionControls();
+            }
+            if (item.hotspotId) {
+              setTimeout(() => hotspotMgr.openById(item.hotspotId), 120);
+            }
+          });
+        }
+
+        glossaryList.appendChild(card);
+      });
+    }
+
+    function openGlossaryModal() {
+      if (!glossaryModal) return;
+      renderGlossaryFilters();
+      renderGlossaryItems();
+      glossaryModal.classList.remove('hidden');
+      if (btnGlossary) btnGlossary.classList.add('active');
+    }
+
+    function closeGlossaryModal() {
+      if (!glossaryModal) return;
+      glossaryModal.classList.add('hidden');
+      if (btnGlossary) btnGlossary.classList.remove('active');
+    }
+
+    if (btnGlossary) {
+      btnGlossary.addEventListener('click', () => {
+        if (glossaryModal && !glossaryModal.classList.contains('hidden')) {
+          closeGlossaryModal();
+        } else {
+          openGlossaryModal();
+        }
+      });
+    }
+    if (glossaryClose) glossaryClose.addEventListener('click', closeGlossaryModal);
+    if (glossarySearch) glossarySearch.addEventListener('input', renderGlossaryItems);
+    if (glossaryModal) {
+      glossaryModal.addEventListener('click', (e) => {
+        if (e.target === glossaryModal) closeGlossaryModal();
+      });
+    }
+
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && photoLightbox && !photoLightbox.classList.contains('hidden')) {
-        closePhotoLightbox();
+      if (e.key === 'Escape') {
+        if (photoLightbox && !photoLightbox.classList.contains('hidden')) {
+          closePhotoLightbox();
+        } else if (glossaryModal && !glossaryModal.classList.contains('hidden')) {
+          closeGlossaryModal();
+        }
       }
     });
 
@@ -414,7 +649,7 @@ window.GlacierSim = window.GlacierSim || {};
             </div>
             <input id="slider-movement-years" class="sim-slider" type="range" min="0" max="50" step="0.2" value="${yrs}" />
             <div class="slider-ticks"><span>0 jr</span><span>10 jr</span><span>25 jr</span><span>50 jr</span></div>
-            <div id="movement-phase-lbl" style="font-size:11.5px;color:#cbd5e1;text-align:center;padding:2px 0;">${getMovementPhaseLabel(yrs)}</div>
+            <div id="movement-phase-lbl" class="phase-caption">${getMovementPhaseLabel(yrs)}</div>
             <div class="toggle-btn-group">
               <button id="btn-movement-replay" class="seg-btn active">↺ Opnieuw (0 jr)</button>
               <button id="btn-movement-loop" class="seg-btn ${appState.movementLoop ? 'active' : ''}">Herhalen: ${appState.movementLoop ? 'Aan' : 'Uit'}</button>
@@ -469,6 +704,9 @@ window.GlacierSim = window.GlacierSim || {};
           syncSceneToState(true);
         });
       } else if (sec.id === 'erosion') {
+        const abrasiePhotoSrc = getPhotoSrc('abrasie', 'img/abrasie-praktijk.jpg');
+        const abrasiePhotoCaption =
+          'Gletsjerkrassen en diepe schuursporen (abrasie) in harde rots, uitgeslepen door vastgevroren stenen onderin een bewegende gletsjer.';
         secControls.innerHTML = `
           <div class="control-box">
             <div class="control-row">
@@ -489,7 +727,27 @@ window.GlacierSim = window.GlacierSim || {};
               <input id="chk-erosion-xray" type="checkbox" ${appState.erosionXrayIce ? 'checked' : ''} />
             </label>
           </div>
+          <figure class="real-photo-card">
+            <div class="real-photo-header">
+              <span class="control-label">In het echt &middot; Abrasie</span>
+              <button type="button" id="btn-abrasie-photo-zoom" class="real-photo-zoom-hint">Vergroot</button>
+            </div>
+            <button type="button" id="btn-abrasie-photo" class="real-photo-btn" title="Klik om de abrasiefoto te vergroten">
+              <img src="${abrasiePhotoSrc}" alt="Echte foto van gletsjerkrassen (abrasie) op gladgeschuurde rots" />
+            </button>
+            <figcaption class="real-photo-caption">${abrasiePhotoCaption}</figcaption>
+          </figure>
         `;
+        const openAbrasiePhoto = () =>
+          openPhotoLightbox(
+            abrasiePhotoSrc,
+            'In het echt: abrasie en gletsjerkrassen op gladgeschuurde rots',
+            abrasiePhotoCaption
+          );
+        const btnAbr = document.getElementById('btn-abrasie-photo');
+        const btnAbrZoom = document.getElementById('btn-abrasie-photo-zoom');
+        if (btnAbr) btnAbr.addEventListener('click', openAbrasiePhoto);
+        if (btnAbrZoom) btnAbrZoom.addEventListener('click', openAbrasiePhoto);
         document.getElementById('btn-split-on').addEventListener('click', () => {
           appState.splitScreenActive = true;
           appState.erosionProgress = 1.0;
@@ -567,7 +825,7 @@ window.GlacierSim = window.GlacierSim || {};
             </div>
             <input id="slider-season-month" class="sim-slider" type="range" min="0" max="11.9" step="0.05" value="${appState.seasonMonth.toFixed(2)}" />
             <div class="slider-ticks"><span>Winter</span><span>Lente</span><span>Zomer</span><span>Herfst</span></div>
-            <div id="season-phase-lbl" style="font-size:11.5px;color:#cbd5e1;text-align:center;padding:2px 0;">${s.phaseLabel} &middot; lengte ${s.lengthKm.toFixed(1).replace('.', ',')} km</div>
+            <div id="season-phase-lbl" class="phase-caption">${s.phaseLabel} &middot; lengte ${s.lengthKm.toFixed(1).replace('.', ',')} km</div>
             <div class="toggle-btn-group">
               <button type="button" class="seg-btn season-pick-btn ${s.seasonId === 'winter' ? 'active' : ''}" data-season-month="0.5" data-season-id="winter">Winter (Jan)</button>
               <button type="button" class="seg-btn season-pick-btn ${s.seasonId === 'spring' ? 'active' : ''}" data-season-month="3.5" data-season-id="spring">Lente (Apr)</button>
@@ -620,9 +878,12 @@ window.GlacierSim = window.GlacierSim || {};
         });
       } else if (sec.id === 'retreat') {
         const c = appState.retreatClimate;
-        const retreatPhotoSrc = GS.RETREAT_PHOTO_DATA_URI || 'img/terugtrekking-praktijk.jpg';
+        const retreatPhotoSrc = getPhotoSrc('retreat', 'img/terugtrekking-praktijk.jpg');
         const retreatPhotoCaption =
           'Links: een dikke gletsjertong met gletsjerpoort en smeltwaterrivier (let op de wandelaar rechtsonder voor schaal). Rechts: hetzelfde dal na sterke terugtrekking, met kale rotsbodem en een kleine ijsrest.';
+        const lakePhotoSrc = getPhotoSrc('gletsjermeer', 'img/gletsjermeer-praktijk.jpg');
+        const lakePhotoCaption =
+          'Een echt proglaciaal gletsjermeer voor een terugtrekkende Alpiene gletsjer: fijn vermalen rotsmeel (gletsjermelk) kleurt het smeltwater melkachtig groen-turquoise.';
         secControls.innerHTML = `
           <div class="control-box">
             <div class="control-row">
@@ -631,7 +892,7 @@ window.GlacierSim = window.GlacierSim || {};
             </div>
             <input id="slider-year" class="sim-slider" type="range" min="1850" max="2100" step="1" value="${appState.retreatYear}" />
             <div class="slider-ticks"><span>1850</span><span>1950</span><span>2025</span><span>2100</span></div>
-            <div id="retreat-phase-lbl" style="font-size:11.5px;color:#cbd5e1;text-align:center;padding:2px 0;">${c.phaseLabel}</div>
+            <div id="retreat-phase-lbl" class="phase-caption">${c.phaseLabel}</div>
             <div class="control-row" style="margin-top:3px;">
               <span class="control-label">Klimaatscenario</span>
             </div>
@@ -650,6 +911,16 @@ window.GlacierSim = window.GlacierSim || {};
             </button>
             <figcaption class="real-photo-caption">${retreatPhotoCaption}</figcaption>
           </figure>
+          <figure class="real-photo-card">
+            <div class="real-photo-header">
+              <span class="control-label">In het echt &middot; Gletsjermeer</span>
+              <button type="button" id="btn-lake-photo-zoom" class="real-photo-zoom-hint">Vergroot</button>
+            </div>
+            <button type="button" id="btn-lake-photo" class="real-photo-btn" title="Klik om de gletsjermeerfoto te vergroten">
+              <img src="${lakePhotoSrc}" alt="Echte foto van een proglaciaal gletsjermeer voor een Alpiene gletsjer" />
+            </button>
+            <figcaption class="real-photo-caption">${lakePhotoCaption}</figcaption>
+          </figure>
         `;
         const openRetreatPhoto = () =>
           openPhotoLightbox(
@@ -657,10 +928,20 @@ window.GlacierSim = window.GlacierSim || {};
             'In het echt: terugtrekking van een Alpiene gletsjer (voor & na)',
             retreatPhotoCaption
           );
+        const openLakePhoto = () =>
+          openPhotoLightbox(
+            lakePhotoSrc,
+            'In het echt: proglaciaal gletsjermeer voor een terugtrekkende gletsjer',
+            lakePhotoCaption
+          );
         const btnPhoto = document.getElementById('btn-retreat-photo');
         const btnPhotoZoom = document.getElementById('btn-retreat-photo-zoom');
         if (btnPhoto) btnPhoto.addEventListener('click', openRetreatPhoto);
         if (btnPhotoZoom) btnPhotoZoom.addEventListener('click', openRetreatPhoto);
+        const btnLake = document.getElementById('btn-lake-photo');
+        const btnLakeZoom = document.getElementById('btn-lake-photo-zoom');
+        if (btnLake) btnLake.addEventListener('click', openLakePhoto);
+        if (btnLakeZoom) btnLakeZoom.addEventListener('click', openLakePhoto);
         const sl = document.getElementById('slider-year');
         sl.addEventListener('input', () => {
           appState.retreatAutoPlay = false;

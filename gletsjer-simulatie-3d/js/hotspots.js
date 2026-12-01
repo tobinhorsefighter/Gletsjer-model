@@ -8,17 +8,47 @@ window.GlacierSim = window.GlacierSim || {};
     const popupTitle = document.getElementById('popup-title');
     const popupText = document.getElementById('popup-text');
     const popupDetails = document.getElementById('popup-details');
+    const popupPhotoWrap = document.getElementById('popup-photo-wrap');
+    const popupPhotoBtn = document.getElementById('popup-photo-btn');
+    const popupPhotoImg = document.getElementById('popup-photo-img');
+    const popupPhotoCaption = document.getElementById('popup-photo-caption');
     const popupClose = document.getElementById('popup-close');
 
     let hotspots = [];
     let visible = true;
     let activeId = null;
+    let currentPopupPhoto = null;
 
     const projVec = new THREE.Vector3();
 
+    function resolvePhotoSrc(photo) {
+      if (!photo) return '';
+      if (photo.key && GS.PHOTO_DATA_URIS && GS.PHOTO_DATA_URIS[photo.key]) {
+        return GS.PHOTO_DATA_URIS[photo.key];
+      }
+      if (photo.key === 'retreat' && GS.RETREAT_PHOTO_DATA_URI) {
+        return GS.RETREAT_PHOTO_DATA_URI;
+      }
+      return photo.src || '';
+    }
+
+    if (popupPhotoBtn) {
+      popupPhotoBtn.addEventListener('click', () => {
+        if (currentPopupPhoto && GS.openPhotoLightbox) {
+          GS.openPhotoLightbox(
+            resolvePhotoSrc(currentPopupPhoto),
+            currentPopupPhoto.title || popupTitle.textContent,
+            currentPopupPhoto.caption || ''
+          );
+        }
+      });
+    }
+
     function closePopup() {
       activeId = null;
+      currentPopupPhoto = null;
       popupEl.classList.add('hidden');
+      if (popupPhotoWrap) popupPhotoWrap.classList.add('hidden');
       hotspots.forEach((h) => h.el.classList.remove('selected'));
     }
 
@@ -26,9 +56,22 @@ window.GlacierSim = window.GlacierSim || {};
 
     function openHotspot(h) {
       activeId = h.id;
+      currentPopupPhoto = h.photo || null;
       popupTitle.textContent = h.label;
       popupText.textContent = h.popup;
       popupDetails.textContent = h.details || '';
+
+      if (popupPhotoWrap && popupPhotoImg && popupPhotoCaption) {
+        if (h.photo) {
+          popupPhotoImg.src = resolvePhotoSrc(h.photo);
+          popupPhotoImg.alt = h.photo.alt || h.label;
+          popupPhotoCaption.textContent = h.photo.caption || '';
+          popupPhotoWrap.classList.remove('hidden');
+        } else {
+          popupPhotoWrap.classList.add('hidden');
+        }
+      }
+
       popupEl.classList.remove('hidden');
 
       hotspots.forEach((item) => {
@@ -66,6 +109,7 @@ window.GlacierSim = window.GlacierSim || {};
           label: def.label,
           popup: def.popup,
           details: def.details || '',
+          photo: def.photo || null,
           getPos: def.getPos,
           focusCam: def.focusCam || null,
           el: btn,

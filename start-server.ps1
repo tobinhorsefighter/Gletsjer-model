@@ -18,7 +18,7 @@ $MimeTypes = @{
   ".ico"  = "image/x-icon"
 }
 
-Write-Host "GletsjerSim 3D draait op http://localhost:$Port/"
+Write-Host "GeoAtlas 3D (Interactieve Aardrijkskunde) draait op http://localhost:$Port/"
 Write-Host "Druk op Ctrl+C om te stoppen."
 
 try {
