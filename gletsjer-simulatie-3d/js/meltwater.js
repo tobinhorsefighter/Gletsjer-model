@@ -32,11 +32,12 @@ window.GlacierSim = window.GlacierSim || {};
 
     for (let il = 0; il <= tunLenSegs; il++) {
       const t = il / tunLenSegs;
-      const z = lerp(-4.0, 34.4, t);
+      // Tucked cleanly inside glacier snout (snoutZ ~32.85..33.68) so tunnel never pokes above the glacier brow!
+      const z = lerp(-4.0, 32.75, t);
       const cx = T.valleyCenterX(z);
       const floorY = T.getTerrainHeight(cx, z, erosionT);
-      const radiusX = lerp(2.3, 4.15, t);
-      const radiusY = lerp(2.5, 4.5, t);
+      const radiusX = lerp(2.1, 3.74, t);
+      const radiusY = lerp(2.18, 3.74, t);
 
       for (let ia = 0; ia <= tunArcSegs; ia++) {
         const a = (ia / tunArcSegs) * Math.PI; // 0 (right) -> PI (left) over the arch
@@ -89,53 +90,71 @@ window.GlacierSim = window.GlacierSim || {};
     tunnelLight.position.set(portalCX, portalY, portalZ - 4.5);
     tunnelGroup.add(tunnelLight);
 
-    // --- 2. GLETSJERPOORT (Organic sculpted jagged Alpine ice cavern arch flush with glacier snout) ---
+    // --- 2. GLETSJERPOORT (Seamless recessed crystalline ice-cave lip blended into glacier snout) ---
     const poortGroup = new THREE.Group();
     group.add(poortGroup);
 
-    const archShape = new THREE.Shape();
-    archShape.absarc(0, 0, 5.2, 0, Math.PI, false);
-    archShape.lineTo(-3.9, 0);
-    archShape.absarc(0, 0, 3.9, Math.PI, 0, true);
-    archShape.closePath();
+    // Build a smooth lofted ice-vault collar that flares gently from the inner tunnel (r=3.68)
+    // outward into the glacier snout brow (r=4.18) with organic ice-cave facets & zero harsh outer edge!
+    const collarArcSegs = 28;
+    const collarDepthSegs = 6;
+    const collarGeo = new THREE.BufferGeometry();
+    const collarVerts = new Float32Array((collarDepthSegs + 1) * (collarArcSegs + 1) * 3);
+    const collarUvs = new Float32Array((collarDepthSegs + 1) * (collarArcSegs + 1) * 2);
+    const collarIndices = [];
 
-    const extrudeGeo = new THREE.ExtrudeGeometry(archShape, {
-      depth: 2.6,
-      curveSegments: 22,
-      steps: 4,
-      bevelEnabled: true,
-      bevelThickness: 0.55,
-      bevelSize: 0.45,
-      bevelSegments: 3
-    });
-    // Perturb vertices organically so it looks like naturally fractured Alpine glacier ice!
-    const ep = extrudeGeo.attributes.position;
-    for (let i = 0; i < ep.count; i++) {
-      const vx = ep.getX(i);
-      const vy = ep.getY(i);
-      const vz = ep.getZ(i);
-      const r = Math.hypot(vx, vy);
-      const rough = r > 4.2 ? 0.55 : 0.22;
-      const n1 = N.fbm(vx * 0.45 + 1.2, vy * 0.45 + vz * 0.35, 3);
-      const n2 = N.fbm(vz * 0.5 - 2.1, vx * 0.35 + vy * 0.4, 3);
-      ep.setXYZ(i, vx + n1 * rough, Math.max(-0.2, vy + n2 * rough), vz + n1 * 0.45);
+    for (let id = 0; id <= collarDepthSegs; id++) {
+      const dt = id / collarDepthSegs; // 0 = deep inside tunnel, 1 = outer snout rim lip
+      // Recessed cleanly inside the glacier's carved snout brow so no edge ever pokes out ahead of the glacier
+      const zLocal = lerp(-1.6, 1.15, dt);
+      const flare = Math.pow(dt, 2.2) * 0.24;
+      const baseR = 3.64 + flare;
+
+      for (let ia = 0; ia <= collarArcSegs; ia++) {
+        const a = (ia / collarArcSegs) * Math.PI;
+        const cosA = Math.cos(a);
+        const sinA = Math.sin(a);
+        const facet = N.fbm(cosA * 2.4 + dt * 1.6, sinA * 2.4 - dt * 1.2, 3) * 0.12;
+        const r = baseR + facet * Math.sin(a);
+        const x = cosA * r;
+        const y = Math.max(-0.25, sinA * r);
+        const idx = id * (collarArcSegs + 1) + ia;
+        collarVerts[idx * 3] = x;
+        collarVerts[idx * 3 + 1] = y;
+        collarVerts[idx * 3 + 2] = zLocal + facet * 0.18;
+        collarUvs[idx * 2] = ia / collarArcSegs * 2.0;
+        collarUvs[idx * 2 + 1] = dt * 1.4;
+      }
     }
-    ep.needsUpdate = true;
-    extrudeGeo.computeVertexNormals();
+    for (let id = 0; id < collarDepthSegs; id++) {
+      for (let ia = 0; ia < collarArcSegs; ia++) {
+        const a = id * (collarArcSegs + 1) + ia;
+        const b = a + 1;
+        const c = a + (collarArcSegs + 1);
+        const d = c + 1;
+        collarIndices.push(a, c, b, b, c, d);
+      }
+    }
+    collarGeo.setAttribute('position', new THREE.BufferAttribute(collarVerts, 3));
+    collarGeo.setAttribute('uv', new THREE.BufferAttribute(collarUvs, 2));
+    collarGeo.setIndex(collarIndices);
+    collarGeo.computeVertexNormals();
 
     const poortMat = new THREE.MeshStandardMaterial({
       map: textures.iceMap,
       bumpMap: textures.iceBump,
-      bumpScale: 0.28,
-      color: 0xcbeafe,
-      emissive: 0x0369a1,
-      emissiveIntensity: 0.24,
+      bumpScale: 0.2,
+      color: 0xd4eefc,
+      emissive: 0x0a537e,
+      emissiveIntensity: 0.26,
       roughness: 0.24,
-      metalness: 0.06
+      metalness: 0.06,
+      side: THREE.DoubleSide
     });
-    const poortArch = new THREE.Mesh(extrudeGeo, poortMat);
-    poortArch.position.set(portalCX, T.getTerrainHeight(portalCX, portalZ, erosionT) - 0.15, portalZ - 1.8);
+    const poortArch = new THREE.Mesh(collarGeo, poortMat);
+    poortArch.position.set(portalCX, T.getTerrainHeight(portalCX, portalZ, erosionT) - 0.15, portalZ);
     poortArch.castShadow = true;
+    poortArch.receiveShadow = true;
     poortGroup.add(poortArch);
 
     // --- 3. SUBGLACIAL WATER CHANNEL INSIDE TUNNEL + BRAIDED GLETSJERRIVIER ---
@@ -336,13 +355,48 @@ window.GlacierSim = window.GlacierSim || {};
     }
 
     const tunnelCutPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 2.5);
+    const snoutClipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 32.3);
+    const poortClipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 33.2);
     const lakeClipPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -39.5);
     let lakeClipZ = null;
+    let currentCutaway = false;
+    let currentSnoutZ = null;
+
+    function applyTunnelClips() {
+      const tunPlanes = [];
+      const poortPlanes = [];
+      if (currentCutaway) {
+        tunPlanes.push(tunnelCutPlane);
+        poortPlanes.push(tunnelCutPlane);
+      }
+      if (currentSnoutZ !== null) {
+        // Clip tunnel strictly inside poortArch and clip poortArch strictly at glacier snout!
+        snoutClipPlane.constant = currentSnoutZ - 1.15;
+        poortClipPlane.constant = currentSnoutZ + 0.02;
+        tunPlanes.push(snoutClipPlane);
+        poortPlanes.push(poortClipPlane);
+      }
+      tunnelIceMat.clippingPlanes = tunPlanes;
+      poortMat.clippingPlanes = poortPlanes;
+    }
 
     function setTunnelVisible(showTunnelAndPoort, cutawayActive) {
       tunnelGroup.visible = showTunnelAndPoort;
       poortGroup.visible = showTunnelAndPoort;
-      tunnelIceMat.clippingPlanes = cutawayActive ? [tunnelCutPlane] : [];
+      currentCutaway = !!cutawayActive;
+      applyTunnelClips();
+    }
+
+    // Track a dynamically moving glacier snout (Section 7 Seasons & Section 8 Retreat)
+    function setSnoutZ(snoutZ) {
+      const targetZ = snoutZ !== null && snoutZ !== undefined ? snoutZ : 33.26;
+      const pZ = Math.max(4.0, targetZ - 1.35);
+      const pCx = T.valleyCenterX(pZ);
+      const pY = (T.sampleCachedHeight ? T.sampleCachedHeight(pCx, pZ, erosionT) : T.getTerrainHeight(pCx, pZ, erosionT)) - 0.15;
+      poortArch.position.set(pCx, pY, pZ);
+      tunnelLight.position.set(pCx, pY + 2.3, pZ - 3.5);
+      currentSnoutZ = snoutZ !== null && snoutZ !== undefined ? targetZ : null;
+      applyTunnelClips();
     }
 
     // Clip meltwater stream cleanly where the proglacial lake fills the basin behind the eindmorene
@@ -362,6 +416,7 @@ window.GlacierSim = window.GlacierSim || {};
       setVisible(v) { group.visible = v; },
       setTunnelVisible,
       setFlowIntensity,
+      setSnoutZ,
       setLakeClipZ,
       animate
     };

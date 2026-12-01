@@ -532,6 +532,123 @@ input[type="range"].sim-slider::-webkit-slider-thumb:hover {
   border: 1px solid rgba(255, 255, 255, 0.25);
 }
 
+/* Real-World Reference Photo Card & Lightbox (Section 8: Terugtrekking) */
+.real-photo-card {
+  background: rgba(15, 23, 42, 0.62);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 11px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.real-photo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.real-photo-zoom-hint {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--accent-bright);
+  background: rgba(14, 165, 233, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  border-radius: 6px;
+  padding: 2px 7px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.real-photo-zoom-hint:hover {
+  background: rgba(14, 165, 233, 0.3);
+  border-color: var(--accent);
+}
+
+.real-photo-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #0b1220;
+  cursor: zoom-in;
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+
+.real-photo-btn:hover {
+  border-color: var(--accent);
+}
+
+.real-photo-btn img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+
+.real-photo-caption {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+
+#photo-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(4, 9, 18, 0.84);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+}
+
+.lightbox-dialog {
+  max-width: min(980px, 92vw);
+  max-height: 90vh;
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-color: var(--border-strong);
+}
+
+.lightbox-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lightbox-header h3 {
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.lightbox-img {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: #050a12;
+}
+
+.lightbox-caption {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+
 /* Step Navigation Footer */
 .panel-footer {
   display: flex;

@@ -81,8 +81,16 @@ window.GlacierSim = window.GlacierSim || {};
     const snowlineMeters = Math.round(lerp(1350, 3050, warmth) / 50) * 50;
     const snowCover = clamp(1.0 - Math.pow(warmth, 1.25), 0, 1);
 
-    // Seasonal snowline Z along glacier: reaches snout (+31) in winter, retreats up to Firnbekken (-38) in summer
-    const snowlineZ = lerp(30.5, -38.0, Math.pow(warmth, 1.12));
+    // Seasonal glacier tongue movement: visibly advances & thickens in winter, retreats & thins in summer!
+    // Slight phase offset (~0.35 month) gives natural hysteresis: longest at end of winter, shortest in late summer
+    const retreatPhase = 0.5 - 0.5 * Math.cos(((m - 0.85) / 12) * Math.PI * 2);
+    const lengthT = lerp(0.985, 0.77, Math.pow(retreatPhase, 1.05));
+    const snoutZ = lerp(-48.0, 34.5, lengthT);
+    const lengthKm = lerp(6.8, 8.6, clamp((lengthT - 0.77) / (0.985 - 0.77), 0, 1));
+    const formationT = lerp(0.74, 1.06, clamp(1.0 - retreatPhase, 0, 1));
+
+    // Seasonal snowline Z along glacier: reaches snout in winter, retreats up to Firnbekken (-36) in summer
+    const snowlineZ = lerp(snoutZ - 2.0, -36.0, Math.pow(warmth, 1.12));
 
     // Meltwater discharge lags slightly behind peak insolation (peaks late July / early Aug)
     const meltWarmth = 0.5 - 0.5 * Math.cos(((m - 0.9) / 12) * Math.PI * 2);
@@ -104,9 +112,6 @@ window.GlacierSim = window.GlacierSim || {};
     // Snowfall intensity: heavy in winter, light flurries in spring/autumn, none in summer
     const winterCold = smoothstep(0.55, 0.08, warmth);
     const snowfallOpacity = winterCold > 0.05 ? lerp(0.15, 0.92, winterCold) : 0.0;
-
-    // Slight seasonal snout thickness breathing (winter snow accumulation vs summer thinning)
-    const formationT = lerp(0.92, 1.0, snowCover);
 
     // Seasonal sky & sun angle (zero per-frame Color allocations)
     _scratchTop.copy(_colWinterTop).lerp(_colSummerTop, warmth).lerp(_colAutumnTop, autumnFactor * 0.45);
@@ -132,6 +137,9 @@ window.GlacierSim = window.GlacierSim || {};
       snowlineMeters,
       snowlineZ,
       snowCover,
+      lengthT,
+      snoutZ,
+      lengthKm,
       meltFlow,
       dischargeM3s,
       iceSpeedMYr,
@@ -199,7 +207,7 @@ window.GlacierSim = window.GlacierSim || {};
       const hw = centerSample.halfWidth;
 
       // Show snowline ribbon clearly whenever snowline sits on the visible glacier body
-      const showRibbon = z > -50 && z < 28 && seasonState.warmth > 0.12;
+      const showRibbon = z > -50 && z < seasonState.snoutZ - 2.5 && seasonState.warmth > 0.12;
       snowlineRibbon.visible = showRibbon;
       beacons.forEach((b) => { b.mesh.visible = showRibbon; });
       if (!showRibbon) return;

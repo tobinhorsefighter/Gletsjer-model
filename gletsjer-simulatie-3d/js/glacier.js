@@ -69,8 +69,9 @@ window.GlacierSim = window.GlacierSim || {};
     // Glacier half-width: wide bowl in Firnbekken (-68 to -34), streamlined tongue in valley
     const inFirn = 1.0 - smoothstep(-60, -28, z);
     const baseHalfWidth = lerp(11.5 + erosionT * 3.8, 22.5, inFirn) * lerp(0.55, 1.0, smoothstep(0.05, 0.75, formationT));
-    // Taper width near snout
-    const snoutTaper = 1.0 - smoothstep(snoutZ - 14, snoutZ + 0.5, z);
+    // Taper width near snout (keep broad natural ice shoulders around Gletsjerpoort when tunnelOpen)
+    const snoutTaperRaw = 1.0 - smoothstep(snoutZ - 14, snoutZ + 0.5, z);
+    const snoutTaper = tunnelOpen ? lerp(0.28, 1.0, snoutTaperRaw) : snoutTaperRaw;
     const headTaper = smoothstep(headZ - 2, headZ + 12, z);
     const halfWidth = Math.max(0.5, baseHalfWidth * Math.sqrt(clamp(snoutTaper, 0, 1)) * (0.4 + 0.6 * headTaper));
 
@@ -84,8 +85,10 @@ window.GlacierSim = window.GlacierSim || {};
     // Parabolic cross-sectional ice thickness (thickest in center, rounded parabolic dome)
     const crossProfile = Math.pow(Math.max(0, 1.0 - normX * normX), 0.62);
 
-    // Longitudinal thickness profile: thick in Firnbekken & middle tongue, rounded snout wall at front
-    const snoutSlope = Math.pow(clamp((snoutZ - z) / 14.0, 0, 1), 0.48);
+    // Longitudinal thickness profile: thick in Firnbekken & middle tongue, sculpted rounded snout brow at front
+    const snoutSlopeRaw = Math.pow(clamp((snoutZ - z) / 14.0, 0, 1), 0.48);
+    // When Gletsjerpoort is open, preserve a realistic sculpted ice brow (~5.6 units at center) arching cleanly over the portal!
+    const snoutSlope = tunnelOpen ? lerp(0.49, 1.0, snoutSlopeRaw) : snoutSlopeRaw;
     const headSlope = smoothstep(headZ, headZ + 14, z);
     const baseMaxThick = lerp(11.8, 15.6, inFirn) * lerp(0.18, 1.0, formationT) * lerp(0.45, 1.0, clamp(lengthT, 0, 1));
     let thickness = baseMaxThick * crossProfile * snoutSlope * headSlope;
@@ -116,10 +119,11 @@ window.GlacierSim = window.GlacierSim || {};
     // Subglacial Gletsjertunnel & Gletsjerpoort arch cavity at the base near the glacier front!
     let baseLift = 0;
     if (tunnelOpen && z > -4 && z <= snoutZ + 0.5) {
-      const tunnelHalfW = lerp(2.2, 4.1, smoothstep(-4, snoutZ, z));
+      const tProg = smoothstep(-4, snoutZ, z);
+      const tunnelHalfW = lerp(2.15, 3.88, tProg);
       if (absDx < tunnelHalfW) {
         const u = absDx / tunnelHalfW;
-        const archHeight = Math.sqrt(Math.max(0, 1.0 - u * u)) * lerp(2.4, 4.4, smoothstep(-4, snoutZ, z));
+        const archHeight = Math.sqrt(Math.max(0, 1.0 - u * u)) * lerp(2.25, 3.9, tProg);
         // Taper smoothly so tunnel opens cleanly at the Gletsjerpoort snout
         const tunnelMask = smoothstep(-4, 6, z);
         baseLift = archHeight * tunnelMask;
@@ -127,7 +131,9 @@ window.GlacierSim = window.GlacierSim || {};
     }
 
     const baseY = terrainY + baseLift;
-    const topY = Math.max(baseY + 0.15, terrainY + thickness);
+    // Keep solid contoured ice above the tunnel arch so the glacier brow wraps smoothly around the Gletsjerpoort
+    const minRoofClearance = tunnelOpen && baseLift > 0.05 ? 1.55 : 0.15;
+    const topY = Math.max(baseY + minRoofClearance, terrainY + thickness);
 
     return {
       baseY,
@@ -221,6 +227,41 @@ window.GlacierSim = window.GlacierSim || {};
     });
     const underMesh = new THREE.Mesh(underGeo, underMat);
     group.add(underMesh);
+
+    // --- 2b. SCULPTED SEAMLESS GLACIER SNOUT BROW / PORTAL FACE (carved straight from glacier ice!) ---
+    const SNOUT_ROWS = 4;
+    const snoutFaceGeo = new THREE.BufferGeometry();
+    const snoutFaceVertCount = (SEG_U + 1) * (SNOUT_ROWS + 1);
+    const snoutFacePos = new Float32Array(snoutFaceVertCount * 3);
+    const snoutFaceCol = new Float32Array(snoutFaceVertCount * 3);
+    const snoutFaceUvs = new Float32Array(snoutFaceVertCount * 2);
+    const snoutFaceIdx = [];
+    for (let ir = 0; ir <= SNOUT_ROWS; ir++) {
+      for (let iu = 0; iu <= SEG_U; iu++) {
+        const idx = ir * (SEG_U + 1) + iu;
+        // Match topMesh UV texel density seamlessly so there is zero texture seam across the snout brow!
+        snoutFaceUvs[idx * 2] = iu / SEG_U;
+        snoutFaceUvs[idx * 2 + 1] = 1.0 + (ir / SNOUT_ROWS) * 0.055;
+      }
+    }
+    for (let ir = 0; ir < SNOUT_ROWS; ir++) {
+      for (let iu = 0; iu < SEG_U; iu++) {
+        const a = ir * (SEG_U + 1) + iu;
+        const b = a + 1;
+        const c = a + (SEG_U + 1);
+        const d = c + 1;
+        snoutFaceIdx.push(a, c, b, b, c, d);
+      }
+    }
+    snoutFaceGeo.setAttribute('position', new THREE.BufferAttribute(snoutFacePos, 3));
+    snoutFaceGeo.setAttribute('color', new THREE.BufferAttribute(snoutFaceCol, 3));
+    snoutFaceGeo.setAttribute('uv', new THREE.BufferAttribute(snoutFaceUvs, 2));
+    snoutFaceGeo.setIndex(snoutFaceIdx);
+    const snoutFaceMesh = new THREE.Mesh(snoutFaceGeo, iceMat);
+    snoutFaceMesh.castShadow = true;
+    snoutFaceMesh.receiveShadow = true;
+    snoutFaceMesh.visible = false;
+    group.add(snoutFaceMesh);
 
     // --- 3. LONGITUDINAL STRATIFIED ICE CROSS-SECTION WALL (Sneeuw -> Firn -> Gletsjerijs) ---
     // Exposed whenever Geological Cross-Section Mode OR Section 2 Firnbekken cutaway is active!
@@ -541,6 +582,7 @@ window.GlacierSim = window.GlacierSim || {};
       if (!state.visible || state.formationT <= 0.01) {
         topMesh.visible = false;
         underMesh.visible = false;
+        snoutFaceMesh.visible = false;
         crossWallMesh.visible = false;
         firnCutMesh.visible = false;
         return;
@@ -576,9 +618,9 @@ window.GlacierSim = window.GlacierSim || {};
           const s = sampleGlacierProfile(x, z, state);
           pos.setXYZ(idx, x, s.topY, z);
 
-          // Underside sits cleanly above terrain (prevents z-fighting when flying beneath the ice!)
-          const isEdge = Math.abs(uNorm) > 0.96 || iv === 0 || iv === SEG_V;
-          const underY = isEdge ? s.topY : Math.min(s.topY - 0.12, s.baseY + 0.22);
+          // Underside sits cleanly above terrain (keep front mouth open when Gletsjerpoort is active!)
+          const isEdge = Math.abs(uNorm) > 0.96 || iv === 0 || (iv === SEG_V && !state.tunnelOpen);
+          const underY = isEdge ? s.topY : Math.min(s.topY - 0.12, s.baseY + (state.tunnelOpen && iv >= SEG_V - 2 ? 0.08 : 0.22));
           uPos.setXYZ(idx, x, underY, z);
 
           // Vertex coloring: crisp bright snow in Firnbekken -> luminous blue-white glacier ice -> deep cyan inside crevasses & dirty debris near edges/snout
@@ -633,6 +675,51 @@ window.GlacierSim = window.GlacierSim || {};
       uPos.needsUpdate = true;
       if (state.tunnelOpen || state.crossSectionActive || state.meltwaterCutawayActive) {
         underGeo.computeVertexNormals();
+      }
+
+      // Update Sculpted Seamless Glacier Snout Brow & Portal Arch Face (connects top brow smoothly down to arch/ground)
+      const showSnoutFace = state.tunnelOpen && !state.firnCutawayActive;
+      snoutFaceMesh.visible = showSnoutFace;
+      if (showSnoutFace) {
+        const sp = snoutFaceGeo.attributes.position;
+        const sc = snoutFaceGeo.attributes.color;
+        const zFront = effectiveEndZ;
+        const cxFront = T.valleyCenterX(zFront);
+        const cFront = sampleGlacierProfile(cxFront, zFront, state);
+        const hwFront = cFront.halfWidth;
+        const lastRowBase = SEG_V * (SEG_U + 1);
+
+        for (let iu = 0; iu <= SEG_U; iu++) {
+          const uNorm = (iu / SEG_U) * 2.0 - 1.0;
+          const x = cxFront + uNorm * hwFront;
+          const s = sampleGlacierProfile(x, zFront, state);
+          const topIdx = lastRowBase + iu;
+          const tr = col.getX(topIdx);
+          const tg = col.getY(topIdx);
+          const tb = col.getZ(topIdx);
+          const isOverPortal = s.baseY > (T.sampleCachedHeight ? T.sampleCachedHeight(x, zFront, state.erosionT) : T.getTerrainHeight(x, zFront, state.erosionT)) + 0.15;
+
+          for (let ir = 0; ir <= SNOUT_ROWS; ir++) {
+            const rt = ir / SNOUT_ROWS;
+            const y = lerp(s.topY, s.baseY, rt);
+            // Organic rounded ice-cliff brow curving gently outward then tucking back into the ice cave lip
+            const zCurve = Math.sin(rt * Math.PI) * 0.48 * (1.0 - uNorm * uNorm);
+            const idx = ir * (SEG_U + 1) + iu;
+            sp.setXYZ(idx, x, y, zFront + zCurve);
+
+            // Smooth color transition from surface snow/ice at brow to luminous glacial cyan near portal rim
+            const iceTint = isOverPortal ? rt * 0.58 : rt * 0.32;
+            sc.setXYZ(
+              idx,
+              lerp(tr, 0.34, iceTint),
+              lerp(tg, 0.72, iceTint),
+              lerp(tb, 0.94, iceTint)
+            );
+          }
+        }
+        sp.needsUpdate = true;
+        sc.needsUpdate = true;
+        snoutFaceGeo.computeVertexNormals();
       }
 
       // Update Longitudinal Cross-Section Wall (Snow -> Firn -> Ice strata along active clipping plane)

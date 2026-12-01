@@ -234,16 +234,21 @@ window.GlacierSim = window.GlacierSim || {};
         z = s.z + (N.rand() - 0.5) * 2.5;
         yOff = s.height * 0.7;
       } else if (i < 235) {
-        // Eindmorene boulders
+        // Eindmorene boulders (keep clear of the central river outflow breach in front of Gletsjerpoort)
         const s = endSamples[Math.floor(N.rand() * endSamples.length)];
         x = s.x + (N.rand() - 0.5) * 4.5;
         z = s.z + (N.rand() - 0.5) * 3.5;
+        const rCx = T.valleyCenterX(z);
+        if (Math.abs(x - rCx) < 5.4) {
+          x = rCx + (x >= rCx ? 5.6 : -5.6) + (N.rand() - 0.5) * 2.0;
+        }
         yOff = s.height * 0.75;
       } else {
-        // Grondmorene subglacial cobbles
+        // Grondmorene subglacial cobbles (keep clear of the central meltwater tunnel & Gletsjerpoort channel)
         z = lerp(-28, 30, N.rand());
         const cx = T.valleyCenterX(z);
-        x = cx + (N.rand() - 0.5) * 18;
+        const sideSign = N.rand() < 0.5 ? -1 : 1;
+        x = cx + sideSign * lerp(4.6, 10.2, N.rand());
         yOff = 0.35;
       }
       const y = T.getTerrainHeight(x, z, erosionT) + yOff;

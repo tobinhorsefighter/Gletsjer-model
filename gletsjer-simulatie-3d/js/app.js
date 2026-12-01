@@ -214,6 +214,35 @@ window.GlacierSim = window.GlacierSim || {};
 
     const splitOverlay = document.getElementById('split-screen-overlay');
     const splitDivider = document.getElementById('split-divider');
+    const photoLightbox = document.getElementById('photo-lightbox');
+    const lightboxImg = document.getElementById('lightbox-img');
+    const lightboxTitle = document.getElementById('lightbox-title');
+    const lightboxCaption = document.getElementById('lightbox-caption');
+    const lightboxClose = document.getElementById('lightbox-close');
+
+    function openPhotoLightbox(src, title, caption) {
+      if (!photoLightbox || !lightboxImg) return;
+      lightboxImg.src = src;
+      if (lightboxTitle && title) lightboxTitle.textContent = title;
+      if (lightboxCaption && caption) lightboxCaption.textContent = caption;
+      photoLightbox.classList.remove('hidden');
+    }
+
+    function closePhotoLightbox() {
+      if (photoLightbox) photoLightbox.classList.add('hidden');
+    }
+
+    if (lightboxClose) lightboxClose.addEventListener('click', closePhotoLightbox);
+    if (photoLightbox) {
+      photoLightbox.addEventListener('click', (e) => {
+        if (e.target === photoLightbox) closePhotoLightbox();
+      });
+    }
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && photoLightbox && !photoLightbox.classList.contains('hidden')) {
+        closePhotoLightbox();
+      }
+    });
 
     // Build Top Section Navigation Pills
     sections.forEach((sec, idx) => {
@@ -515,12 +544,18 @@ window.GlacierSim = window.GlacierSim || {};
           syncSceneToState(true);
         });
         document.getElementById('btn-dive-tunnel').addEventListener('click', () => {
-          const z = 48;
+          // Turn off side cutaway when diving straight into the Gletsjerpoort so the full 360° ice cavern arch surrounds the viewer
+          if (appState.meltwaterCutaway) {
+            appState.meltwaterCutaway = false;
+            if (chk) chk.checked = false;
+            syncSceneToState(true);
+          }
+          const z = 47;
           const cx = GS.Terrain.valleyCenterX(z);
-          const y = GS.Terrain.getTerrainHeight(cx, z, 1.0) + 3.4;
+          const y = GS.Terrain.getTerrainHeight(cx, z, 1.0) + 3.2;
           const tCx = GS.Terrain.valleyCenterX(22);
-          const tY = GS.Terrain.getTerrainHeight(tCx, 22, 1.0) + 2.4;
-          camCtrl.flyTo([cx + 1.0, y, z], [tCx, tY, 22], 1.15);
+          const tY = GS.Terrain.getTerrainHeight(tCx, 22, 1.0) + 2.2;
+          camCtrl.flyTo([cx + 0.6, y, z], [tCx, tY, 22], 1.15);
         });
       } else if (sec.id === 'seasons') {
         const s = appState.seasonState;
@@ -532,7 +567,7 @@ window.GlacierSim = window.GlacierSim || {};
             </div>
             <input id="slider-season-month" class="sim-slider" type="range" min="0" max="11.9" step="0.05" value="${appState.seasonMonth.toFixed(2)}" />
             <div class="slider-ticks"><span>Winter</span><span>Lente</span><span>Zomer</span><span>Herfst</span></div>
-            <div id="season-phase-lbl" style="font-size:11.5px;color:#cbd5e1;text-align:center;padding:2px 0;">${s.phaseLabel} (ijsgang ~${s.iceSpeedMYr} m/jr)</div>
+            <div id="season-phase-lbl" style="font-size:11.5px;color:#cbd5e1;text-align:center;padding:2px 0;">${s.phaseLabel} &middot; lengte ${s.lengthKm.toFixed(1).replace('.', ',')} km</div>
             <div class="toggle-btn-group">
               <button type="button" class="seg-btn season-pick-btn ${s.seasonId === 'winter' ? 'active' : ''}" data-season-month="0.5" data-season-id="winter">Winter (Jan)</button>
               <button type="button" class="seg-btn season-pick-btn ${s.seasonId === 'spring' ? 'active' : ''}" data-season-month="3.5" data-season-id="spring">Lente (Apr)</button>
@@ -564,7 +599,7 @@ window.GlacierSim = window.GlacierSim || {};
           syncSceneToState(false);
           const st = appState.seasonState;
           if (vl) vl.textContent = `${st.monthName} · ${st.seasonName}`;
-          if (pl) pl.textContent = `${st.phaseLabel} (ijsgang ~${st.iceSpeedMYr} m/jr)`;
+          if (pl) pl.textContent = `${st.phaseLabel} · lengte ${st.lengthKm.toFixed(1).replace('.', ',')} km`;
           refreshSeasonButtons();
         });
         secControls.querySelectorAll('.season-pick-btn').forEach((btn) => {
@@ -576,7 +611,7 @@ window.GlacierSim = window.GlacierSim || {};
             const st = appState.seasonState;
             if (sl) sl.value = String(appState.seasonMonth);
             if (vl) vl.textContent = `${st.monthName} · ${st.seasonName}`;
-            if (pl) pl.textContent = `${st.phaseLabel} (ijsgang ~${st.iceSpeedMYr} m/jr)`;
+            if (pl) pl.textContent = `${st.phaseLabel} · lengte ${st.lengthKm.toFixed(1).replace('.', ',')} km`;
             refreshSeasonButtons();
           });
         });
@@ -585,6 +620,9 @@ window.GlacierSim = window.GlacierSim || {};
         });
       } else if (sec.id === 'retreat') {
         const c = appState.retreatClimate;
+        const retreatPhotoSrc = GS.RETREAT_PHOTO_DATA_URI || 'img/terugtrekking-praktijk.jpg';
+        const retreatPhotoCaption =
+          'Links: een dikke gletsjertong met gletsjerpoort en smeltwaterrivier (let op de wandelaar rechtsonder voor schaal). Rechts: hetzelfde dal na sterke terugtrekking, met kale rotsbodem en een kleine ijsrest.';
         secControls.innerHTML = `
           <div class="control-box">
             <div class="control-row">
@@ -602,7 +640,27 @@ window.GlacierSim = window.GlacierSim || {};
               <button id="btn-scen-high" class="seg-btn ${appState.retreatScenario === 'high' ? 'active-warm' : ''}">Hoge uitstoot (+3,5 °C)</button>
             </div>
           </div>
+          <figure class="real-photo-card">
+            <div class="real-photo-header">
+              <span class="control-label">In het echt &middot; Voor &amp; na</span>
+              <button type="button" id="btn-retreat-photo-zoom" class="real-photo-zoom-hint">Vergroot</button>
+            </div>
+            <button type="button" id="btn-retreat-photo" class="real-photo-btn" title="Klik om de praktijkfoto te vergroten">
+              <img src="${retreatPhotoSrc}" alt="Voor- en nafoto van een terugtrekkende gletsjer in de Alpen" />
+            </button>
+            <figcaption class="real-photo-caption">${retreatPhotoCaption}</figcaption>
+          </figure>
         `;
+        const openRetreatPhoto = () =>
+          openPhotoLightbox(
+            retreatPhotoSrc,
+            'In het echt: terugtrekking van een Alpiene gletsjer (voor & na)',
+            retreatPhotoCaption
+          );
+        const btnPhoto = document.getElementById('btn-retreat-photo');
+        const btnPhotoZoom = document.getElementById('btn-retreat-photo-zoom');
+        if (btnPhoto) btnPhoto.addEventListener('click', openRetreatPhoto);
+        if (btnPhotoZoom) btnPhotoZoom.addEventListener('click', openRetreatPhoto);
         const sl = document.getElementById('slider-year');
         sl.addEventListener('input', () => {
           appState.retreatAutoPlay = false;
@@ -661,6 +719,7 @@ window.GlacierSim = window.GlacierSim || {};
       // Reset seasonal & lake clipping overrides for non-matching sections
       seasonSys.setVisible(false);
       meltwaterSys.setFlowIntensity(1.0);
+      meltwaterSys.setSnoutZ(null);
       meltwaterSys.setLakeClipZ(null);
       glacierSys.configure({
         seasonSnowlineZ: null,
@@ -776,7 +835,7 @@ window.GlacierSim = window.GlacierSim || {};
           visible: true,
           erosionT: 1.0,
           formationT: 1.0,
-          lengthT: 0.98,
+          lengthT: 0.985,
           crevasseAmt: 0.5,
           tunnelOpen: true,
           timeDrivenFlow: false,
@@ -798,7 +857,7 @@ window.GlacierSim = window.GlacierSim || {};
           visible: true,
           erosionT: 1.0,
           formationT: 1.0,
-          lengthT: 0.99,
+          lengthT: 0.985,
           crevasseAmt: 0.45,
           tunnelOpen: true,
           timeDrivenFlow: false,
@@ -822,7 +881,7 @@ window.GlacierSim = window.GlacierSim || {};
           visible: true,
           erosionT: 1.0,
           formationT: s.formationT,
-          lengthT: 0.98,
+          lengthT: s.lengthT,
           crevasseAmt: s.crevasseAmt,
           tunnelOpen: true,
           timeDrivenFlow: false,
@@ -840,6 +899,7 @@ window.GlacierSim = window.GlacierSim || {};
         meltwaterSys.setVisible(true);
         meltwaterSys.setTunnelVisible(true, false);
         meltwaterSys.setFlowIntensity(s.meltFlow);
+        meltwaterSys.setSnoutZ(s.snoutZ);
         retreatSys.setVisible(false);
         seasonSys.setVisible(true);
         seasonSys.updateSeasonVisuals(s);
@@ -873,7 +933,8 @@ window.GlacierSim = window.GlacierSim || {};
         erosionSys.setVisible(false);
         moraineSys.setVisible(true);
         meltwaterSys.setVisible(true);
-        meltwaterSys.setTunnelVisible(c.lengthT > 0.88);
+        meltwaterSys.setTunnelVisible(c.lengthT > 0.88, false);
+        meltwaterSys.setSnoutZ(c.snoutZ);
         // Clip the river stream inside the proglacial lake so it flows cleanly out of the eindmorene breach!
         meltwaterSys.setLakeClipZ(c.lakeFill > 0.05 ? 39.2 : null);
         retreatSys.setVisible(true);
@@ -996,20 +1057,22 @@ window.GlacierSim = window.GlacierSim || {};
         } else if (preset === 'side') {
           camCtrl.flyTo([96, 34, 8], [0, 15, -4], 1.15);
         } else if (preset === 'underneath') {
-          // Ensure tunnel is open so the user can see directly beneath the glacier ice vault!
+          // Ensure tunnel is open & full arch is intact so the user sees directly beneath the glacier ice vault!
           if (!glacierSys.state.visible) {
             goToSection(5, true);
-          } else {
-            glacierSys.configure({ tunnelOpen: true });
-            meltwaterSys.setVisible(true);
-            meltwaterSys.setTunnelVisible(true, false);
           }
-          const z = 47;
+          appState.meltwaterCutaway = false;
+          const chkMelt = document.getElementById('chk-melt-cut');
+          if (chkMelt) chkMelt.checked = false;
+          glacierSys.configure({ tunnelOpen: true, meltwaterCutawayActive: false });
+          meltwaterSys.setVisible(true);
+          meltwaterSys.setTunnelVisible(true, false);
+          const z = 46;
           const cx = GS.Terrain.valleyCenterX(z);
-          const y = GS.Terrain.getTerrainHeight(cx, z, terrainSys.getCurrentErosion()) + 3.4;
+          const y = GS.Terrain.getTerrainHeight(cx, z, terrainSys.getCurrentErosion()) + 3.1;
           const tCx = GS.Terrain.valleyCenterX(20);
-          const tY = GS.Terrain.getTerrainHeight(tCx, 20, terrainSys.getCurrentErosion()) + 2.3;
-          camCtrl.flyTo([cx + 0.8, y, z], [tCx, tY, 20], 1.2);
+          const tY = GS.Terrain.getTerrainHeight(tCx, 20, terrainSys.getCurrentErosion()) + 2.1;
+          camCtrl.flyTo([cx + 0.5, y, z], [tCx, tY, 20], 1.2);
         } else if (preset === 'reset') {
           camCtrl.flyTo(sec.cameraPos, sec.cameraTarget, 1.05);
         }
@@ -1125,7 +1188,7 @@ window.GlacierSim = window.GlacierSim || {};
         const pl = document.getElementById('season-phase-lbl');
         if (sl) sl.value = String(appState.seasonMonth.toFixed(2));
         if (vl) vl.textContent = `${st.monthName} · ${st.seasonName}`;
-        if (pl) pl.textContent = `${st.phaseLabel} (ijsgang ~${st.iceSpeedMYr} m/jr)`;
+        if (pl) pl.textContent = `${st.phaseLabel} · lengte ${st.lengthKm.toFixed(1).replace('.', ',')} km`;
         secControls.querySelectorAll('.season-pick-btn').forEach((b) => {
           const id = b.dataset.seasonId;
           b.classList.toggle('active', id === st.seasonId && (id === 'winter' || id === 'spring'));
