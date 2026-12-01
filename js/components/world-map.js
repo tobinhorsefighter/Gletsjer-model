@@ -638,6 +638,7 @@ window.GeoWorldMap = (function () {
       return `
         <g class="map-pin-group" data-model-id="${m.id}" tabindex="0" role="button" aria-label="Open 3D-model ${m.title}">
           <title>${m.title} (${m.region})</title>
+          <circle class="map-pin-hit" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="7.5" fill="transparent" />
           <circle class="map-pin-dot" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.9" />
           <text class="map-pin-label ${clusterClass}" x="${(px + pg.dx).toFixed(1)}" y="${(py + pg.dy).toFixed(1)}" text-anchor="${pg.anchor}">${m.title}</text>
         </g>
@@ -969,7 +970,7 @@ window.GeoWorldMap = (function () {
             <button type="button" class="drawer-model-item" data-open-model="${m.id}">
               <img class="drawer-thumb" src="${m.previewImage}" alt="${m.title}" loading="lazy" />
               <div class="drawer-item-body">
-                <div class="drawer-item-title">${m.title}</div>
+                <div class="drawer-item-title">${m.title}${m.workInProgress ? ' <span class="drawer-wip-tag">Work in progress</span>' : ''}</div>
                 <div class="drawer-item-meta">${m.theme} · ${m.difficulty}</div>
               </div>
               <span class="drawer-item-arrow" aria-hidden="true">→</span>

@@ -47,6 +47,7 @@ window.GeoGallery = (function () {
             <div class="card-media-wrap">
               <img class="card-media" src="${m.previewImage}" alt="Geologische maquette: ${m.title}" loading="lazy" />
               <span class="card-plate-tag">${m.plate}</span>
+              ${m.workInProgress ? '<span class="card-wip-tag">Work in progress</span>' : ''}
             </div>
             <div class="card-body">
               <div class="card-meta-row">
@@ -55,6 +56,7 @@ window.GeoGallery = (function () {
               </div>
               <h3 class="card-title">${m.title}</h3>
               <p class="card-desc">${m.shortDesc}</p>
+              ${m.workInProgress ? '<p class="card-wip-note">Work in progress — dit 3D-model is nog in ontwikkeling.</p>' : ''}
               <div class="card-footer">
                 <span class="card-region" title="${m.region}">${m.region}</span>
                 <button type="button" class="btn-open-model" data-open-model="${m.id}">

@@ -1095,6 +1095,41 @@ img {
   color: var(--ink-ocean);
 }
 
+.card-wip-tag {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 3px 8px;
+  background: rgba(246, 240, 224, 0.94);
+  border: 1px solid rgba(150, 125, 84, 0.45);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: #6B5129;
+}
+
+.card-wip-note {
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: #7A5E32;
+}
+
+.drawer-wip-tag,
+.viewer-wip-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 500;
+  vertical-align: middle;
+  color: #6B5129;
+  background: #F4EDE0;
+  border: 1px solid rgba(150, 125, 84, 0.42);
+  border-radius: 2px;
+}
+
 .card-body {
   padding: 20px 22px 22px;
   display: flex;

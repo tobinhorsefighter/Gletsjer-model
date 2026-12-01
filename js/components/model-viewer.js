@@ -141,7 +141,9 @@ window.GeoModelViewer = (function () {
 
     // Update topbar
     plateEl.textContent = model.plate;
-    titleEl.textContent = model.title;
+    titleEl.innerHTML = model.workInProgress
+      ? `${model.title} <span class="viewer-wip-tag">Work in progress</span>`
+      : model.title;
     metaEl.textContent = `${model.region} · ${model.coordinates} · Schaal ${model.scale}`;
 
     if (model.externalAppUrl) {

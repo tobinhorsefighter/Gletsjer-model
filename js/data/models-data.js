@@ -59,6 +59,7 @@ window.GEO_ATLAS_DATA = {
     {
       id: 'subductiezones',
       plate: 'Plaat 01',
+      workInProgress: true,
       title: 'Subductiezones',
       subtitle: 'Convergente plaatgrenzen & diepzeetroggen',
       shortDesc: 'Volg hoe een zware oceanische plaat onder een continentale plaat duikt en zo troggen, aardbevingen en kustvulkanisme veroorzaakt.',
@@ -241,6 +242,7 @@ window.GEO_ATLAS_DATA = {
     {
       id: 'vulkanen',
       plate: 'Plaat 02',
+      workInProgress: true,
       title: 'Vulkanen',
       subtitle: 'Stratovulkaan, magmakamer & eruptiedynamiek',
       shortDesc: 'Open de dwarsdoorsnede van een stratovulkaan en onderzoek de samenhang tussen magmasamenstelling, kraterpijp en gelaagde opbouw.',
@@ -420,6 +422,7 @@ window.GEO_ATLAS_DATA = {
     {
       id: 'platentektoniek',
       plate: 'Plaat 03',
+      workInProgress: true,
       title: 'Platentektoniek',
       subtitle: 'Divergente spreiding, mid-oceanische rug & transformbreuken',
       shortDesc: 'Observeer hoe aardplaten uit elkaar bewegen bij een mid-oceanische rug, nieuwe zeebodem vormen en langs breuklijnen verschuiven.',
@@ -599,6 +602,7 @@ window.GEO_ATLAS_DATA = {
     {
       id: 'riviersystemen',
       plate: 'Plaat 04',
+      workInProgress: true,
       title: 'Riviersystemen',
       subtitle: 'Van bergrivier via meanders tot kustdelta',
       shortDesc: 'Volg het volledige lengteprofiel van een rivier: steile erosie in de bovenloop, meanderende afzetting in de middenloop en deltavorming aan zee.',
@@ -960,6 +964,7 @@ window.GEO_ATLAS_DATA = {
     {
       id: 'klimaatzones',
       plate: 'Plaat 06',
+      workInProgress: true,
       title: 'Klimaatzones',
       subtitle: 'Zonnestand, atmosferische circulatie & Köppen-gordels',
       shortDesc: 'Draai de 3D-aardbol en zie hoe breedteligging, Hadley-cellen en de ITCZ de verdeling van regenwouden, woestijnen en poolgebieden sturen.',
