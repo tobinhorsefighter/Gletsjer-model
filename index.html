@@ -7,7 +7,962 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css" />
+  <style>
+/* GletsjerSim 3D — Alpine Geological Editorial UI */
+:root {
+  --bg-dark: rgba(11, 18, 28, 0.78);
+  --bg-darker: rgba(8, 13, 21, 0.88);
+  --bg-card: rgba(16, 26, 40, 0.82);
+  --border-glass: rgba(186, 230, 253, 0.18);
+  --border-strong: rgba(125, 211, 252, 0.36);
+  --text-main: #f1f5f9;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+  --accent: #38bdf8;
+  --accent-bright: #7dd3fc;
+  --accent-deep: #0284c7;
+  --ice-glow: rgba(56, 189, 248, 0.35);
+  --warm-amber: #f59e0b;
+  --danger: #f87171;
+  --success: #34d399;
+  --radius-md: 14px;
+  --radius-sm: 9px;
+  --shadow-lg: 0 18px 42px rgba(2, 6, 18, 0.55);
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0b1524;
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+#viewport-container {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+#gl-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+#gl-canvas:active {
+  cursor: grabbing;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Glass Surface */
+.glass-panel {
+  background: var(--bg-dark);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+
+.glass-pill {
+  background: var(--bg-darker);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-glass);
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(2, 6, 18, 0.45);
+  color: var(--text-main);
+}
+
+/* Top Bar */
+#top-bar {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  right: 16px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--bg-darker);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-glass);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.brand-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(56, 189, 248, 0.08));
+  border: 1px solid rgba(125, 211, 252, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #e0f2fe;
+}
+
+.brand h1 {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: #f8fafc;
+}
+
+.brand-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+
+/* Section Navigation Pills */
+#section-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px;
+}
+
+#section-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.sec-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.sec-pill .sec-num {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.sec-pill:hover {
+  color: var(--text-main);
+  background: rgba(148, 163, 184, 0.12);
+}
+
+.sec-pill.active {
+  color: #ffffff;
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(56, 189, 248, 0.14));
+  border-color: var(--border-strong);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.18);
+}
+
+.sec-pill.active .sec-num {
+  background: var(--accent);
+  color: #082f49;
+}
+
+/* Top Action Buttons */
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(30, 41, 59, 0.55);
+  color: #e2e8f0;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.icon-btn:hover {
+  background: rgba(51, 65, 85, 0.78);
+  border-color: rgba(148, 163, 184, 0.4);
+}
+
+.icon-btn.active {
+  background: rgba(14, 165, 233, 0.25);
+  border-color: var(--accent);
+  color: #e0f2fe;
+}
+
+.mini-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(30, 41, 59, 0.6);
+  color: #e2e8f0;
+  font-size: 16px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mini-btn:hover {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* Left Educational Info Panel */
+#info-panel {
+  position: absolute;
+  top: 78px;
+  left: 16px;
+  z-index: 25;
+  width: 340px;
+  max-height: calc(100vh - 158px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+}
+
+#info-panel.collapsed {
+  transform: translateX(-370px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+#btn-reopen-panel {
+  position: absolute;
+  top: 78px;
+  left: 16px;
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+#btn-reopen-panel:hover {
+  border-color: var(--accent);
+  background: rgba(14, 165, 233, 0.24);
+}
+
+.panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px 9px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.section-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-bright);
+  margin-bottom: 2px;
+}
+
+#section-title {
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #f8fafc;
+}
+
+#panel-body {
+  padding: 10px 14px 11px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
+}
+
+.section-desc {
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: #cbd5e1;
+}
+
+/* Metrics Grid */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.metric-card {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.metric-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.metric-value {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: #f1f5f9;
+}
+
+.metric-value.accent { color: var(--accent-bright); }
+.metric-value.warm { color: #fbbf24; }
+.metric-value.danger { color: #f87171; }
+.metric-value.success { color: #34d399; }
+
+/* Section Specific Controls */
+.section-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.control-box {
+  background: rgba(15, 23, 42, 0.62);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 11px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.control-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.control-val {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-bright);
+}
+
+input[type="range"].sim-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.32), rgba(125, 211, 252, 0.16));
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].sim-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #38bdf8;
+  border: 2px solid #f0f9ff;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+input[type="range"].sim-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+.slider-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.toggle-btn-group {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.seg-btn {
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(30, 41, 59, 0.55);
+  color: #cbd5e1;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  text-align: center;
+}
+
+.seg-btn:hover {
+  border-color: rgba(125, 211, 252, 0.45);
+  color: #fff;
+}
+
+.seg-btn.active {
+  background: rgba(14, 165, 233, 0.28);
+  border-color: var(--accent);
+  color: #f0f9ff;
+}
+
+.seg-btn.active-warm {
+  background: rgba(245, 158, 11, 0.24);
+  border-color: var(--warm-amber);
+  color: #fef3c7;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  font-size: 12px;
+  color: #e2e8f0;
+}
+
+.checkbox-row input {
+  accent-color: var(--accent);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+/* Geological Legend */
+.legend-box {
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  border-radius: 10px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.legend-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.legend-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* Step Navigation Footer */
+.panel-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  background: rgba(8, 13, 21, 0.45);
+  flex-shrink: 0;
+}
+
+.nav-step-btn {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(30, 41, 59, 0.6);
+  color: #e2e8f0;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.nav-step-btn:hover:not(:disabled) {
+  background: rgba(51, 65, 85, 0.85);
+  border-color: rgba(148, 163, 184, 0.4);
+}
+
+.nav-step-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.nav-step-primary {
+  background: linear-gradient(135deg, #0284c7, #0ea5e9);
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.nav-step-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #0369a1, #0284c7);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+}
+
+/* Hotspots Overlay */
+#hotspots-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 18;
+  overflow: hidden;
+}
+
+.hotspot-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px 5px 7px;
+  border-radius: 999px;
+  background: rgba(9, 16, 28, 0.84);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(125, 211, 252, 0.55);
+  color: #f8fafc;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(2, 6, 18, 0.55), 0 0 0 0 rgba(56, 189, 248, 0.5);
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, opacity 0.25s ease;
+  white-space: nowrap;
+}
+
+.hotspot-marker:hover,
+.hotspot-marker.selected {
+  transform: translate(-50%, -50%) scale(1.07);
+  background: rgba(14, 116, 144, 0.92);
+  border-color: #e0f2fe;
+  z-index: 22;
+}
+
+.hotspot-pulse {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 8px #38bdf8;
+  flex-shrink: 0;
+}
+
+.hotspot-pulse::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid rgba(56, 189, 248, 0.75);
+  animation: pulseRing 2.1s infinite ease-out;
+}
+
+@keyframes pulseRing {
+  0% { transform: scale(0.75); opacity: 0.95; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+
+/* Educational Hotspot Popup */
+#hotspot-popup {
+  position: absolute;
+  top: 80px;
+  right: 18px;
+  z-index: 28;
+  width: 330px;
+  padding: 15px 16px;
+  border-color: var(--border-strong);
+  animation: popupSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes popupSlideIn {
+  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.popup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+
+.popup-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.popup-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+#popup-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.popup-text {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #e2e8f0;
+  user-select: text;
+}
+
+.popup-details {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+  font-size: 12px;
+  line-height: 1.5;
+  color: #94a3b8;
+  user-select: text;
+}
+
+.popup-details:empty {
+  display: none;
+}
+
+/* Bottom Camera Bar */
+#camera-bar {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border-radius: 14px;
+}
+
+.cam-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.cam-group-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-right: 3px;
+}
+
+.cam-divider {
+  width: 1px;
+  height: 22px;
+  background: rgba(148, 163, 184, 0.22);
+}
+
+.cam-btn,
+.cam-preset-btn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: rgba(30, 41, 59, 0.55);
+  color: #cbd5e1;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  white-space: nowrap;
+}
+
+.cam-btn:hover,
+.cam-preset-btn:hover {
+  background: rgba(51, 65, 85, 0.8);
+  color: #fff;
+}
+
+.cam-btn.active {
+  background: rgba(14, 165, 233, 0.28);
+  border-color: var(--accent);
+  color: #f0f9ff;
+  font-weight: 600;
+}
+
+/* Controls Hint */
+#controls-hint {
+  position: absolute;
+  bottom: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  padding: 5px 13px;
+  font-size: 11px;
+  color: #cbd5e1;
+  pointer-events: none;
+  opacity: 0.88;
+  white-space: nowrap;
+}
+
+/* Split-Screen Overlay (Section 4) */
+#split-screen-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  pointer-events: none;
+}
+
+.split-label {
+  position: absolute;
+  top: 82px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 11px;
+  background: rgba(9, 15, 26, 0.82);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-glass);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.split-label-left {
+  left: 374px;
+}
+
+.split-label-right {
+  right: 18px;
+}
+
+.split-badge {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  background: rgba(245, 158, 11, 0.25);
+  color: #fcd34d;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+}
+
+.split-badge-after {
+  background: rgba(56, 189, 248, 0.25);
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+.split-title {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+#split-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 36px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  cursor: ew-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.split-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, rgba(125, 211, 252, 0.2), #38bdf8 25%, #e0f2fe 50%, #38bdf8 75%, rgba(125, 211, 252, 0.2));
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.8);
+}
+
+.split-handle {
+  position: relative;
+  z-index: 2;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(8, 22, 40, 0.92);
+  border: 2px solid #7dd3fc;
+  color: #f0f9ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.65);
+  transition: transform 0.15s ease;
+}
+
+#split-divider:hover .split-handle {
+  transform: scale(1.1);
+}
+
+/* Loading Screen */
+#loading-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  background: radial-gradient(circle at 50% 35%, #162944 0%, #09111f 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.45s ease;
+}
+
+#loading-screen.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loader-card {
+  text-align: center;
+  padding: 28px 36px;
+  border-radius: 18px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid var(--border-glass);
+  max-width: 360px;
+}
+
+.loader-spinner {
+  width: 42px;
+  height: 42px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  border: 3px solid rgba(125, 211, 252, 0.2);
+  border-top-color: #38bdf8;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.loader-card h2 {
+  font-family: var(--font-display);
+  font-size: 18px;
+  margin-bottom: 6px;
+}
+
+.loader-card p {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* Responsive Tweaks */
+@media (max-width: 1180px) {
+  .brand-sub { display: none; }
+  .sec-pill span:not(.sec-num) { display: none; }
+  .sec-pill.active span:not(.sec-num) { display: inline; }
+  #info-panel { width: 300px; }
+  .split-label-left { left: 324px; }
+}
+
+@media (max-width: 780px) {
+  #info-panel { width: calc(100vw - 32px); max-height: 42vh; }
+  #camera-bar { max-width: calc(100vw - 24px); overflow-x: auto; }
+  .cam-group-label { display: none; }
+  #controls-hint { display: none; }
+}
+
+</style>
 </head>
 <body>
   <!-- 3D Viewport -->
@@ -171,18 +1126,4466 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"
           onerror="this.onerror=null;this.src='https://unpkg.com/three@0.147.0/build/three.min.js';"></script>
 
-  <!-- Modular Simulation Scripts -->
-  <script src="js/noise.js"></script>
-  <script src="js/textures.js"></script>
-  <script src="js/terrain.js"></script>
-  <script src="js/glacier.js"></script>
-  <script src="js/erosion.js"></script>
-  <script src="js/moraines.js"></script>
-  <script src="js/meltwater.js"></script>
-  <script src="js/retreat.js"></script>
-  <script src="js/camera.js"></script>
-  <script src="js/hotspots.js"></script>
-  <script src="js/sections.js"></script>
-  <script src="js/app.js"></script>
+  <!-- Bundled Simulation Scripts -->
+  <script>
+/* === js\noise.js === */
+/* Fast deterministic 2D/3D Gradient Noise & fBm for Alpine topography */
+window.GlacierSim = window.GlacierSim || {};
+
+(function (GS) {
+  function createNoise(seed) {
+    let s = (seed || 1337) >>> 0;
+    function rand() {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    }
+
+    const perm = new Uint8Array(512);
+    const p = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) p[i] = i;
+    for (let i = 255; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      const tmp = p[i];
+      p[i] = p[j];
+      p[j] = tmp;
+    }
+    for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+
+    const grad2 = [
+      [1, 1], [-1, 1], [1, -1], [-1, -1],
+      [1, 0], [-1, 0], [0, 1], [0, -1]
+    ];
+
+    function fade(t) {
+      return t * t * t * (t * (t * 6 - 15) + 10);
+    }
+
+    function lerp(a, b, t) {
+      return a + t * (b - a);
+    }
+
+    function noise2D(x, y) {
+      const X = Math.floor(x) & 255;
+      const Y = Math.floor(y) & 255;
+      const xf = x - Math.floor(x);
+      const yf = y - Math.floor(y);
+      const u = fade(xf);
+      const v = fade(yf);
+
+      const aa = perm[perm[X] + Y] & 7;
+      const ab = perm[perm[X] + Y + 1] & 7;
+      const ba = perm[perm[X + 1] + Y] & 7;
+      const bb = perm[perm[X + 1] + Y + 1] & 7;
+
+      const x1 = lerp(
+        grad2[aa][0] * xf + grad2[aa][1] * yf,
+        grad2[ba][0] * (xf - 1) + grad2[ba][1] * yf,
+        u
+      );
+      const x2 = lerp(
+        grad2[ab][0] * xf + grad2[ab][1] * (yf - 1),
+        grad2[bb][0] * (xf - 1) + grad2[bb][1] * (yf - 1),
+        u
+      );
+      return lerp(x1, x2, v);
+    }
+
+    function fbm(x, y, octaves, lacunarity, gain) {
+      octaves = octaves || 5;
+      lacunarity = lacunarity || 2.05;
+      gain = gain || 0.5;
+      let amp = 0.5;
+      let freq = 1.0;
+      let sum = 0.0;
+      let norm = 0.0;
+      for (let i = 0; i < octaves; i++) {
+        sum += amp * noise2D(x * freq, y * freq);
+        norm += amp;
+        freq *= lacunarity;
+        amp *= gain;
+      }
+      return sum / norm;
+    }
+
+    function ridged(x, y, octaves) {
+      octaves = octaves || 4;
+      let amp = 0.5;
+      let freq = 1.0;
+      let sum = 0.0;
+      let norm = 0.0;
+      for (let i = 0; i < octaves; i++) {
+        const n = 1.0 - Math.abs(noise2D(x * freq, y * freq));
+        sum += amp * n * n;
+        norm += amp;
+        freq *= 2.12;
+        amp *= 0.48;
+      }
+      return sum / norm;
+    }
+
+    return { noise2D, fbm, ridged, rand };
+  }
+
+  GS.Noise = createNoise(42079);
+  GS.createNoise = createNoise;
+})(window.GlacierSim);
+
+/* === js\textures.js === */
+/* Procedural High-Resolution PBR Textures for Alpine Rock, Snow, Firn, Glacier Ice, Moraine & Strata */
+window.GlacierSim = window.GlacierSim || {};
+
+(function (GS) {
+  function makeCanvas(w, h) {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    return c;
+  }
+
+  function configureRepeat(tex, rx, ry) {
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(rx, ry);
+    tex.anisotropy = 8;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function createAlpineRockTextures() {
+    const size = 512;
+    const albedoCanvas = makeCanvas(size, size);
+    const bumpCanvas = makeCanvas(size, size);
+    const actx = albedoCanvas.getContext('2d');
+    const bctx = bumpCanvas.getContext('2d');
+
+    const aImg = actx.createImageData(size, size);
+    const bImg = bctx.createImageData(size, size);
+    const N = GS.createNoise(104729);
+
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        // Seamless tiling via domain warp
+        const u = x / size;
+        const v = y / size;
+        const nx = Math.cos(u * Math.PI * 2) * 2.2;
+        const ny = Math.sin(u * Math.PI * 2) * 2.2;
+        const nz = Math.cos(v * Math.PI * 2) * 2.2;
+        const nw = Math.sin(v * Math.PI * 2) * 2.2;
+
+        const base = N.fbm(nx + nz * 0.4, ny + nw * 0.4, 5) * 0.5 + 0.5;
+        const detail = N.ridged(nx * 2.8 + 4.1, ny * 2.8 + nw * 1.4, 4);
+        const strata = Math.sin((v * 14.0 + base * 2.5) * Math.PI * 2) * 0.5 + 0.5;
+        const micro = N.noise2D(x * 0.19, y * 0.19) * 0.5 + 0.5;
+
+        const shade = Math.min(1, Math.max(0, base * 0.48 + detail * 0.34 + strata * 0.1 + micro * 0.08));
+        const idx = (y * size + x) * 4;
+
+        // Neutral bright granite-grey so vertex colors can tint snow, grass, scree, dark slate cleanly
+        const r = Math.floor(175 + shade * 78);
+        const g = Math.floor(176 + shade * 76);
+        const b = Math.floor(180 + shade * 74);
+
+        aImg.data[idx] = r;
+        aImg.data[idx + 1] = g;
+        aImg.data[idx + 2] = b;
+        aImg.data[idx + 3] = 255;
+
+        const bh = Math.floor(Math.min(255, Math.max(0, (detail * 0.65 + micro * 0.35) * 255)));
+        bImg.data[idx] = bh;
+        bImg.data[idx + 1] = bh;
+        bImg.data[idx + 2] = bh;
+        bImg.data[idx + 3] = 255;
+      }
+    }
+
+    actx.putImageData(aImg, 0, 0);
+    bctx.putImageData(bImg, 0, 0);
+
+    const map = configureRepeat(new THREE.CanvasTexture(albedoCanvas), 12, 14);
+    const bumpMap = configureRepeat(new THREE.CanvasTexture(bumpCanvas), 12, 14);
+    return { map, bumpMap };
+  }
+
+  function createGlacierIceTextures() {
+    const size = 512;
+    const albedoCanvas = makeCanvas(size, size);
+    const bumpCanvas = makeCanvas(size, size);
+    const actx = albedoCanvas.getContext('2d');
+    const bctx = bumpCanvas.getContext('2d');
+
+    const aImg = actx.createImageData(size, size);
+    const bImg = bctx.createImageData(size, size);
+    const N = GS.createNoise(88123);
+
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const u = x / size;
+        const v = y / size;
+
+        // Subtle longitudinal flow ogives (curved bands) + smooth snow-ice crystalline grain
+        const flowBand = Math.sin((v * 6.0 + Math.cos(u * Math.PI * 2) * 0.45) * Math.PI * 2) * 0.5 + 0.5;
+        const grain = N.fbm(u * 8, v * 8, 4) * 0.5 + 0.5;
+        const crackNoise = N.ridged(u * 4.5, v * 9.0, 3);
+        const crack = crackNoise > 0.86 ? (crackNoise - 0.86) / 0.14 : 0.0;
+
+        const idx = (y * size + x) * 4;
+
+        // Luminous Alpine snow-ice surface with soft glacial cyan streaks
+        const r = Math.floor(224 + grain * 24 - flowBand * 14 - crack * 62);
+        const g = Math.floor(239 + grain * 14 - flowBand * 8 - crack * 26);
+        const b = Math.floor(250 + grain * 5 - crack * 6);
+
+        aImg.data[idx] = Math.max(115, Math.min(255, r));
+        aImg.data[idx + 1] = Math.max(175, Math.min(255, g));
+        aImg.data[idx + 2] = Math.max(220, Math.min(255, b));
+        aImg.data[idx + 3] = 255;
+
+        const bh = Math.floor(Math.max(0, Math.min(255, (0.72 + grain * 0.22 - crack * 0.45) * 255)));
+        bImg.data[idx] = bh;
+        bImg.data[idx + 1] = bh;
+        bImg.data[idx + 2] = bh;
+        bImg.data[idx + 3] = 255;
+      }
+    }
+
+    actx.putImageData(aImg, 0, 0);
+    bctx.putImageData(bImg, 0, 0);
+
+    const map = configureRepeat(new THREE.CanvasTexture(albedoCanvas), 4, 9);
+    const bumpMap = configureRepeat(new THREE.CanvasTexture(bumpCanvas), 4, 9);
+    return { map, bumpMap };
+  }
+
+  function createMoraineTexture() {
+    const size = 512;
+    const c = makeCanvas(size, size);
+    const b = makeCanvas(size, size);
+    const ctx = c.getContext('2d');
+    const bctx = b.getContext('2d');
+    const N = GS.createNoise(51923);
+
+    // Base gritty glacial till
+    ctx.fillStyle = '#6c665d';
+    ctx.fillRect(0, 0, size, size);
+    bctx.fillStyle = '#808080';
+    bctx.fillRect(0, 0, size, size);
+
+    // Thousands of angular unsorted glacial clasts (till / keileem / puin)
+    for (let i = 0; i < 4200; i++) {
+      const px = N.rand() * size;
+      const py = N.rand() * size;
+      const rad = 1.2 + Math.pow(N.rand(), 2.4) * 11;
+      const tone = Math.floor(65 + N.rand() * 110);
+      const warm = Math.floor((N.rand() - 0.5) * 22);
+      ctx.fillStyle = `rgb(${tone + warm}, ${tone + Math.floor(warm * 0.5)}, ${tone - 6})`;
+      ctx.beginPath();
+      ctx.ellipse(px, py, rad, rad * (0.55 + N.rand() * 0.45), N.rand() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+
+      const bv = Math.floor(110 + N.rand() * 145);
+      bctx.fillStyle = `rgb(${bv},${bv},${bv})`;
+      bctx.beginPath();
+      bctx.ellipse(px, py, rad, rad * 0.7, N.rand() * Math.PI, 0, Math.PI * 2);
+      bctx.fill();
+    }
+
+    const map = configureRepeat(new THREE.CanvasTexture(c), 8, 8);
+    const bumpMap = configureRepeat(new THREE.CanvasTexture(b), 8, 8);
+    return { map, bumpMap };
+  }
+
+  function createGeologicalStrataTexture() {
+    const w = 1024;
+    const h = 512;
+    const c = makeCanvas(w, h);
+    const ctx = c.getContext('2d');
+    const N = GS.createNoise(31415);
+
+    const img = ctx.createImageData(w, h);
+    const palette = [
+      [88, 92, 98],   // Graniet / Gneis
+      [112, 108, 101],// Kalksteen
+      [74, 80, 88],   // Schist / Leisteen
+      [126, 118, 106],// Zandsteen
+      [62, 68, 76],   // Diep moedergesteente
+      [96, 94, 92]    // Dolomiet
+    ];
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const u = x / w;
+        const v = y / h;
+        // Folded Alpine tectonic strata
+        const fold = Math.sin(u * Math.PI * 4.0) * 0.08 + N.fbm(u * 5.0, v * 3.0, 4) * 0.09;
+        const bandCoord = (v + fold) * 14.0;
+        const bandIdx = Math.abs(Math.floor(bandCoord)) % palette.length;
+        const nextIdx = (bandIdx + 1) % palette.length;
+        const frac = bandCoord - Math.floor(bandCoord);
+        const blend = frac > 0.85 ? (frac - 0.85) / 0.15 : 0;
+
+        const c1 = palette[bandIdx];
+        const c2 = palette[nextIdx];
+        const grain = (N.noise2D(x * 0.15, y * 0.15) * 0.5 + 0.5) * 24 - 12;
+        const depthDarken = 1.0 - v * 0.35;
+
+        const idx = (y * w + x) * 4;
+        img.data[idx] = Math.max(20, Math.min(255, ((c1[0] * (1 - blend) + c2[0] * blend) + grain) * depthDarken));
+        img.data[idx + 1] = Math.max(20, Math.min(255, ((c1[1] * (1 - blend) + c2[1] * blend) + grain) * depthDarken));
+        img.data[idx + 2] = Math.max(25, Math.min(255, ((c1[2] * (1 - blend) + c2[2] * blend) + grain) * depthDarken));
+        img.data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+
+    // Subtle geological bedding lines
+    ctx.strokeStyle = 'rgba(20, 25, 32, 0.32)';
+    ctx.lineWidth = 2;
+    for (let i = 1; i < 14; i++) {
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 16) {
+        const u = x / w;
+        const fold = Math.sin(u * Math.PI * 4.0) * 0.08 * h;
+        const py = (i / 14) * h - fold;
+        if (x === 0) ctx.moveTo(x, py);
+        else ctx.lineTo(x, py);
+      }
+      ctx.stroke();
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = 8;
+    return tex;
+  }
+
+  function createFirnCrossSectionTexture() {
+    // Detailed cross-section texture: Top = fresh white Sneeuw -> Middle = granular blue-white Firn -> Bottom = dense crystalline blue Gletsjerijs
+    const w = 512;
+    const h = 512;
+    const c = makeCanvas(w, h);
+    const ctx = c.getContext('2d');
+    const N = GS.createNoise(9973);
+
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0.00, '#ffffff'); // Verse sneeuw
+    grad.addColorStop(0.22, '#f1f7fc'); // Samengepakte sneeuw
+    grad.addColorStop(0.28, '#dbeefe'); // Overgang naar firn
+    grad.addColorStop(0.56, '#9fd3f7'); // Firn (korrelig)
+    grad.addColorStop(0.64, '#54aee8'); // Overgang naar gletsjerijs
+    grad.addColorStop(0.88, '#1e78be'); // Gletsjerijs
+    grad.addColorStop(1.00, '#124e82'); // Basaal drukijs met gruis
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Annual snow/firn accumulation bands
+    for (let i = 0; i < 24; i++) {
+      const y = (i / 24) * h;
+      ctx.strokeStyle = i < 7 ? 'rgba(180,210,235,0.45)' : i < 15 ? 'rgba(100,165,215,0.42)' : 'rgba(10,45,82,0.35)';
+      ctx.lineWidth = i < 7 ? 2.5 : 1.5;
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 16) {
+        const wave = Math.sin(x * 0.03 + i * 0.7) * 4;
+        if (x === 0) ctx.moveTo(x, y + wave);
+        else ctx.lineTo(x, y + wave);
+      }
+      ctx.stroke();
+    }
+
+    // Granular firn crystals in middle zone & trapped air bubbles in ice
+    for (let i = 0; i < 1800; i++) {
+      const x = N.rand() * w;
+      const y = N.rand() * h;
+      const v = y / h;
+      if (v > 0.22 && v < 0.65) {
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath();
+        ctx.arc(x, y, 1.2 + N.rand() * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (v >= 0.65 && v < 0.94) {
+        ctx.fillStyle = 'rgba(220,245,255,0.28)';
+        ctx.beginPath();
+        ctx.ellipse(x, y, 3.0, 1.0, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (v >= 0.92) {
+        // Basal debris / grondmorene fragments
+        ctx.fillStyle = 'rgba(65,60,55,0.65)';
+        ctx.fillRect(x, y, 3 + N.rand() * 4, 2 + N.rand() * 3);
+      }
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = 8;
+    return tex;
+  }
+
+  function createWaterTexture() {
+    const size = 512;
+    const c = makeCanvas(size, size);
+    const ctx = c.getContext('2d');
+    const N = GS.createNoise(7731);
+
+    const img = ctx.createImageData(size, size);
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const u = x / size;
+        const v = y / size;
+        const streak = N.fbm(u * 14, v * 4.5, 4) * 0.5 + 0.5;
+        const foam = N.ridged(u * 10, v * 5.0, 3);
+        const f = foam > 0.72 ? (foam - 0.72) / 0.28 : 0;
+
+        const idx = (y * size + x) * 4;
+        // Glacial milk turquoise water with frothy white rapids
+        img.data[idx] = Math.min(255, Math.floor(38 + streak * 48 + f * 185));
+        img.data[idx + 1] = Math.min(255, Math.floor(148 + streak * 55 + f * 95));
+        img.data[idx + 2] = Math.min(255, Math.floor(182 + streak * 45 + f * 65));
+        img.data[idx + 3] = 235;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return configureRepeat(new THREE.CanvasTexture(c), 2, 10);
+  }
+
+  function createSnowParticleTexture() {
+    const size = 64;
+    const c = makeCanvas(size, size);
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.5, 'rgba(235,248,255,0.85)');
+    g.addColorStop(1, 'rgba(220,242,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+    return new THREE.CanvasTexture(c);
+  }
+
+  GS.Textures = {
+    init() {
+      const rock = createAlpineRockTextures();
+      const ice = createGlacierIceTextures();
+      const moraine = createMoraineTexture();
+      return {
+        rockMap: rock.map,
+        rockBump: rock.bumpMap,
+        iceMap: ice.map,
+        iceBump: ice.bumpMap,
+        moraineMap: moraine.map,
+        moraineBump: moraine.bumpMap,
+        strataMap: createGeologicalStrataTexture(),
+        firnCrossMap: createFirnCrossSectionTexture(),
+        waterMap: createWaterTexture(),
+        snowParticleMap: createSnowParticleTexture()
+      };
+    }
+  };
+})(window.GlacierSim);
+
+/* === js\terrain.js === */
+/* Procedural Alpine Mountain Terrain Engine: V-dal <-> U-dal Morph, Firnbekken Cirque, Strata Plinth & Cross-Section */
+window.GlacierSim = window.GlacierSim || {};
+
+(function (GS) {
+  const WORLD_W = 148;
+  const WORLD_L = 176;
+  const SEG_X = 140;
+  const SEG_Z = 164;
+  const BASE_Y = -16;
+
+  function clamp(v, min, max) {
+    return v < min ? min : v > max ? max : v;
+  }
+
+  function smoothstep(edge0, edge1, x) {
+    const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  // Gentle organic Alpine valley centerline (stays close to X=0 for clean longitudinal cross-sections)
+  function valleyCenterX(z) {
+    return Math.sin(z * 0.026) * 3.8;
+  }
+
+  // Longitudinal valley floor profile from high Firnbekken (z=-65) down to outwash plain (z=+85)
+  function valleyFloorY(z, erosionT) {
+    erosionT = erosionT === undefined ? 0 : erosionT;
+    // Normalized down-valley coordinate: 0 at back cirque (-70), 1 at valley mouth (+85)
+    const t = clamp((z + 70) / 155, 0, 1);
+
+    // Base Alpine longitudinal profile: high basin -> cirque headwall -> bedrock step (crevasse zone) -> broad lower trough
+    let y = 34.0 * Math.pow(1 - t, 1.55) + 1.2;
+
+    // Cirque bowl depression in the Firnbekken (-62 to -34)
+    const cirqueDip = Math.exp(-Math.pow((z + 50) / 14, 2)) * 2.6;
+    y -= cirqueDip;
+
+    // Prominent bedrock riegel / convexity around z = -6 (triggers dramatic crevasses in Section 3!)
+    const riegel = Math.exp(-Math.pow((z + 6) / 11, 2)) * 3.1;
+    y += riegel;
+
+    // Glacial overdeepening (erosie verdiept het dal!)
+    // Deepens strongly along the main glacier tongue (-45 to +38), creating an overdeepened basin
+    const glacierReach = smoothstep(-66, -38, z) * (1.0 - smoothstep(32, 60, z));
+    const overdeepening = 4.6 * glacierReach * erosionT;
+    y -= overdeepening;
+
+    // Subtle longitudinal river incision in V-dal
+    y -= (1.0 - erosionT) * 0.65 * smoothstep(-40, 20, z);
+
+    return y;
+  }
+
+  // Authoritative 3D terrain elevation function shared across all simulation modules
+  function getTerrainHeight(x, z, erosionT) {
+    erosionT = erosionT === undefined ? 0 : erosionT;
+    const N = GS.Noise;
+    const cx = valleyCenterX(z);
+    const dx = Math.abs(x - cx);
+    const floorY = valleyFloorY(z, erosionT);
+
+    // Valley width widens gradually toward the mouth, and opens wide into the Firnbekken bowl at the back
+    const cirqueFactor = 1.0 - smoothstep(-62, -26, z);
+    const mouthFactor = smoothstep(28, 80, z);
+
+    // --- V-SHAPED RIVER VALLEY PROFILE (erosionT = 0) ---
+    // Sharp narrow bottom (width ~2 units), straight steep converging flanks
+    const vHalfWidth = 2.0 + cirqueFactor * 9.0 + mouthFactor * 4.0;
+    const vNorm = Math.max(0, dx - vHalfWidth * 0.45);
+    const vWall = Math.sqrt(vNorm * vNorm + 2.2) - Math.sqrt(2.2);
+    const vProfile = vWall * (0.74 - cirqueFactor * 0.14 - mouthFactor * 0.15);
+
+    // --- U-SHAPED GLACIAL TROUGH PROFILE (erosionT = 1) ---
+    // Broad flat glacially scoured floor (~14-18 units wide), then steep oversteepened parabolic trough walls!
+    const uHalfFloor = 13.5 + cirqueFactor * 6.5 + mouthFactor * 4.5;
+    const uNorm = dx / uHalfFloor;
+    let uProfile;
+    if (uNorm < 1.0) {
+      // Gently curved glacial trough floor
+      uProfile = Math.pow(uNorm, 2.8) * 3.8;
+    } else {
+      // Steep glacially truncated trough walls rising sharply to Alpine shoulders
+      const excess = uNorm - 1.0;
+      uProfile = 3.8 + Math.pow(excess, 1.38) * 24.5;
+    }
+    // Blend U-profile back into outer mountain flanks cleanly
+    const outerBlend = smoothstep(26, 46, dx);
+    const valleyWall = lerp(lerp(vProfile, uProfile, erosionT), Math.max(vProfile, uProfile * 0.92), outerBlend * 0.45);
+
+    // --- HIGH ALPINE PEAKS, ARÊTES & CIRQUE HEADWALL ---
+    // Towering amphitheater back wall behind the Firnbekken (z < -58)
+    const backWallT = 1.0 - smoothstep(-84, -52, z);
+    const backWall = Math.pow(backWallT, 1.75) * 35.0;
+
+    // Dramatic Alpine ridges flanking left & right sides
+    const ridgeMask = smoothstep(10, 34, dx) + backWallT * 0.7;
+    const ridgeNoise = N.ridged(x * 0.026 + 3.1, z * 0.026 - 1.7, 5);
+    const macroNoise = N.fbm(x * 0.017 - 2.4, z * 0.017 + 5.2, 4);
+    const microNoise = N.fbm(x * 0.075, z * 0.075, 3);
+
+    // Higher peaks toward the rear (Alpine massif) tapering gently toward foreground
+    const massifHeight = lerp(1.22, 0.72, clamp((z + 80) / 165, 0, 1));
+    const alpinePeaks = (ridgeNoise * 25.0 + macroNoise * 9.0) * clamp(ridgeMask, 0, 1.25) * massifHeight;
+
+    // Small valley floor roughness (smoother when glacially scoured)
+    const floorRoughness = microNoise * lerp(1.15, 0.45, erosionT * (1 - smoothstep(12, 24, dx)));
+
+    // Subtle river channel cut in pre-glacial V-dal
+    const riverCut = (1.0 - erosionT) * Math.exp(-Math.pow(dx / 2.2, 2)) * 1.15;
+
+    // Subtle glacial trough shoulder bench at mid-altitude
+    const totalY = floorY + Math.min(valleyWall, 34.0) + backWall + alpinePeaks + floorRoughness - riverCut;
+
+    return totalY;
+  }
+
+  // Approximate surface normal slope (0 = flat, 1 = vertical cliff)
+  function getTerrainSlope(x, z, erosionT) {
+    const eps = 1.1;
+    const hL = getTerrainHeight(x - eps, z, erosionT);
+    const hR = getTerrainHeight(x + eps, z, erosionT);
+    const hD = getTerrainHeight(x, z - eps, erosionT);
+    const hU = getTerrainHeight(x, z + eps, erosionT);
+    const gx = (hR - hL) / (2 * eps);
+    const gz = (hU - hD) / (2 * eps);
+    const len = Math.sqrt(gx * gx + 1 + gz * gz);
+    return 1.0 - 1.0 / len;
+  }
+
+  // Compute realistic Alpine vertex color based on elevation, slope, erosion state & snowline
+  function computeVertexColor(x, y, z, slope, erosionT, snowlineY, glacierPresent, outColor) {
+    const cx = valleyCenterX(z);
+    const dx = Math.abs(x - cx);
+    const N = GS.Noise;
+    const n = N.fbm(x * 0.06, z * 0.06, 3) * 0.5 + 0.5;
+
+    // Color palette
+    const colSnow = { r: 0.94, g: 0.97, b: 1.00 };
+    const colRockLight = { r: 0.50, g: 0.52, b: 0.55 };
+    const colRockDark = { r: 0.27, g: 0.29, b: 0.33 };
+    const colScree = { r: 0.44, g: 0.42, b: 0.39 };
+    const colGrass = { r: 0.24, g: 0.40, b: 0.21 };
+    const colAlpineMeadow = { r: 0.36, g: 0.44, b: 0.24 };
+    const colGlacialBed = { r: 0.38, g: 0.40, b: 0.42 }; // Polished striated granite
+
+    // Base granite rock varying with slope & noise
+    let r = lerp(colRockLight.r, colRockDark.r, smoothstep(0.18, 0.55, slope) * 0.75 + n * 0.25);
+    let g = lerp(colRockLight.g, colRockDark.g, smoothstep(0.18, 0.55, slope) * 0.75 + n * 0.25);
+    let b = lerp(colRockLight.b, colRockDark.b, smoothstep(0.18, 0.55, slope) * 0.75 + n * 0.25);
+
+    // Alpine vegetation in lower valley (stronger before glaciation or in warm retreated future)
+    const vegElevation = 1.0 - smoothstep(14, 28, y + (n - 0.5) * 5);
+    const vegSlope = 1.0 - smoothstep(0.18, 0.42, slope);
+    // Glacial scouring strips vegetation inside the U-trough
+    const scouredZone = erosionT * (1.0 - smoothstep(12, 22, dx)) * (1.0 - smoothstep(38, 68, z));
+    const vegAmount = clamp(vegElevation * vegSlope * (1.0 - scouredZone * 0.92), 0, 1);
+
+    const meadowMix = smoothstep(8, 22, y);
+    const gr = lerp(colGrass.r, colAlpineMeadow.r, meadowMix);
+    const gg = lerp(colGrass.g, colAlpineMeadow.g, meadowMix);
+    const gb = lerp(colGrass.b, colAlpineMeadow.b, meadowMix);
+    r = lerp(r, gr, vegAmount * 0.85);
+    g = lerp(g, gg, vegAmount * 0.85);
+    b = lerp(b, gb, vegAmount * 0.85);
+
+    // Exposed scoured glacial trough floor & scree
+    if (scouredZone > 0.05) {
+      const striation = Math.sin(dx * 2.4 + n * 3.0) * 0.04;
+      const bedMix = scouredZone * (1.0 - smoothstep(0.32, 0.55, slope));
+      r = lerp(r, colGlacialBed.r + striation, bedMix * 0.78);
+      g = lerp(g, colGlacialBed.g + striation, bedMix * 0.78);
+      b = lerp(b, colGlacialBed.b + striation, bedMix * 0.78);
+    }
+
+    // Talus / scree near valley shoulders
+    const screeZone = smoothstep(0.12, 0.28, slope) * (1.0 - smoothstep(0.32, 0.48, slope)) * (1.0 - smoothstep(26, 38, y));
+    r = lerp(r, colScree.r, screeZone * 0.35);
+    g = lerp(g, colScree.g, screeZone * 0.35);
+    b = lerp(b, colScree.b, screeZone * 0.35);
+
+    // High Alpine snow cover above dynamic snowline (less snow on sheer cliffs)
+    const effectiveSnowline = snowlineY + (n - 0.5) * 6.5 + slope * 18.0;
+    let snowMask = smoothstep(effectiveSnowline - 4.5, effectiveSnowline + 5.5, y);
+    // Keep high peaks snow-dusted even on steeper faces
+    if (y > snowlineY + 18) {
+      snowMask = Math.max(snowMask, (1.0 - smoothstep(0.45, 0.72, slope)) * 0.85);
+    }
+    // Slight cirque snow dusting when glacier is present
+    if (glacierPresent && z < -28) {
+      snowMask = Math.max(snowMask, (1.0 - smoothstep(0.38, 0.62, slope)) * 0.75 * smoothstep(24, 34, y));
+    }
+
+    r = lerp(r, colSnow.r, snowMask);
+    g = lerp(g, colSnow.g, snowMask);
+    b = lerp(b, colSnow.b, snowMask);
+
+    outColor.setRGB(r, g, b);
+  }
+
+  function createTerrainSystem(scene, textures) {
+    const group = new THREE.Group();
+    scene.add(group);
+
+    // Shared clipping plane for Geological Cross-Section Mode (slices along X > 0 with organic valley curve wall)
+    const crossClipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0.2);
+
+    // Build main dynamic terrain geometry
+    const geo = new THREE.PlaneGeometry(WORLD_W, WORLD_L, SEG_X, SEG_Z);
+    geo.rotateX(-Math.PI / 2);
+
+    const posAttr = geo.attributes.position;
+    const colors = new Float32Array(posAttr.count * 3);
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    const terrainMat = new THREE.MeshStandardMaterial({
+      map: textures.rockMap,
+      bumpMap: textures.rockBump,
+      bumpScale: 0.38,
+      vertexColors: true,
+      roughness: 0.88,
+      metalness: 0.03,
+      side: THREE.DoubleSide
+    });
+
+    const terrainMesh = new THREE.Mesh(geo, terrainMat);
+    terrainMesh.receiveShadow = true;
+    terrainMesh.castShadow = true;
+    group.add(terrainMesh);
+
+    // --- DEDICATED VOOR (V-DAL) TWIN MESH FOR SECTION 4 REAL-TIME 3D SPLIT-SCREEN ---
+    const vDalGeo = new THREE.PlaneGeometry(WORLD_W, WORLD_L, SEG_X, SEG_Z);
+    vDalGeo.rotateX(-Math.PI / 2);
+    const vDalColors = new Float32Array(vDalGeo.attributes.position.count * 3);
+    vDalGeo.setAttribute('color', new THREE.BufferAttribute(vDalColors, 3));
+    const vDalMat = terrainMat.clone();
+    const vDalMesh = new THREE.Mesh(vDalGeo, vDalMat);
+    vDalMesh.receiveShadow = true;
+    vDalMesh.castShadow = true;
+    vDalMesh.visible = false;
+    group.add(vDalMesh);
+
+    // --- GEOLOGICAL BLOCK SKIRT (4 outer museum-model walls showing rock strata) ---
+    const skirtMat = new THREE.MeshStandardMaterial({
+      map: textures.strataMap,
+      roughness: 0.9,
+      metalness: 0.05,
+      side: THREE.DoubleSide
+    });
+    const skirtMeshes = [];
+    const skirtGeos = [];
+    const vDalSkirtGroup = new THREE.Group();
+    vDalSkirtGroup.visible = false;
+    group.add(vDalSkirtGroup);
+
+    function createSkirtWall(segCount) {
+      const g = new THREE.BufferGeometry();
+      const verts = new Float32Array((segCount + 1) * 2 * 3);
+      const uvs = new Float32Array((segCount + 1) * 2 * 2);
+      const indices = [];
+      for (let i = 0; i < segCount; i++) {
+        const a = i * 2;
+        const b = a + 1;
+        const c = a + 2;
+        const d = a + 3;
+        indices.push(a, b, c, b, d, c);
+      }
+      g.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      g.setIndex(indices);
+      return g;
+    }
+
+    // 4 walls: 0=Front(+Z), 1=Back(-Z), 2=Left(-X), 3=Right(+X)
+    const wallSegs = [SEG_X, SEG_X, SEG_Z, SEG_Z];
+    const vDalSkirtGeos = [];
+    for (let w = 0; w < 4; w++) {
+      const sg = createSkirtWall(wallSegs[w]);
+      skirtGeos.push(sg);
+      const sm = new THREE.Mesh(sg, skirtMat);
+      sm.receiveShadow = true;
+      group.add(sm);
+      skirtMeshes.push(sm);
+
+      const vsg = createSkirtWall(wallSegs[w]);
+      vDalSkirtGeos.push(vsg);
+      const vsm = new THREE.Mesh(vsg, skirtMat);
+      vDalSkirtGroup.add(vsm);
+    }
+
+    // Base plinth slab
+    const plinthGeo = new THREE.PlaneGeometry(WORLD_W, WORLD_L);
+    plinthGeo.rotateX(Math.PI / 2);
+    const plinthMesh = new THREE.Mesh(
+      plinthGeo,
+      new THREE.MeshStandardMaterial({ color: 0x262c34, roughness: 0.95 })
+    );
+    plinthMesh.position.y = BASE_Y;
+    group.add(plinthMesh);
+
+    // --- LONGITUDINAL GEOLOGICAL CROSS-SECTION WALL (visible in Cross-Section Mode) ---
+    const crossWallGeo = createSkirtWall(SEG_Z);
+    const crossWallMat = new THREE.MeshStandardMaterial({
+      map: textures.strataMap,
+      roughness: 0.85,
+      metalness: 0.05,
+      side: THREE.DoubleSide
+    });
+    const crossWallMesh = new THREE.Mesh(crossWallGeo, crossWallMat);
+    crossWallMesh.visible = false;
+    group.add(crossWallMesh);
+
+    // --- PRE-GLACIAL MOUNTAIN RIVER (Section 1 & Section 4 VOOR split) ---
+    function createPreGlacialRiver() {
+      const rSegs = 140;
+      const rGeo = new THREE.BufferGeometry();
+      const verts = new Float32Array((rSegs + 1) * 2 * 3);
+      const uvs = new Float32Array((rSegs + 1) * 2 * 2);
+      const indices = [];
+
+      for (let i = 0; i <= rSegs; i++) {
+        const t = i / rSegs;
+        const z = lerp(-44, WORLD_L / 2 - 0.5, t);
+        const cx = valleyCenterX(z);
+        const halfW = lerp(1.45, 3.6, Math.pow(t, 0.75));
+        // Sample center & banks so the sparkling river sits cleanly above the discrete terrain triangles
+        const yC = getTerrainHeight(cx, z, 0);
+        const yL = getTerrainHeight(cx - halfW * 0.65, z, 0);
+        const yR = getTerrainHeight(cx + halfW * 0.65, z, 0);
+        const y = Math.max(yC + 1.05, Math.min(yL, yR) + 0.32);
+
+        const vi = i * 6;
+        verts[vi] = cx - halfW;
+        verts[vi + 1] = y;
+        verts[vi + 2] = z;
+
+        verts[vi + 3] = cx + halfW;
+        verts[vi + 4] = y;
+        verts[vi + 5] = z;
+
+        const ui = i * 4;
+        uvs[ui] = 0;
+        uvs[ui + 1] = t * 16;
+        uvs[ui + 2] = 1;
+        uvs[ui + 3] = t * 16;
+
+        if (i < rSegs) {
+          const a = i * 2;
+          indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+        }
+      }
+
+      rGeo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+      rGeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      rGeo.setIndex(indices);
+      rGeo.computeVertexNormals();
+
+      const waterTex = textures.waterMap.clone();
+      waterTex.needsUpdate = true;
+      waterTex.wrapS = THREE.RepeatWrapping;
+      waterTex.wrapT = THREE.RepeatWrapping;
+
+      const rMat = new THREE.MeshStandardMaterial({
+        map: waterTex,
+        color: 0x38bdf8,
+        emissive: 0x0c4a6e,
+        emissiveIntensity: 0.48,
+        roughness: 0.14,
+        metalness: 0.25,
+        transparent: true,
+        opacity: 0.94,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+        side: THREE.DoubleSide
+      });
+
+      const mesh = new THREE.Mesh(rGeo, rMat);
+      mesh.receiveShadow = true;
+      return { mesh, waterTex };
+    }
+
+    const preRiver = createPreGlacialRiver();
+    group.add(preRiver.mesh);
+
+    // Twin river for Section 4 split-screen VOOR side
+    const vDalRiver = createPreGlacialRiver();
+    vDalRiver.mesh.visible = false;
+    group.add(vDalRiver.mesh);
+
+    // Helper to update a terrain geometry & its 4 skirt walls
+    const tmpColor = new THREE.Color();
+    function rebuildGeometry(targetGeo, targetSkirtGeos, erosionT, snowlineY, glacierPresent, updateCrossWall) {
+      const pos = targetGeo.attributes.position;
+      const col = targetGeo.attributes.color;
+
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const z = pos.getZ(i);
+        const y = getTerrainHeight(x, z, erosionT);
+        pos.setY(i, y);
+
+        const slope = getTerrainSlope(x, z, erosionT);
+        computeVertexColor(x, y, z, slope, erosionT, snowlineY, glacierPresent, tmpColor);
+        col.setXYZ(i, tmpColor.r, tmpColor.g, tmpColor.b);
+      }
+
+      pos.needsUpdate = true;
+      col.needsUpdate = true;
+      targetGeo.computeVertexNormals();
+
+      // Update 4 outer geological skirt walls
+      const halfW = WORLD_W / 2;
+      const halfL = WORLD_L / 2;
+
+      // Wall 0: Front (+Z)
+      updateWall(targetSkirtGeos[0], SEG_X, (i) => {
+        const t = i / SEG_X;
+        const x = lerp(-halfW, halfW, t);
+        return { x, z: halfL, y: getTerrainHeight(x, halfL, erosionT), u: t * 2 };
+      });
+      // Wall 1: Back (-Z)
+      updateWall(targetSkirtGeos[1], SEG_X, (i) => {
+        const t = i / SEG_X;
+        const x = lerp(halfW, -halfW, t);
+        return { x, z: -halfL, y: getTerrainHeight(x, -halfL, erosionT), u: t * 2 };
+      });
+      // Wall 2: Left (-X)
+      updateWall(targetSkirtGeos[2], SEG_Z, (i) => {
+        const t = i / SEG_Z;
+        const z = lerp(-halfL, halfL, t);
+        return { x: -halfW, z, y: getTerrainHeight(-halfW, z, erosionT), u: t * 2.4 };
+      });
+      // Wall 3: Right (+X)
+      updateWall(targetSkirtGeos[3], SEG_Z, (i) => {
+        const t = i / SEG_Z;
+        const z = lerp(halfL, -halfL, t);
+        return { x: halfW, z, y: getTerrainHeight(halfW, z, erosionT), u: t * 2.4 };
+      });
+
+      if (updateCrossWall) {
+        // Longitudinal geological cross-section cut-face along X = 0.2 (aligned with clipping plane)
+        updateWall(crossWallGeo, SEG_Z, (i) => {
+          const t = i / SEG_Z;
+          const z = lerp(-halfL, halfL, t);
+          return { x: 0.2, z, y: getTerrainHeight(0.2, z, erosionT), u: t * 2.5 };
+        });
+      }
+    }
+
+    function updateWall(wallGeo, segs, sampleFn) {
+      const p = wallGeo.attributes.position;
+      const uv = wallGeo.attributes.uv;
+      for (let i = 0; i <= segs; i++) {
+        const s = sampleFn(i);
+        const topIdx = i * 2;
+        const botIdx = topIdx + 1;
+        p.setXYZ(topIdx, s.x, s.y, s.z);
+        p.setXYZ(botIdx, s.x, BASE_Y, s.z);
+
+        const vTop = clamp(1.0 - (s.y - BASE_Y) / 72, 0, 1);
+        uv.setXY(topIdx, s.u, vTop);
+        uv.setXY(botIdx, s.u, 1.0);
+      }
+      p.needsUpdate = true;
+      uv.needsUpdate = true;
+      wallGeo.computeVertexNormals();
+    }
+
+    // Pre-build static V-dal twin once for instant zero-cost split-screen rendering!
+    rebuildGeometry(vDalGeo, vDalSkirtGeos, 0.0, 42.0, false, false);
+
+    // Current state cache to avoid unnecessary per-frame vertex rebuilds
+    let currentErosion = -1;
+    let currentSnowline = -1;
+    let currentGlacierPresent = null;
+    let crossSectionActive = false;
+
+    function updateTerrain(erosionT, snowlineY, glacierPresent, force) {
+      if (
+        !force &&
+        Math.abs(erosionT - currentErosion) < 0.004 &&
+        Math.abs(snowlineY - currentSnowline) < 0.15 &&
+        glacierPresent === currentGlacierPresent
+      ) {
+        return;
+      }
+      currentErosion = erosionT;
+      currentSnowline = snowlineY;
+      currentGlacierPresent = glacierPresent;
+      rebuildGeometry(geo, skirtGeos, erosionT, snowlineY, glacierPresent, true);
+    }
+
+    function setCrossSection(enabled) {
+      crossSectionActive = enabled;
+      const planes = enabled ? [crossClipPlane] : [];
+      terrainMat.clippingPlanes = planes;
+      skirtMat.clippingPlanes = planes;
+      crossWallMesh.visible = enabled;
+    }
+
+    function setPreGlacialRiverVisible(visible) {
+      preRiver.mesh.visible = visible;
+    }
+
+    function setSplitModePass(isBeforePass) {
+      // Called by renderer during Section 4 dual-pass scissor split-screen
+      terrainMesh.visible = !isBeforePass;
+      for (let i = 0; i < skirtMeshes.length; i++) skirtMeshes[i].visible = !isBeforePass;
+      crossWallMesh.visible = !isBeforePass && crossSectionActive;
+      vDalMesh.visible = isBeforePass;
+      vDalSkirtGroup.visible = isBeforePass;
+      vDalRiver.mesh.visible = isBeforePass;
+    }
+
+    function animate(dt) {
+      if (preRiver.mesh.visible) {
+        preRiver.waterTex.offset.y -= dt * 1.15;
+      }
+      if (vDalRiver.mesh.visible) {
+        vDalRiver.waterTex.offset.y -= dt * 1.15;
+      }
+    }
+
+    // Initial build
+    updateTerrain(0, 42, false, true);
+
+    return {
+      group,
+      crossClipPlane,
+      updateTerrain,
+      setCrossSection,
+      setPreGlacialRiverVisible,
+      setSplitModePass,
+      animate,
+      getCurrentErosion: () => currentErosion
+    };
+  }
+
+  GS.Terrain = {
+    WORLD_W,
+    WORLD_L,
+    valleyCenterX,
+    valleyFloorY,
+    getTerrainHeight,
+    getTerrainSlope,
+    createTerrainSystem
+  };
+})(window.GlacierSim);
+
+/* === js\glacier.js === */
+/* 3D Mountain Glacier System: Firnbekken Strata, Ice Deformation, Crevasses, Flow Arrows & Cutaways */
+window.GlacierSim = window.GlacierSim || {};
+
+(function (GS) {
+  function clamp(v, min, max) {
+    return v < min ? min : v > max ? max : v;
+  }
+
+  function smoothstep(e0, e1, x) {
+    const t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  // Computes glacier half-width and vertical ice thickness at any world (x, z)
+  // Returns { baseY, topY, thickness, halfWidth, normX, snoutZ }
+  function sampleGlacierProfile(x, z, state) {
+    const T = GS.Terrain;
+    const cx = T.valleyCenterX(z);
+    const dx = x - cx;
+    const absDx = Math.abs(dx);
+
+    const erosionT = state.erosionT || 0;
+    const formationT = state.formationT === undefined ? 1 : state.formationT;
+    const lengthT = state.lengthT === undefined ? 1 : state.lengthT;
+    const crevasseAmt = state.crevasseAmt || 0;
+    const flowPhase = state.flowPhase || 0;
+    const tunnelOpen = !!state.tunnelOpen;
+
+    // Glacier spans from headwall z = -68 down to dynamic snoutZ
+    const headZ = -68;
+    // During formation (Section 2), snout expands from -40 to +14; full glacier reaches +34; retreats in Section 7
+    const maxSnoutZ = 34.5;
+    const minSnoutZ = -48.0;
+    const snoutZ = lerp(minSnoutZ, maxSnoutZ, clamp(lengthT, 0, 1));
+
+    // Glacier half-width: wide bowl in Firnbekken (-68 to -34), streamlined tongue in valley
+    const inFirn = 1.0 - smoothstep(-60, -28, z);
+    const baseHalfWidth = lerp(11.5 + erosionT * 3.8, 22.5, inFirn) * lerp(0.55, 1.0, smoothstep(0.05, 0.75, formationT));
+    // Taper width near snout
+    const snoutTaper = 1.0 - smoothstep(snoutZ - 14, snoutZ + 0.5, z);
+    const headTaper = smoothstep(headZ - 2, headZ + 12, z);
+    const halfWidth = Math.max(0.5, baseHalfWidth * Math.sqrt(clamp(snoutTaper, 0, 1)) * (0.4 + 0.6 * headTaper));
+
+    const normX = absDx / Math.max(0.001, halfWidth);
+    const terrainY = T.getTerrainHeight(x, z, erosionT);
+
+    if (z < headZ || z > snoutZ || normX >= 1.0 || formationT <= 0.01) {
+      return { baseY: terrainY, topY: terrainY, thickness: 0, halfWidth, normX, snoutZ };
+    }
+
+    // Parabolic cross-sectional ice thickness (thickest in center, rounded parabolic dome)
+    const crossProfile = Math.pow(Math.max(0, 1.0 - normX * normX), 0.62);
+
+    // Longitudinal thickness profile: thick in Firnbekken & middle tongue, rounded snout wall at front
+    const snoutSlope = Math.pow(clamp((snoutZ - z) / 14.0, 0, 1), 0.48);
+    const headSlope = smoothstep(headZ, headZ + 14, z);
+    const baseMaxThick = lerp(11.8, 15.6, inFirn) * lerp(0.18, 1.0, formationT) * lerp(0.45, 1.0, clamp(lengthT, 0, 1));
+    let thickness = baseMaxThick * crossProfile * snoutSlope * headSlope;
+
+    // Subtle longitudinal wave deformation (glacier flow ogives / creep undulations)
+    const centerSpeedBoost = 1.0 - normX * normX;
+    const ogive = Math.sin((z * 0.34 - flowPhase * 1.4 - centerSpeedBoost * 2.2)) * 0.32 * smoothstep(-32, 24, z);
+    thickness += ogive * crossProfile;
+
+    // Dramatic transverse CREVASSES (gletsjerspleten) over the convex bedrock step around z = -6
+    if (crevasseAmt > 0.01 && z > -24 && z < 16) {
+      const zoneMask = Math.exp(-Math.pow((z + 5.5) / 11.5, 2)) * (1.0 - smoothstep(0.65, 0.96, normX));
+      // Parabolic curved crevasses bending forward in center due to faster flow!
+      const curvedZ = z - (1.0 - normX * normX) * 2.6 - flowPhase * 1.8;
+      const wave = Math.sin(curvedZ * 1.38);
+      if (wave > 0.42) {
+        const crackDepth = Math.pow((wave - 0.42) / 0.58, 1.55) * 4.6 * zoneMask * crevasseAmt;
+        thickness = Math.max(0.6, thickness - crackDepth);
+      }
+      // Marginal chevron crevasses near glacier edges
+      const edgeMask = smoothstep(0.45, 0.85, normX) * (1.0 - smoothstep(0.85, 0.99, normX));
+      const chevWave = Math.sin((z + absDx * 0.75 - flowPhase * 1.2) * 1.5);
+      if (chevWave > 0.55) {
+        thickness = Math.max(0.4, thickness - ((chevWave - 0.55) / 0.45) * 2.4 * edgeMask * crevasseAmt);
+      }
+    }
+
+    // Subglacial Gletsjertunnel & Gletsjerpoort arch cavity at the base near the glacier front!
+    let baseLift = 0;
+    if (tunnelOpen && z > -4 && z <= snoutZ + 0.5) {
+      const tunnelHalfW = lerp(2.2, 4.1, smoothstep(-4, snoutZ, z));
+      if (absDx < tunnelHalfW) {
+        const u = absDx / tunnelHalfW;
+        const archHeight = Math.sqrt(Math.max(0, 1.0 - u * u)) * lerp(2.4, 4.4, smoothstep(-4, snoutZ, z));
+        // Taper smoothly so tunnel opens cleanly at the Gletsjerpoort snout
+        const tunnelMask = smoothstep(-4, 6, z);
+        baseLift = archHeight * tunnelMask;
+      }
+    }
+
+    const baseY = terrainY + baseLift;
+    const topY = Math.max(baseY + 0.15, terrainY + thickness);
+
+    return {
+      baseY,
+      topY,
+      thickness: Math.max(0, topY - baseY),
+      halfWidth,
+      normX,
+      snoutZ
+    };
+  }
+
+  function createGlacierSystem(scene, textures, terrainSys) {
+    const group = new THREE.Group();
+    scene.add(group);
+
+    // Grid resolution for high-detail smooth glacier surface + crevasses
+    const SEG_U = 56; // across glacier width (-1..+1)
+    const SEG_V = 96; // along glacier length (headZ..snoutZ)
+
+    // --- 1. MAIN GLACIER TOP SURFACE MESH ---
+    const topGeo = new THREE.BufferGeometry();
+    const vertCount = (SEG_U + 1) * (SEG_V + 1);
+    const positions = new Float32Array(vertCount * 3);
+    const colors = new Float32Array(vertCount * 3);
+    const uvs = new Float32Array(vertCount * 2);
+    const indices = [];
+
+    for (let iv = 0; iv <= SEG_V; iv++) {
+      for (let iu = 0; iu <= SEG_U; iu++) {
+        const idx = iv * (SEG_U + 1) + iu;
+        uvs[idx * 2] = iu / SEG_U;
+        uvs[idx * 2 + 1] = iv / SEG_V;
+      }
+    }
+    for (let iv = 0; iv < SEG_V; iv++) {
+      for (let iu = 0; iu < SEG_U; iu++) {
+        const a = iv * (SEG_U + 1) + iu;
+        const b = a + 1;
+        const c = a + (SEG_U + 1);
+        const d = c + 1;
+        indices.push(a, c, b, b, c, d);
+      }
+    }
+    topGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    topGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    topGeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    topGeo.setIndex(indices);
+
+    const iceMat = new THREE.MeshStandardMaterial({
+      map: textures.iceMap,
+      bumpMap: textures.iceBump,
+      bumpScale: 0.2,
+      vertexColors: true,
+      roughness: 0.26,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.96,
+      side: THREE.DoubleSide
+    });
+
+    const topMesh = new THREE.Mesh(topGeo, iceMat);
+    topMesh.castShadow = true;
+    topMesh.receiveShadow = true;
+    group.add(topMesh);
+
+    // --- 2. GLACIER UNDERSIDE (SUBGLACIAL ICE CEILING — lets user fly UNDERNEATH the glacier!) ---
+    const underGeo = new THREE.BufferGeometry();
+    const underPositions = new Float32Array(vertCount * 3);
+    underGeo.setAttribute('position', new THREE.BufferAttribute(underPositions, 3));
+    underGeo.setAttribute('uv', new THREE.BufferAttribute(uvs.slice(), 2));
+    const underIndices = [];
+    for (let iv = 0; iv < SEG_V; iv++) {
+      for (let iu = 0; iu < SEG_U; iu++) {
+        const a = iv * (SEG_U + 1) + iu;
+        const b = a + 1;
+        const c = a + (SEG_U + 1);
+        const d = c + 1;
+        underIndices.push(a, b, c, b, d, c);
+      }
+    }
+    underGeo.setIndex(underIndices);
+
+    const underMat = new THREE.MeshStandardMaterial({
+      map: textures.iceMap,
+      color: 0x3898d4,
+      emissive: 0x0b3556,
+      emissiveIntensity: 0.35,
+      roughness: 0.22,
+      metalness: 0.08,
+      side: THREE.DoubleSide
+    });
+    const underMesh = new THREE.Mesh(underGeo, underMat);
+    group.add(underMesh);
+
+    // --- 3. LONGITUDINAL STRATIFIED ICE CROSS-SECTION WALL (Sneeuw -> Firn -> Gletsjerijs) ---
+    // Exposed whenever Geological Cross-Section Mode OR Section 2 Firnbekken cutaway is active!
+    const crossGeo = new THREE.BufferGeometry();
+    const crossVerts = new Float32Array((SEG_V + 1) * 2 * 3);
+    const crossUvs = new Float32Array((SEG_V + 1) * 2 * 2);
+    const crossIndices = [];
+    for (let i = 0; i < SEG_V; i++) {
+      const a = i * 2;
+      crossIndices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    crossGeo.setAttribute('position', new THREE.BufferAttribute(crossVerts, 3));
+    crossGeo.setAttribute('uv', new THREE.BufferAttribute(crossUvs, 2));
+    crossGeo.setIndex(crossIndices);
+
+    const crossMat = new THREE.MeshStandardMaterial({
+      map: textures.firnCrossMap,
+      roughness: 0.32,
+      metalness: 0.05,
+      side: THREE.DoubleSide
+    });
+    const crossWallMesh = new THREE.Mesh(crossGeo, crossMat);
+    crossWallMesh.visible = false;
+    group.add(crossWallMesh);
+
+    // --- 4. SECTION 2 FIRNBEKKEN DEDICATED TRANSVERSE STRATA CUTAWAY ---
+    // Clean geological cross-section slice right across the Firnbekken bowl showing Snow -> Firn -> Ice compression!
+    const firnCutSegs = 40;
+    const firnCutGeo = new THREE.BufferGeometry();
+    const firnCutVerts = new Float32Array((firnCutSegs + 1) * 2 * 3);
+    const firnCutUvs = new Float32Array((firnCutSegs + 1) * 2 * 2);
+    const firnCutIndices = [];
+    for (let i = 0; i < firnCutSegs; i++) {
+      const a = i * 2;
+      firnCutIndices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    firnCutGeo.setAttribute('position', new THREE.BufferAttribute(firnCutVerts, 3));
+    firnCutGeo.setAttribute('uv', new THREE.BufferAttribute(firnCutUvs, 2));
+    firnCutGeo.setIndex(firnCutIndices);
+
+    const firnCutMesh = new THREE.Mesh(firnCutGeo, crossMat);
+    firnCutMesh.visible = false;
+    group.add(firnCutMesh);
+
+    // --- 5. ANIMATED 3D MOVEMENT ARROWS (Section 3: Glacier Movement) ---
+    const arrowsGroup = new THREE.Group();
+    arrowsGroup.visible = false;
+    group.add(arrowsGroup);
+
+    const arrowMatCenter = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0ea5e9,
+      emissiveIntensity: 0.65,
+      roughness: 0.25
+    });
+    const arrowMatSide = new THREE.MeshStandardMaterial({
+      color: 0x93c5fd,
+      emissive: 0x2563eb,
+      emissiveIntensity: 0.45,
+      roughness: 0.3
+    });
+
+    function buildArrowMesh(isCenter) {
+      const g = new THREE.Group();
+      const mat = isCenter ? arrowMatCenter : arrowMatSide;
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 3.2, 10), mat);
+      shaft.rotation.x = Math.PI / 2;
+      shaft.position.z = -1.2;
+      g.add(shaft);
+
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.9, 12), mat);
+      head.rotation.x = Math.PI / 2;
+      head.position.z = 1.2;
+      g.add(head);
+      return g;
+    }
+
+    const flowArrows = [];
+    const lanes = [
+      { u: 0.0, speed: 1.0, scale: 1.15, isCenter: true },
+      { u: -0.52, speed: 0.62, scale: 0.82, isCenter: false },
+      { u: 0.52, speed: 0.62, scale: 0.82, isCenter: false }
+    ];
+    for (let l = 0; l < lanes.length; l++) {
+      const count = lanes[l].isCenter ? 6 : 5;
+      for (let i = 0; i < count; i++) {
+        const mesh = buildArrowMesh(lanes[l].isCenter);
+        mesh.scale.setScalar(lanes[l].scale);
+        arrowsGroup.add(mesh);
+        flowArrows.push({
+          mesh,
+          laneU: lanes[l].u,
+          speed: lanes[l].speed,
+          phase: i / count
+        });
+      }
+    }
+
+    // --- 6. DEFORMATION SURVEY STAKES (Shows parabolic faster center ice flow in Section 3) ---
+    const stakesGroup = new THREE.Group();
+    stakesGroup.visible = false;
+    group.add(stakesGroup);
+    const stakes = [];
+    const stakeMat = new THREE.MeshStandardMaterial({
+      color: 0xf97316,
+      emissive: 0xc2410c,
+      emissiveIntensity: 0.35,
+      roughness: 0.4
+    });
+    const stakeLineGeo = new THREE.BufferGeometry();
+    const stakeCount = 11;
+    const stakeLinePos = new Float32Array(stakeCount * 3);
+    stakeLineGeo.setAttribute('position', new THREE.BufferAttribute(stakeLinePos, 3));
+    const stakeLine = new THREE.Line(
+      stakeLineGeo,
+      new THREE.LineBasicMaterial({ color: 0xfb923c, linewidth: 2 })
+    );
+    stakesGroup.add(stakeLine);
+
+    for (let i = 0; i < stakeCount; i++) {
+      const u = lerp(-0.78, 0.78, i / (stakeCount - 1));
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 2.8, 8), stakeMat);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), stakeMat);
+      cap.position.y = 1.4;
+      pole.add(cap);
+      stakesGroup.add(pole);
+      stakes.push({ mesh: pole, u });
+    }
+
+    // Clipping planes for Geological Cross-Section OR Section 6 Lower Meltwater Cutaway
+    const meltCutPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 2.5);
+
+    // State container
+    const state = {
+      visible: false,
+      erosionT: 0,
+      formationT: 1,
+      lengthT: 1,
+      crevasseAmt: 0.3,
+      flowPhase: 0,
+      tunnelOpen: false,
+      crossSectionActive: false,
+      firnCutawayActive: false,
+      meltwaterCutawayActive: false,
+      semiTransparent: false,
+      showArrows: false
+    };
+
+    const tmpCol = new THREE.Color();
+
+    function rebuildGlacierMeshes() {
+      if (!state.visible || state.formationT <= 0.01) {
+        topMesh.visible = false;
+        underMesh.visible = false;
+        crossWallMesh.visible = false;
+        firnCutMesh.visible = false;
+        return;
+      }
+
+      topMesh.visible = true;
+      underMesh.visible = true;
+
+      const T = GS.Terrain;
+      const headZ = -68;
+      const snoutZ = lerp(-48.0, 34.5, clamp(state.lengthT, 0, 1));
+      // If Section 2 Firnbekken transverse cutaway is active, slice glacier at z = -34 to show snow->firn->ice bowl!
+      const effectiveEndZ = state.firnCutawayActive ? Math.min(snoutZ, -32.5) : snoutZ;
+
+      const pos = topGeo.attributes.position;
+      const col = topGeo.attributes.color;
+      const uPos = underGeo.attributes.position;
+
+      for (let iv = 0; iv <= SEG_V; iv++) {
+        const vT = iv / SEG_V;
+        const z = lerp(headZ, effectiveEndZ, vT);
+        const cx = T.valleyCenterX(z);
+
+        // Determine local halfWidth once for this row
+        const centerSample = sampleGlacierProfile(cx, z, state);
+        const hw = centerSample.halfWidth;
+
+        for (let iu = 0; iu <= SEG_U; iu++) {
+          const uNorm = (iu / SEG_U) * 2.0 - 1.0; // -1..+1
+          const x = cx + uNorm * hw;
+          const idx = iv * (SEG_U + 1) + iu;
+
+          const s = sampleGlacierProfile(x, z, state);
+          pos.setXYZ(idx, x, s.topY, z);
+
+          // Underside sits cleanly above terrain (prevents z-fighting when flying beneath the ice!)
+          const isEdge = Math.abs(uNorm) > 0.96 || iv === 0 || iv === SEG_V;
+          const underY = isEdge ? s.topY : Math.min(s.topY - 0.12, s.baseY + 0.22);
+          uPos.setXYZ(idx, x, underY, z);
+
+          // Vertex coloring: crisp bright snow in Firnbekken -> luminous blue-white glacier ice -> deep cyan inside crevasses & dirty debris near edges/snout
+          const inFirn = 1.0 - smoothstep(-58, -24, z);
+          const nearSnout = smoothstep(effectiveEndZ - 16, effectiveEndZ, z);
+          const nearMargin = smoothstep(0.68, 0.98, Math.abs(uNorm));
+
+          // Detect crevasse dip by comparing to expected smooth thickness
+          const expectedThick = lerp(11.8, 15.6, inFirn) * lerp(0.18, 1.0, state.formationT) *
+            Math.pow(Math.max(0, 1.0 - uNorm * uNorm), 0.62) *
+            Math.pow(clamp((snoutZ - z) / 14.0, 0, 1), 0.48);
+          const crevDip = clamp((expectedThick - s.thickness) / 3.8, 0, 1);
+
+          let r = lerp(0.84, 0.98, inFirn);
+          let g = lerp(0.93, 0.99, inFirn);
+          let b = lerp(0.99, 1.00, inFirn);
+
+          // Deep glacial cyan inside crevasses!
+          if (crevDip > 0.08) {
+            r = lerp(r, 0.16, crevDip * 0.92);
+            g = lerp(g, 0.56, crevDip * 0.72);
+            b = lerp(b, 0.88, crevDip * 0.35);
+          }
+
+          // Subtle moraine dust along edges & ablation zone snout
+          const dust = nearMargin * 0.38 * (1 - inFirn) + nearSnout * 0.16;
+          r = lerp(r, 0.66, dust);
+          g = lerp(g, 0.68, dust);
+          b = lerp(b, 0.72, dust);
+
+          tmpCol.setRGB(r, g, b);
+          col.setXYZ(idx, tmpCol.r, tmpCol.g, tmpCol.b);
+        }
+      }
+
+      pos.needsUpdate = true;
+      col.needsUpdate = true;
+      topGeo.computeVertexNormals();
+
+      uPos.needsUpdate = true;
+      underGeo.computeVertexNormals();
+
+      // Update Longitudinal Cross-Section Wall (Snow -> Firn -> Ice strata along active clipping plane)
+      const showLongCross = state.crossSectionActive || state.meltwaterCutawayActive;
+      crossWallMesh.visible = showLongCross;
+      if (showLongCross) {
+        const cp = crossGeo.attributes.position;
+        const cuv = crossGeo.attributes.uv;
+        const cutX = state.crossSectionActive ? 0.2 : 2.5;
+        const cutStartZ = state.meltwaterCutawayActive && !state.crossSectionActive ? -14 : headZ;
+        for (let iv = 0; iv <= SEG_V; iv++) {
+          const t = iv / SEG_V;
+          const z = lerp(cutStartZ, effectiveEndZ, t);
+          const s = sampleGlacierProfile(cutX, z, state);
+          const topIdx = iv * 2;
+          const botIdx = topIdx + 1;
+          cp.setXYZ(topIdx, cutX, s.topY, z);
+          cp.setXYZ(botIdx, cutX, s.baseY, z);
+
+          // Map vertical strata based on compression stage (formationT)
+          const strataBottomV = lerp(0.32, 1.0, clamp(state.formationT, 0, 1));
+          cuv.setXY(topIdx, t * 3.0, 0.0);
+          cuv.setXY(botIdx, t * 3.0, strataBottomV);
+        }
+        cp.needsUpdate = true;
+        cuv.needsUpdate = true;
+        crossGeo.computeVertexNormals();
+      }
+
+      // Update Section 2 Firnbekken Transverse Strata Cutaway Wall at z = effectiveEndZ
+      firnCutMesh.visible = state.firnCutawayActive;
+      if (state.firnCutawayActive) {
+        const fp = firnCutGeo.attributes.position;
+        const fuv = firnCutGeo.attributes.uv;
+        const zSlice = effectiveEndZ;
+        const cx = T.valleyCenterX(zSlice);
+        const cSample = sampleGlacierProfile(cx, zSlice, state);
+        const hw = cSample.halfWidth;
+        const strataVMax = lerp(0.28, 1.0, clamp(state.formationT, 0, 1));
+
+        for (let i = 0; i <= firnCutSegs; i++) {
+          const t = i / firnCutSegs;
+          const uNorm = t * 2 - 1;
+          const x = cx + uNorm * hw;
+          const s = sampleGlacierProfile(x, zSlice, state);
+          const topIdx = i * 2;
+          const botIdx = topIdx + 1;
+          fp.setXYZ(topIdx, x, s.topY, zSlice);
+          fp.setXYZ(botIdx, x, s.baseY, zSlice);
+          fuv.setXY(topIdx, t * 2.2, 0.0);
+          fuv.setXY(botIdx, t * 2.2, strataVMax);
+        }
+        fp.needsUpdate = true;
+        fuv.needsUpdate = true;
+        firnCutGeo.computeVertexNormals();
+      }
+    }
+
+    function updateFlowVisuals(dt, isPlaying) {
+      arrowsGroup.visible = state.visible && state.showArrows;
+      stakesGroup.visible = state.visible && state.showArrows;
+      if (!arrowsGroup.visible) return;
+
+      const T = GS.Terrain;
+      const snoutZ = lerp(-48.0, 34.5, clamp(state.lengthT, 0, 1));
+      const startZ = -48;
+      const endZ = Math.max(startZ + 12, snoutZ - 4);
+
+      for (let i = 0; i < flowArrows.length; i++) {
+        const fa = flowArrows[i];
+        if (isPlaying) {
+          fa.phase = (fa.phase + dt * 0.095 * fa.speed) % 1.0;
+        }
+        const z = lerp(startZ, endZ, fa.phase);
+        const zAhead = z + 2.2;
+        const cx = T.valleyCenterX(z);
+        const cxAhead = T.valleyCenterX(zAhead);
+        const s = sampleGlacierProfile(cx, z, state);
+        const x = cx + fa.laneU * s.halfWidth;
+        const xAhead = cxAhead + fa.laneU * s.halfWidth;
+        const pHere = sampleGlacierProfile(x, z, state);
+        const pAhead = sampleGlacierProfile(xAhead, zAhead, state);
+
+        fa.mesh.position.set(x, pHere.topY + 1.35, z);
+        fa.mesh.lookAt(xAhead, pAhead.topY + 1.35, zAhead);
+      }
+
+      // Parabolic deformation line of survey stakes around z = -12 -> +6
+      const cycle = (state.flowPhase * 0.28) % 1.0;
+      const baseZ = -18 + cycle * 14;
+      const linePos = stakeLineGeo.attributes.position;
+
+      for (let i = 0; i < stakes.length; i++) {
+        const st = stakes[i];
+        // Parabolic velocity profile: center moves much further downslope than margins!
+        const deformOffset = (1.0 - st.u * st.u) * cycle * 11.5;
+        const z = baseZ + deformOffset;
+        const cx = T.valleyCenterX(z);
+        const s0 = sampleGlacierProfile(cx, z, state);
+        const x = cx + st.u * s0.halfWidth;
+        const s = sampleGlacierProfile(x, z, state);
+        st.mesh.position.set(x, s.topY + 1.1, z);
+        linePos.setXYZ(i, x, s.topY + 2.35, z);
+      }
+      linePos.needsUpdate = true;
+    }
+
+    function updateMaterials() {
+      const planes = [];
+      if (state.crossSectionActive) {
+        planes.push(terrainSys.crossClipPlane);
+      } else if (state.meltwaterCutawayActive) {
+        planes.push(meltCutPlane);
+      }
+      iceMat.clippingPlanes = planes;
+      underMat.clippingPlanes = planes;
+
+      if (state.semiTransparent) {
+        iceMat.opacity = 0.48;
+        iceMat.depthWrite = false;
+      } else {
+        iceMat.opacity = 0.96;
+        iceMat.depthWrite = true;
+      }
+    }
+
+    let dirty = true;
+
+    function configure(opts) {
+      let changed = false;
+      const keys = Object.keys(opts);
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        if (state[k] !== opts[k]) {
+          state[k] = opts[k];
+          changed = true;
+        }
+      }
+      if (changed) {
+        dirty = true;
+        updateMaterials();
+      }
+    }
+
+    function animate(dt, isPlaying) {
+      if (isPlaying && state.visible) {
+        state.flowPhase += dt * 0.45;
+        textures.iceMap.offset.y -= dt * 0.045;
+        textures.iceBump.offset.y -= dt * 0.045;
+        // Rebuild surface smoothly during movement/crevasse animations
+        if (state.crevasseAmt > 0.2 || state.showArrows) {
+          dirty = true;
+        }
+      }
+      if (dirty) {
+        rebuildGlacierMeshes();
+        dirty = false;
+      }
+      updateFlowVisuals(dt, isPlaying);
+    }
+
+    return {
+      group,
+      state,
+      configure,
+      animate,
+      forceRebuild: () => { dirty = true; rebuildGlacierMeshes(); dirty = false; },
+      sampleProfile: (x, z) => sampleGlacierProfile(x, z, state)
+    };
+  }
+
+  GS.Glacier = {
+    sampleGlacierProfile,
+    createGlacierSystem
+  };
+})(window.GlacierSim);
+
+/* === js\erosion.js === */
+/* Glacial Erosion Visualizer (Section 4): Abrasion Striations, Plucking Rock Blocks & Debris Transport */
+window.GlacierSim = window.GlacierSim || {};
+
+(function (GS) {
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function createErosionSystem(scene, textures, glacierSys) {
+    const group = new THREE.Group();
+    group.visible = false;
+    scene.add(group);
+
+    const N = GS.createNoise(61057);
+
+    // --- 1. ABRASION (SCHUREN): Basal rock clasts grinding striations along the bedrock ---
+    const abrasionGroup = new THREE.Group();
+    group.add(abrasionGroup);
+
+    const scratchMat = new THREE.MeshBasicMaterial({
+      color: 0xe2e8f0,
+      transparent: true,
+      opacity: 0.42,
+      side: THREE.DoubleSide
+    });
+    const abrasionRockMat = new THREE.MeshStandardMaterial({
+      map: textures.moraineMap,
+      color: 0x7c7468,
+      roughness: 0.88
+    });
+
+    const abrasionClasts = [];
+    const clastGeo = new THREE.DodecahedronGeometry(0.65, 0);
+
+    // Striation grooves painted directly onto the U-dal bed
+    const striationRibbons = [];
+    for (let s = 0; s < 10; s++) {
+      const laneOffset = lerp(-10.5, 10.5, s / 9);
+      const segs = 36;
+      const g = new THREE.BufferGeometry();
+      const verts = new Float32Array((segs + 1) * 2 * 3);
+      const indices = [];
+      for (let i = 0; i < segs; i++) {
+        const a = i * 2;
+        indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+      g.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+      g.setIndex(indices);
+      const ribbon = new THREE.Mesh(g, scratchMat);
+      abrasionGroup.add(ribbon);
+      striationRibbons.push({ mesh: ribbon, geo: g, laneOffset, segs });
+    }
+
+    for (let i = 0; i < 28; i++) {
+      const m = new THREE.Mesh(clastGeo, abrasionRockMat);
+      m.scale.set(0.6 + N.rand() * 0.9, 0.4 + N.rand() * 0.5, 0.7 + N.rand() * 0.8);
+      m.castShadow = true;
+      abrasionGroup.add(m);
+      abrasionClasts.push({
+        mesh: m,
+        uOffset: (N.rand() - 0.5) * 18,
+        phase: N.rand(),
+        speed: 0.08 + N.rand() * 0.05
+      });
+    }
+
+    // --- 2. PLUCKING (LOSRUKKEN): Angular granite blocks detaching from the lee side of bedrock step ---
+    const pluckGroup = new THREE.Group();
+    group.add(pluckGroup);
+
+    const pluckMat = new THREE.MeshStandardMaterial({
+      color: 0x948c80,
+      map: textures.rockMap,
+      emissive: 0x3b2a14,
+      emissiveIntensity: 0.18,
+      roughness: 0.85
+    });
+    const pluckGeo = new THREE.BoxGeometry(1.5, 1.05, 1.35);
+    const pluckBlocks = [];
+    for (let i = 0; i < 12; i++) {
+      const mesh = new THREE.Mesh(pluckGeo, pluckMat);
+      mesh.scale.set(0.7 + N.rand() * 0.8, 0.65 + N.rand() * 0.6, 0.7 + N.rand() * 0.7);
+      mesh.castShadow = true;
+      pluckGroup.add(mesh);
+      pluckBlocks.push({
+        mesh,
+        laneX: lerp(-7.5, 7.5, i / 11),
+        phase: i / 12,
+        rotSpeed: (N.rand() - 0.5) * 1.4
+      });
+    }
+
+    // --- 3. ROCK TRANSPORT (PUINTRANSPORT): Boulders carried on top & inside the glacier ---
+    const transportGroup = new THREE.Group();
+    group.add(transportGroup);
+    const boulderMat = new THREE.MeshStandardMaterial({
+      map: textures.moraineMap,
+      color: 0x6e6962,
+      roughness: 0.92
+    });
+    const boulderGeo = new THREE.IcosahedronGeometry(0.85, 0);
+    const transportRocks = [];
+    for (let i = 0; i < 36; i++) {
+      const m = new THREE.Mesh(boulderGeo, boulderMat);
+      const sc = 0.45 + N.rand() * 1.05;
+      m.scale.set(sc * 1.15, sc * 0.75, sc);
+      m.castShadow = true;
+      transportGroup.add(m);
+      transportRocks.push({
+        mesh: m,
+        uNorm: (N.rand() - 0.5) * 1.75,
+        phase: N.rand(),
+        speed: 0.055 + N.rand() * 0.04,
+        onTop: N.rand() > 0.45
+      });
+    }
+
+    function updateStriations(erosionT) {
+      const T = GS.Terrain;
+      scratchMat.opacity = 0.08 + erosionT * 0.42;
+      for (let r = 0; r < striationRibbons.length; r++) {
+        const rb = striationRibbons[r];
+        const pos = rb.geo.attributes.position;
+        for (let i = 0; i <= rb.segs; i++) {
+          const t = i / rb.segs;
+          const z = lerp(-34, 34, t);
+          const cx = T.valleyCenterX(z);
+          const x = cx + rb.laneOffset * (0.55 + erosionT * 0.45);
+          const y = T.getTerrainHeight(x, z, erosionT) + 0.16;
+          pos.setXYZ(i * 2, x - 0.14, y, z);
+          pos.setXYZ(i * 2 + 1, x + 0.14, y, z);
+        }
+        pos.needsUpdate = true;
+        rb.geo.computeVertexNormals();
+      }
+    }
+
+    let lastErosionT = -1;
+
+    function animate(dt, isPlaying, erosionT) {
+      if (!group.visible) return;
+      const T = GS.Terrain;
+
+      if (Math.abs(erosionT - lastErosionT) > 0.01) {
+        updateStriations(erosionT);
+        lastErosionT = erosionT;
+      }
+
+      // Animate basal abrasion clasts scraping along the valley floor
+      for (let i = 0; i < abrasionClasts.length; i++) {
+        const c = abrasionClasts[i];
+        if (isPlaying) c.phase = (c.phase + dt * c.speed) % 1.0;
+        const z = lerp(-32, 32, c.phase);
+        const cx = T.valleyCenterX(z);
+        const x = cx + c.uOffset * (0.4 + erosionT * 0.6);
+        const y = T.getTerrainHeight(x, z, erosionT) + 0.35;
+        c.mesh.position.set(x, y, z);
+        if (isPlaying) c.mesh.rotation.x += dt * 0.8;
+      }
+
+      // Animate plucking blocks fracturing off bedrock threshold (z = -6 -> +14)
+      for (let i = 0; i < pluckBlocks.length; i++) {
+        const pb = pluckBlocks[i];
+        if (isPlaying) pb.phase = (pb.phase + dt * 0.14) % 1.0;
+        const z = lerp(-6.5, 16.0, pb.phase);
+        const cx = T.valleyCenterX(z);
+        const x = cx + pb.laneX * (0.5 + erosionT * 0.5);
+        const bedY = T.getTerrainHeight(x, z, erosionT);
+        // Lift block slightly off lee bedrock step then carry inside basal ice
+        const lift = Math.sin(Math.min(1, pb.phase * 2.2) * Math.PI * 0.5) * 1.45;
+        pb.mesh.position.set(x, bedY + 0.3 + lift, z);
+        pb.mesh.rotation.set(pb.phase * 1.6, pb.phase * pb.rotSpeed, pb.phase * 0.9);
+      }
+
+      // Animate transported boulders riding on & inside glacier
+      for (let i = 0; i < transportRocks.length; i++) {
+        const tr = transportRocks[i];
+        if (isPlaying) tr.phase = (tr.phase + dt * tr.speed) % 1.0;
+        const z = lerp(-36, 32, tr.phase);
+        const cx = T.valleyCenterX(z);
+        const cSample = glacierSys.sampleProfile(cx, z);
+        const x = cx + tr.uNorm * cSample.halfWidth * 0.88;
+        const s = glacierSys.sampleProfile(x, z);
+        const y = tr.onTop ? s.topY + 0.22 : lerp(s.baseY + 0.5, s.topY - 0.5, 0.35);
+        tr.mesh.position.set(x, y, z);
+      }
+    }
+
+    return {
+      group,
+      setVisible(v) {
+        group.visible = v;
+        if (v) lastErosionT = -1;
+      },
+      animate
+    };
+  }
+
+  GS.Erosion = { createErosionSystem };
+})(window.GlacierSim);
+
+/* === js\moraines.js === */
+/* Glacial Moraines System (Section 5 & 7): Zijmorene, Grondmorene, Eindmorene + Instanced Boulders */
+window.GlacierSim = window.GlacierSim || {};
+
+(function (GS) {
+  function clamp(v, min, max) {
+    return v < min ? min : v > max ? max : v;
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function createMoraineSystem(scene, textures, terrainSys) {
+    const group = new THREE.Group();
+    group.visible = false;
+    scene.add(group);
+
+    const N = GS.createNoise(22481);
+
+    const moraineMat = new THREE.MeshStandardMaterial({
+      map: textures.moraineMap,
+      bumpMap: textures.moraineBump,
+      bumpScale: 0.75,
+      color: 0x8e867a,
+      roughness: 0.94,
+      metalness: 0.03,
+      side: THREE.DoubleSide
+    });
+
+    const groundMoraineMat = new THREE.MeshStandardMaterial({
+      map: textures.moraineMap,
+      bumpMap: textures.moraineBump,
+      bumpScale: 0.55,
+      color: 0x766e63,
+      roughness: 0.95,
+      metalness: 0.02,
+      side: THREE.DoubleSide
+    });
+
+    const endMoraineMat = new THREE.MeshStandardMaterial({
+      map: textures.moraineMap,
+      bumpMap: textures.moraineBump,
+      bumpScale: 0.9,
+      color: 0x9b9081,
+      roughness: 0.92,
+      metalness: 0.04,
+      side: THREE.DoubleSide
+    });
+
+    // Helper: build an organic mound ridge along a path of {x, z, width, height}
+    function buildRidgeMesh(samples, crossSegs, material, erosionT) {
+      const T = GS.Terrain;
+      const lenSegs = samples.length - 1;
+      const geo = new THREE.BufferGeometry();
+      const verts = new Float32Array((lenSegs + 1) * (crossSegs + 1) * 3);
+      const uvs = new Float32Array((lenSegs + 1) * (crossSegs + 1) * 2);
+      const indices = [];
+
+      for (let i = 0; i <= lenSegs; i++) {
+        const s = samples[i];
+        const prev = samples[Math.max(0, i - 1)];
+        const next = samples[Math.min(lenSegs, i + 1)];
+        let tx = next.x - prev.x;
+        let tz = next.z - prev.z;
+        const tLen = Math.hypot(tx, tz) || 1;
+        tx /= tLen;
+        tz /= tLen;
+        // Perpendicular vector in XZ
+        const nx = -tz;
+        const nz = tx;
+
+        for (let j = 0; j <= crossSegs; j++) {
+          const u = (j / crossSegs) * 2 - 1; // -1..+1
+          const px = s.x + nx * u * s.width;
+          const pz = s.z + nz * u * s.width;
+          const baseY = T.getTerrainHeight(px, pz, erosionT);
+          const ridgeProfile = Math.pow(Math.max(0, 1 - u * u), 1.45);
+          const jag = (N.fbm(px * 0.25, pz * 0.25, 3) * 0.5 + 0.5) * 0.65;
+          const h = s.height * ridgeProfile * (0.72 + jag * 0.55);
+          const py = baseY + h - (Math.abs(u) > 0.92 ? 0.35 : 0);
+
+          const idx = i * (crossSegs + 1) + j;
+          verts[idx * 3] = px;
+          verts[idx * 3 + 1] = py;
+          verts[idx * 3 + 2] = pz;
+          uvs[idx * 2] = j / crossSegs * 2.0;
+          uvs[idx * 2 + 1] = i / lenSegs * 8.0;
+        }
+      }
+
+      for (let i = 0; i < lenSegs; i++) {
+        for (let j = 0; j < crossSegs; j++) {
+          const a = i * (crossSegs + 1) + j;
+          const b = a + 1;
+          const c = a + (crossSegs + 1);
+          const d = c + 1;
+          indices.push(a, c, b, b, c, d);
+        }
+      }
+
+      geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    // --- 1. ZIJMORENEN (Left & Right lateral moraine ridges along glacier edges) ---
+    const erosionT = 1.0;
+    const T = GS.Terrain;
+    const leftSamples = [];
+    const rightSamples = [];
+    const latSteps = 44;
+
+    for (let i = 0; i <= latSteps; i++) {
+      const t = i / latSteps;
+      const z = lerp(-36, 33.5, t);
+      const cx = T.valleyCenterX(z);
+      // Match glacier edge width nicely
+      const snoutTaper = 1.0 - Math.max(0, (z - 22) / 14);
+      const edgeDist = lerp(15.2, 13.8, t) * (0.72 + 0.28 * Math.sqrt(clamp(snoutTaper, 0.15, 1)));
+      const endFade = Math.sin(clamp(t, 0, 1) * Math.PI);
+      const h = (1.65 + 1.45 * endFade);
+
+      leftSamples.push({ x: cx - edgeDist, z, width: 2.8, height: h });
+      rightSamples.push({ x: cx + edgeDist, z, width: 2.8, height: h });
+    }
+
+    const leftZijmorene = buildRidgeMesh(leftSamples, 10, moraineMat, erosionT);
+    const rightZijmorene = buildRidgeMesh(rightSamples, 10, moraineMat, erosionT);
+    group.add(leftZijmorene);
+    group.add(rightZijmorene);
+
+    // --- 2. EINDMORENE (Large horseshoe crescent terminal moraine at glacier front z ~ +35..+41) ---
+    const endSamples = [];
+    const endSteps = 40;
+    const snoutCenterZ = 34.0;
+    const snoutCX = T.valleyCenterX(snoutCenterZ);
+    for (let i = 0; i <= endSteps; i++) {
+      const t = i / endSteps;
+      const angle = lerp(-Math.PI * 0.52, Math.PI * 0.52, t);
+      const radiusX = 16.0;
+      const radiusZ = 8.2;
+      const x = snoutCX + Math.sin(angle) * radiusX;
+      const z = snoutCenterZ + Math.cos(angle) * radiusZ;
+      // Leave a natural breached gap right in the center where the Gletsjerrivier cuts through!
+      const centerRiverNotch = 1.0 - Math.exp(-Math.pow(angle / 0.18, 2)) * 0.72;
+      const taperEnds = Math.sin(t * Math.PI);
+      const height = (3.4 * taperEnds + 0.8) * centerRiverNotch;
+      endSamples.push({ x, z, width: 4.1, height });
+    }
+    const eindmorene = buildRidgeMesh(endSamples, 12, endMoraineMat, erosionT);
+    group.add(eindmorene);
+
+    // --- 3. GRONDMORENE (Subglacial unsorted sediment blanket beneath the glacier) ---
+    const gmSegX = 28;
+    const gmSegZ = 48;
+    const gmGeo = new THREE.BufferGeometry();
+    const gmVerts = new Float32Array((gmSegX + 1) * (gmSegZ + 1) * 3);
+    const gmUvs = new Float32Array((gmSegX + 1) * (gmSegZ + 1) * 2);
+    const gmIndices = [];
+
+    for (let iz = 0; iz <= gmSegZ; iz++) {
+      const vz = iz / gmSegZ;
+      const z = lerp(-38, 36, vz);
+      const cx = T.valleyCenterX(z);
+      const halfW = lerp(13.2, 11.8, vz);
+
+      for (let ix = 0; ix <= gmSegX; ix++) {
+        const ux = (ix / gmSegX) * 2 - 1;
+        const x = cx + ux * halfW;
+        const baseY = T.getTerrainHeight(x, z, erosionT);
+        const edgeFade = Math.pow(Math.max(0, 1 - ux * ux), 0.55) * Math.sin(vz * Math.PI);
+        const bump = (N.fbm(x * 0.18, z * 0.18, 3) * 0.5 + 0.5) * 0.65;
+        // Slight central depression for subglacial river channel
+        const riverDip = Math.exp(-Math.pow((x - cx) / 2.8, 2)) * 0.35;
+        const y = baseY + (0.28 + bump) * edgeFade - riverDip;
+
+        const idx = iz * (gmSegX + 1) + ix;
+        gmVerts[idx * 3] = x;
+        gmVerts[idx * 3 + 1] = y;
+        gmVerts[idx * 3 + 2] = z;
+        gmUvs[idx * 2] = (ix / gmSegX) * 5;
+        gmUvs[idx * 2 + 1] = vz * 12;
+      }
+    }
+    for (let iz = 0; iz < gmSegZ; iz++) {
+      for (let ix = 0; ix < gmSegX; ix++) {
+        const a = iz * (gmSegX + 1) + ix;
+        const b = a + 1;
+        const c = a + (gmSegX + 1);
+        const d = c + 1;
+        gmIndices.push(a, c, b, b, c, d);
+      }
+    }
+    gmGeo.setAttribute('position', new THREE.BufferAttribute(gmVerts, 3));
+    gmGeo.setAttribute('uv', new THREE.BufferAttribute(gmUvs, 2));
+    gmGeo.setIndex(gmIndices);
+    gmGeo.computeVertexNormals();
+
+    const grondmorene = new THREE.Mesh(gmGeo, groundMoraineMat);
+    grondmorene.receiveShadow = true;
+    group.add(grondmorene);
+
+    // --- 4. INSTANCED BOULDERS & ERRATICS SCATTERED ON ALL MORAINES ---
+    const boulderCount = 260;
+    const boulderGeo = new THREE.DodecahedronGeometry(0.65, 0);
+    const boulderMat = new THREE.MeshStandardMaterial({
+      map: textures.rockMap,
+      color: 0x807a71,
+      roughness: 0.92
+    });
+    const boulders = new THREE.InstancedMesh(boulderGeo, boulderMat, boulderCount);
+    boulders.castShadow = true;
+    boulders.receiveShadow = true;
+
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < boulderCount; i++) {
+      let x, z, yOff = 0.5;
+      if (i < 90) {
+        // Left Zijmorene boulders
+        const s = leftSamples[Math.floor(N.rand() * leftSamples.length)];
+        x = s.x + (N.rand() - 0.5) * 3.8;
+        z = s.z + (N.rand() - 0.5) * 2.5;
+        yOff = s.height * 0.7;
+      } else if (i < 180) {
+        // Right Zijmorene boulders
+        const s = rightSamples[Math.floor(N.rand() * rightSamples.length)];
+        x = s.x + (N.rand() - 0.5) * 3.8;
+        z = s.z + (N.rand() - 0.5) * 2.5;
+        yOff = s.height * 0.7;
+      } else if (i < 235) {
+        // Eindmorene boulders
+        const s = endSamples[Math.floor(N.rand() * endSamples.length)];
+        x = s.x + (N.rand() - 0.5) * 4.5;
+        z = s.z + (N.rand() - 0.5) * 3.5;
+        yOff = s.height * 0.75;
+      } else {
+        // Grondmorene subglacial cobbles
+        z = lerp(-28, 30, N.rand());
+        const cx = T.valleyCenterX(z);
+        x = cx + (N.rand() - 0.5) * 18;
+        yOff = 0.35;
+      }
+      const y = T.getTerrainHeight(x, z, erosionT) + yOff;
+      const sc = 0.35 + Math.pow(N.rand(), 1.8) * 1.35;
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(N.rand() * 6.28, N.rand() * 6.28, N.rand() * 6.28);
+      dummy.scale.set(sc * (0.8 + N.rand() * 0.5), sc * (0.6 + N.rand() * 0.4), sc * (0.8 + N.rand() * 0.5));
+      dummy.updateMatrix();
+      boulders.setMatrixAt(i, dummy.matrix);
+    }
+    boulders.instanceMatrix.needsUpdate = true;
+    group.add(boulders);
+
+    // --- 5. ANIMATED DEBRIS TRANSPORT ALONG MORAINES (Section 5 active flow) ---
+    const movingDebris = [];
+    const debMat = new THREE.MeshStandardMaterial({ color: 0x6f675d, roughness: 0.9 });
+    const debGeo = new THREE.IcosahedronGeometry(0.5, 0);
+    for (let i = 0; i < 24; i++) {
+      const m = new THREE.Mesh(debGeo, debMat);
+      m.scale.set(0.8 + N.rand() * 0.7, 0.5 + N.rand() * 0.4, 0.7 + N.rand() * 0.7);
+      group.add(m);
+      movingDebris.push({
+        mesh: m,
+        side: i % 2 === 0 ? -1 : 1,
+        phase: N.rand(),
+        speed: 0.045 + N.rand() * 0.03
+      });
+    }
+
+    function setCrossSection(enabled) {
+      const planes = enabled ? [terrainSys.crossClipPlane] : [];
+      moraineMat.clippingPlanes = planes;
+      groundMoraineMat.clippingPlanes = planes;
+      endMoraineMat.clippingPlanes = planes;
+      boulderMat.clippingPlanes = planes;
+    }
+
+    function animate(dt, isPlaying, transportActive) {
+      if (!group.visible) return;
+      for (let i = 0; i < movingDebris.length; i++) {
+        const d = movingDebris[i];
+        d.mesh.visible = !!transportActive;
+        if (!transportActive) continue;
+        if (isPlaying) d.phase = (d.phase + dt * d.speed) % 1.0;
+        const z = lerp(-34, 34, d.phase);
+        const cx = T.valleyCenterX(z);
+        const edge = lerp(14.8, 12.6, d.phase);
+        const x = cx + d.side * edge;
+        const y = T.getTerrainHeight(x, z, erosionT) + 2.45;
+        d.mesh.position.set(x, y, z);
+        if (isPlaying) d.mesh.rotation.y += dt * 0.6;
+      }
+    }
+
+    return {
+      group,
+      setVisible(v) { group.visible = v; },
+      setCrossSection,
+      animate
+    };
+  }
+
+  GS.Moraines = { createMoraineSystem };
+})(window.GlacierSim);
+
+/* === js\meltwater.js === */
+/* Subglacial Meltwater System (Section 6): Gletsjertunnel, Gletsjerpoort, Braided Gletsjerrivier & Sediment Transport */
+window.GlacierSim = window.GlacierSim || {};
+
+(function (GS) {
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function clamp(v, min, max) {
+    return v < min ? min : v > max ? max : v;
+  }
+
+  function createMeltwaterSystem(scene, textures) {
+    const group = new THREE.Group();
+    group.visible = false;
+    scene.add(group);
+
+    const T = GS.Terrain;
+    const N = GS.createNoise(90127);
+    const erosionT = 1.0;
+
+    // --- 1. GLETSJERTUNNEL (Vaulted glowing crystalline ice tunnel beneath the glacier z = -4 -> +34) ---
+    const tunnelGroup = new THREE.Group();
+    group.add(tunnelGroup);
+
+    const tunLenSegs = 46;
+    const tunArcSegs = 16;
+    const tunGeo = new THREE.BufferGeometry();
+    const tunVerts = new Float32Array((tunLenSegs + 1) * (tunArcSegs + 1) * 3);
+    const tunUvs = new Float32Array((tunLenSegs + 1) * (tunArcSegs + 1) * 2);
+    const tunIndices = [];
+
+    for (let il = 0; il <= tunLenSegs; il++) {
+      const t = il / tunLenSegs;
+      const z = lerp(-4.0, 34.4, t);
+      const cx = T.valleyCenterX(z);
+      const floorY = T.getTerrainHeight(cx, z, erosionT);
+      const radiusX = lerp(2.3, 4.15, t);
+      const radiusY = lerp(2.5, 4.5, t);
+
+      for (let ia = 0; ia <= tunArcSegs; ia++) {
+        const a = (ia / tunArcSegs) * Math.PI; // 0 (right) -> PI (left) over the arch
+        const x = cx + Math.cos(a) * radiusX;
+        const y = floorY + Math.sin(a) * radiusY - 0.15;
+        const idx = il * (tunArcSegs + 1) + ia;
+        tunVerts[idx * 3] = x;
+        tunVerts[idx * 3 + 1] = y;
+        tunVerts[idx * 3 + 2] = z;
+        tunUvs[idx * 2] = ia / tunArcSegs;
+        tunUvs[idx * 2 + 1] = t * 6.0;
+      }
+    }
+
+    for (let il = 0; il < tunLenSegs; il++) {
+      for (let ia = 0; ia < tunArcSegs; ia++) {
+        const a = il * (tunArcSegs + 1) + ia;
+        const b = a + 1;
+        const c = a + (tunArcSegs + 1);
+        const d = c + 1;
+        tunIndices.push(a, b, c, b, d, c);
+      }
+    }
+
+    tunGeo.setAttribute('position', new THREE.BufferAttribute(tunVerts, 3));
+    tunGeo.setAttribute('uv', new THREE.BufferAttribute(tunUvs, 2));
+    tunGeo.setIndex(tunIndices);
+    tunGeo.computeVertexNormals();
+
+    const tunnelIceMat = new THREE.MeshStandardMaterial({
+      map: textures.iceMap,
+      color: 0x38bdf8,
+      emissive: 0x075985,
+      emissiveIntensity: 0.45,
+      roughness: 0.18,
+      metalness: 0.12,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+      side: THREE.DoubleSide
+    });
+    const tunnelMesh = new THREE.Mesh(tunGeo, tunnelIceMat);
+    tunnelGroup.add(tunnelMesh);
+
+    // Subtle glowing turquoise interior light inside the Gletsjertunnel & Gletsjerpoort
+    const portalZ = 32.0;
+    const portalCX = T.valleyCenterX(portalZ);
+    const portalY = T.getTerrainHeight(portalCX, portalZ, erosionT) + 2.2;
+    const tunnelLight = new THREE.PointLight(0x38bdf8, 1.8, 30, 1.5);
+    tunnelLight.position.set(portalCX, portalY, portalZ - 4.5);
+    tunnelGroup.add(tunnelLight);
+
+    // --- 2. GLETSJERPOORT (Organic sculpted jagged Alpine ice cavern arch flush with glacier snout) ---
+    const poortGroup = new THREE.Group();
+    group.add(poortGroup);
+
+    const archShape = new THREE.Shape();
+    archShape.absarc(0, 0, 5.2, 0, Math.PI, false);
+    archShape.lineTo(-3.9, 0);
+    archShape.absarc(0, 0, 3.9, Math.PI, 0, true);
+    archShape.closePath();
+
+    const extrudeGeo = new THREE.ExtrudeGeometry(archShape, {
+      depth: 2.6,
+      curveSegments: 22,
+      steps: 4,
+      bevelEnabled: true,
+      bevelThickness: 0.55,
+      bevelSize: 0.45,
+      bevelSegments: 3
+    });
+    // Perturb vertices organically so it looks like naturally fractured Alpine glacier ice!
+    const ep = extrudeGeo.attributes.position;
+    for (let i = 0; i < ep.count; i++) {
+      const vx = ep.getX(i);
+      const vy = ep.getY(i);
+      const vz = ep.getZ(i);
+      const r = Math.hypot(vx, vy);
+      const rough = r > 4.2 ? 0.55 : 0.22;
+      const n1 = N.fbm(vx * 0.45 + 1.2, vy * 0.45 + vz * 0.35, 3);
+      const n2 = N.fbm(vz * 0.5 - 2.1, vx * 0.35 + vy * 0.4, 3);
+      ep.setXYZ(i, vx + n1 * rough, Math.max(-0.2, vy + n2 * rough), vz + n1 * 0.45);
+    }
+    ep.needsUpdate = true;
+    extrudeGeo.computeVertexNormals();
+
+    const poortMat = new THREE.MeshStandardMaterial({
+      map: textures.iceMap,
+      bumpMap: textures.iceBump,
+      bumpScale: 0.28,
+      color: 0xcbeafe,
+      emissive: 0x0369a1,
+      emissiveIntensity: 0.24,
+      roughness: 0.24,
+      metalness: 0.06
+    });
+    const poortArch = new THREE.Mesh(extrudeGeo, poortMat);
+    poortArch.position.set(portalCX, T.getTerrainHeight(portalCX, portalZ, erosionT) - 0.15, portalZ - 1.8);
+    poortArch.castShadow = true;
+    poortGroup.add(poortArch);
+
+    // --- 3. SUBGLACIAL WATER CHANNEL INSIDE TUNNEL + BRAIDED GLETSJERRIVIER ---
+    const waterTex = textures.waterMap.clone();
+    waterTex.needsUpdate = true;
+    waterTex.wrapS = THREE.RepeatWrapping;
+    waterTex.wrapT = THREE.RepeatWrapping;
+
+    const meltWaterMat = new THREE.MeshStandardMaterial({
+      map: waterTex,
+      color: 0x5eead4,
+      emissive: 0x0e7490,
+      emissiveIntensity: 0.35,
+      roughness: 0.14,
+      metalness: 0.24,
+      transparent: true,
+      opacity: 0.92,
+      side: THREE.DoubleSide
+    });
+
+    // Helper to build a flowing river ribbon along a custom centerline x(z) & width(z)
+    function buildChannelRibbon(zStart, zEnd, segs, offsetFn, widthFn, yBoost) {
+      const geo = new THREE.BufferGeometry();
+      const verts = new Float32Array((segs + 1) * 2 * 3);
+      const uvs = new Float32Array((segs + 1) * 2 * 2);
+      const indices = [];
+
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const z = lerp(zStart, zEnd, t);
+        const cx = T.valleyCenterX(z) + offsetFn(t, z);
+        const hw = widthFn(t, z);
+        const yL = T.getTerrainHeight(cx - hw * 0.7, z, erosionT) + yBoost;
+        const yC = T.getTerrainHeight(cx, z, erosionT) + yBoost;
+        const yR = T.getTerrainHeight(cx + hw * 0.7, z, erosionT) + yBoost;
+        const y = Math.max(yC, Math.min(yL, yR) + 0.12);
+
+        const vi = i * 6;
+        verts[vi] = cx - hw;
+        verts[vi + 1] = y;
+        verts[vi + 2] = z;
+
+        verts[vi + 3] = cx + hw;
+        verts[vi + 4] = y;
+        verts[vi + 5] = z;
+
+        const ui = i * 4;
+        uvs[ui] = 0;
+        uvs[ui + 1] = t * 10;
+        uvs[ui + 2] = 1;
+        uvs[ui + 3] = t * 10;
+
+        if (i < segs) {
+          const a = i * 2;
+          indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+        }
+      }
+
+      geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, meltWaterMat);
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    // Main subglacial stream inside Gletsjertunnel -> emerging through Gletsjerpoort -> down outwash plain
+    const mainStream = buildChannelRibbon(
+      -4.0, 86.5, 110,
+      (t, z) => (z < 35 ? Math.sin(z * 0.25) * 0.45 : Math.sin((z - 35) * 0.14) * 2.8),
+      (t, z) => (z < 35 ? lerp(1.5, 3.1, clamp((z + 4) / 39, 0, 1)) : lerp(3.2, 2.2, clamp((z - 35) / 51, 0, 1))),
+      0.28
+    );
+    group.add(mainStream);
+
+    // Braided river side channels (Vlechtende Gletsjerrivier on outwash sandr z = 36 -> 86.5)
+    const braidGroup = new THREE.Group();
+    group.add(braidGroup);
+
+    const braidLeft = buildChannelRibbon(
+      36.0, 86.5, 64,
+      (t) => -Math.sin(t * Math.PI * 1.1) * (4.2 + Math.sin(t * 11.0) * 2.1),
+      (t) => 1.15 + Math.sin(t * Math.PI) * 1.05,
+      0.26
+    );
+    const braidRight = buildChannelRibbon(
+      36.5, 86.5, 64,
+      (t) => Math.sin(t * Math.PI * 1.05) * (4.6 + Math.cos(t * 9.5) * 2.2),
+      (t) => 1.05 + Math.sin(t * Math.PI) * 1.15,
+      0.26
+    );
+    const braidMid = buildChannelRibbon(
+      43.0, 86.5, 52,
+      (t) => Math.sin(t * 13.0 + 1.2) * 3.8,
+      (t) => 0.85 + Math.sin(t * Math.PI) * 0.75,
+      0.25
+    );
+    braidGroup.add(braidLeft, braidRight, braidMid);
+
+    // Gravel / outwash sediment bars (sandr) + meltwater erosion banks between braided channels
+    const sandrGeo = new THREE.PlaneGeometry(26, 52, 24, 36);
+    sandrGeo.rotateX(-Math.PI / 2);
+    const sp = sandrGeo.attributes.position;
+    for (let i = 0; i < sp.count; i++) {
+      const lx = sp.getX(i);
+      const lz = sp.getZ(i);
+      const wz = 61 + lz;
+      const cx = T.valleyCenterX(wz);
+      const wx = cx + lx;
+      const edgeFade = Math.max(0, 1 - Math.pow(lx / 13, 2));
+      const bump = (N.fbm(wx * 0.22, wz * 0.22, 3) * 0.5 + 0.5) * 0.42 * edgeFade;
+      sp.setXYZ(i, wx, T.getTerrainHeight(wx, wz, erosionT) + bump + 0.04, wz);
+    }
+    sp.needsUpdate = true;
+    sandrGeo.computeVertexNormals();
+    const sandrMesh = new THREE.Mesh(
+      sandrGeo,
+      new THREE.MeshStandardMaterial({
+        map: textures.moraineMap,
+        color: 0x9c9488,
+        roughness: 0.94
+      })
+    );
+    sandrMesh.receiveShadow = true;
+    braidGroup.add(sandrMesh);
+
+    // --- 4. ANIMATED SEDIMENT TRANSPORT PARTICLES & ERODED COBBLES IN WATER ---
+    const sedimentCount = 95;
+    const sedGeo = new THREE.DodecahedronGeometry(0.28, 0);
+    const sedMat = new THREE.MeshStandardMaterial({ color: 0xb8ad9e, roughness: 0.88 });
+    const sedMesh = new THREE.InstancedMesh(sedGeo, sedMat, sedimentCount);
+    group.add(sedMesh);
+
+    const sedimentItems = [];
+    for (let i = 0; i < sedimentCount; i++) {
+      sedimentItems.push({
+        phase: N.rand(),
+        speed: 0.075 + N.rand() * 0.09,
+        branch: i % 4, // 0=main, 1=left, 2=right, 3=mid
+        jitter: (N.rand() - 0.5) * 1.4,
+        scale: 0.5 + N.rand() * 0.95
+      });
+    }
+
+    // Animated meltwater flow foam streaks inside the tunnel & river
+    const dummy = new THREE.Object3D();
+
+    function animate(dt, isPlaying) {
+      if (!group.visible) return;
+      if (isPlaying) {
+        waterTex.offset.y -= dt * 1.85;
+      }
+
+      for (let i = 0; i < sedimentItems.length; i++) {
+        const s = sedimentItems[i];
+        if (isPlaying) {
+          s.phase = (s.phase + dt * s.speed) % 1.0;
+        }
+        const z = lerp(-2.0, 85.5, s.phase);
+        const cx = T.valleyCenterX(z);
+        let ox = s.jitter * 0.6;
+        if (z > 36) {
+          const bt = clamp((z - 36) / 50.5, 0, 1);
+          if (s.branch === 0) ox += Math.sin((z - 35) * 0.14) * 2.8;
+          else if (s.branch === 1) ox += -Math.sin(bt * Math.PI * 1.1) * (4.2 + Math.sin(bt * 11.0) * 2.1);
+          else if (s.branch === 2) ox += Math.sin(bt * Math.PI * 1.05) * (4.6 + Math.cos(bt * 9.5) * 2.2);
+          else ox += Math.sin(bt * 13.0 + 1.2) * 3.8;
+        } else {
+          ox += Math.sin(z * 0.25) * 0.45;
+        }
+        const x = cx + ox;
+        const y = T.getTerrainHeight(x, z, erosionT) + 0.34 + Math.abs(Math.sin(s.phase * 45 + i)) * 0.15;
+        dummy.position.set(x, y, z);
+        dummy.rotation.set(s.phase * 12, i, s.phase * 8);
+        dummy.scale.setScalar(s.scale);
+        dummy.updateMatrix();
+        sedMesh.setMatrixAt(i, dummy.matrix);
+      }
+      sedMesh.instanceMatrix.needsUpdate = true;
+    }
+
+    const tunnelCutPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 2.5);
+
+    function setTunnelVisible(showTunnelAndPoort, cutawayActive) {
+      tunnelGroup.visible = showTunnelAndPoort;
+      poortGroup.visible = showTunnelAndPoort;
+      tunnelIceMat.clippingPlanes = cutawayActive ? [tunnelCutPlane] : [];
+    }
+
+    return {
+      group,
+      setVisible(v) { group.visible = v; },
+      setTunnelVisible,
+      animate
+    };
+  }
+
+  GS.Meltwater = { createMeltwaterSystem };
+})(window.GlacierSim);
+
+/* === js\retreat.js === */
+/* Climate Change Glacier Retreat & Future Outlook System (Section 7): 1850 - 2100 Timeline + Proglacial Lake */
+window.GlacierSim = window.GlacierSim || {};
+
+(function (GS) {
+  function clamp(v, min, max) {
+    return v < min ? min : v > max ? max : v;
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function smoothstep(e0, e1, x) {
+    const t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  // Compute realistic Alpine glacier climate metrics for any year (1850..2100) and scenario ('moderate' | 'high')
+  function evaluateClimateState(year, scenario) {
+    const y = clamp(year, 1850, 2100);
+    const isHigh = scenario === 'high';
+
+    // Historical warming (1850 -> 2025) is shared; post-2025 diverges by climate scenario
+    let tempC = 0;
+    if (y <= 1950) {
+      tempC = lerp(0.0, 0.35, (y - 1850) / 100);
+    } else if (y <= 2025) {
+      const t = (y - 1950) / 75;
+      tempC = 0.35 + Math.pow(t, 1.65) * 1.05; // ~+1.4°C in Alps by 2025
+    } else {
+      const t = (y - 2025) / 75;
+      if (isHigh) {
+        tempC = 1.40 + Math.pow(t, 1.25) * 2.40; // ~+3.8°C Alpine warming by 2100
+      } else {
+        tempC = 1.40 + (1 - Math.pow(1 - t, 1.9)) * 0.45; // Stabilizes around +1.85°C
+      }
+    }
+
+    // Glacier length normalized (1.0 in 1850 Little Ice Age max -> retreats up-valley)
+    let lengthT;
+    if (y <= 1950) {
+      lengthT = lerp(1.0, 0.84, (y - 1850) / 100);
+    } else if (y <= 2025) {
+      const t = (y - 1950) / 75;
+      lengthT = lerp(0.84, 0.54, Math.pow(t, 1.45));
+    } else {
+      const t = (y - 2025) / 75;
+      if (isHigh) {
+        lengthT = lerp(0.54, 0.04, Math.pow(t, 1.15)); // Almost total disappearance by 2100
+      } else {
+        lengthT = lerp(0.54, 0.32, 1 - Math.pow(1 - t, 1.6)); // Stabilizes in upper valley
+      }
+    }
+
+    const lengthKm = lerp(0.6, 8.6, lengthT);
+    const volumePct = Math.round(Math.pow(clamp(lengthT, 0, 1), 1.45) * 100);
+    const snowlineY = lerp(31.5, isHigh ? 64.0 : 50.0, clamp(tempC / 3.8, 0, 1));
+    // Snout Z position matching glacier.js
+    const snoutZ = lerp(-48.0, 34.5, clamp(lengthT, 0, 1));
+    // Lake grows as snout retreats behind the overdeepened basin (z < 28)
+    const lakeFill = smoothstep(29, -4, snoutZ);
+
+    let phaseLabel = 'Kleine IJstijd (Maximum)';
+    if (y >= 2060 && isHigh) phaseLabel = 'Vrijwel ijsvrij hooggebergte';
+    else if (y >= 2035) phaseLabel = 'Sterke terugtrekking & gletsjermeer';
+    else if (y >= 1990) phaseLabel = 'Versnelde opwarming';
+    else if (y >= 1920) phaseLabel = 'Geleidelijke terugtrekking';
+
+    return {
+      year: Math.round(y),
+      scenario,
+      tempC,
+      lengthT,
+      lengthKm,
+      volumePct,
+      snowlineY,
+      snoutZ,
+      lakeFill,
+      phaseLabel
+    };
+  }
+
+  function createRetreatSystem(scene, textures) {
+    const group = new THREE.Group();
+    group.visible = false;
+    scene.add(group);
+
+    const T = GS.Terrain;
+    const erosionT = 1.0;
+
+    // --- TURQUOISE PROGLACIAL LAKE (GLETSJERMEER) DAMMED BEHIND THE 1850 EINDMORENE ---
+    // Spans the overdeepened U-dal basin from z ~ -4 to z ~ +36
+    const lakeSegX = 28;
+    const lakeSegZ = 44;
+    const lakeGeo = new THREE.BufferGeometry();
+    const lakeVerts = new Float32Array((lakeSegX + 1) * (lakeSegZ + 1) * 3);
+    const lakeUvs = new Float32Array((lakeSegX + 1) * (lakeSegZ + 1) * 2);
+    const lakeIndices = [];
+
+    for (let iz = 0; iz <= lakeSegZ; iz++) {
+      for (let ix = 0; ix <= lakeSegX; ix++) {
+        const idx = iz * (lakeSegX + 1) + ix;
+        lakeUvs[idx * 2] = (ix / lakeSegX) * 4;
+        lakeUvs[idx * 2 + 1] = (iz / lakeSegZ) * 6;
+      }
+    }
+    for (let iz = 0; iz < lakeSegZ; iz++) {
+      for (let ix = 0; ix < lakeSegX; ix++) {
+        const a = iz * (lakeSegX + 1) + ix;
+        const b = a + 1;
+        const c = a + (lakeSegX + 1);
+        const d = c + 1;
+        lakeIndices.push(a, c, b, b, c, d);
+      }
+    }
+    lakeGeo.setAttribute('position', new THREE.BufferAttribute(lakeVerts, 3));
+    lakeGeo.setAttribute('uv', new THREE.BufferAttribute(lakeUvs, 2));
+    lakeGeo.setIndex(lakeIndices);
+
+    const lakeTex = textures.waterMap.clone();
+    lakeTex.needsUpdate = true;
+    lakeTex.wrapS = THREE.RepeatWrapping;
+    lakeTex.wrapT = THREE.RepeatWrapping;
+
+    const lakeMat = new THREE.MeshStandardMaterial({
+      map: lakeTex,
+      color: 0x2dd4bf, // Classic glacial rock-flour turquoise!
+      emissive: 0x0f5156,
+      emissiveIntensity: 0.28,
+      roughness: 0.12,
+      metalness: 0.35,
+      transparent: true,
+      opacity: 0.86,
+      side: THREE.DoubleSide
+    });
+    const lakeMesh = new THREE.Mesh(lakeGeo, lakeMat);
+    lakeMesh.receiveShadow = true;
+    group.add(lakeMesh);
+
+    // Subtle 1850 Historical Glacier Maximum Boundary Marker Arc (dashed floating indicator line at 1850 snout)
+    const arcPts = [];
+    const snoutZ1850 = 34.5;
+    const cx1850 = T.valleyCenterX(snoutZ1850);
+    for (let i = 0; i <= 32; i++) {
+      const a = lerp(-Math.PI * 0.48, Math.PI * 0.48, i / 32);
+      const x = cx1850 + Math.sin(a) * 15.2;
+      const z = snoutZ1850 + Math.cos(a) * 6.8;
+      const y = T.getTerrainHeight(x, z, erosionT) + 3.6;
+      arcPts.push(new THREE.Vector3(x, y, z));
+    }
+    const arcGeo = new THREE.BufferGeometry().setFromPoints(arcPts);
+    const arcLine = new THREE.Line(
+      arcGeo,
+      new THREE.LineDashedMaterial({ color: 0xfbbf24, dashSize: 1.5, gapSize: 0.9 })
+    );
+    arcLine.computeLineDistances();
+    group.add(arcLine);
+
+    let lastSnoutZ = 999;
+
+    function updateLake(climate) {
+      const showLake = climate.lakeFill > 0.03;
+      lakeMesh.visible = showLake;
+      arcLine.visible = climate.year > 1885;
+      if (!showLake) return;
+
+      if (Math.abs(climate.snoutZ - lastSnoutZ) < 0.08) return;
+      lastSnoutZ = climate.snoutZ;
+
+      const zBack = Math.max(-8.0, climate.snoutZ - 1.5);
+      const zFront = 36.2;
+      // Lake water level sits snugly inside the glacially overdeepened U-trough basin
+      const waterLevel = T.valleyFloorY(34, erosionT) + 2.35 * smoothstep(0.03, 0.65, climate.lakeFill);
+
+      const pos = lakeGeo.attributes.position;
+      for (let iz = 0; iz <= lakeSegZ; iz++) {
+        const tz = iz / lakeSegZ;
+        const z = lerp(zBack, zFront, tz);
+        const cx = T.valleyCenterX(z);
+        const endTaper = Math.sin(clamp(tz, 0, 1) * Math.PI);
+        const halfW = (11.8 + 1.8 * endTaper) * Math.sqrt(clamp(climate.lakeFill, 0.1, 1));
+
+        for (let ix = 0; ix <= lakeSegX; ix++) {
+          const ux = (ix / lakeSegX) * 2 - 1;
+          const x = cx + ux * halfW;
+          const groundY = T.getTerrainHeight(x, z, erosionT);
+          // Clamp slightly below ground at shoreline edges so water never pokes awkwardly through valley walls
+          const y = Math.min(waterLevel, groundY + 2.6);
+          const idx = iz * (lakeSegX + 1) + ix;
+          pos.setXYZ(idx, x, y, z);
+        }
+      }
+      pos.needsUpdate = true;
+      lakeGeo.computeVertexNormals();
+    }
+
+    function animate(dt, isPlaying) {
+      if (!group.visible) return;
+      if (isPlaying && lakeMesh.visible) {
+        lakeTex.offset.y -= dt * 0.08;
+        lakeTex.offset.x += dt * 0.03;
+      }
+    }
+
+    return {
+      group,
+      setVisible(v) { group.visible = v; },
+      updateLake,
+      animate
+    };
+  }
+
+  GS.Retreat = {
+    evaluateClimateState,
+    createRetreatSystem
+  };
+})(window.GlacierSim);
+
+/* === js\camera.js === */
+/* Full 3D Camera Controller: Orbit, Walk-Through (Terrain-Clamped), Free-Fly & Smooth Transitions */
+window.GlacierSim = window.GlacierSim || {};
+
+(function (GS) {
+  function clamp(v, min, max) {
+    return v < min ? min : v > max ? max : v;
+  }
+
+  function createCameraController(camera, domElement, getErosionT) {
+    let mode = 'orbit'; // 'orbit' | 'walk' | 'free'
+
+    // Orbit state
+    const target = new THREE.Vector3(0, 14, 0);
+    const desiredTarget = new THREE.Vector3(0, 14, 0);
+    let spherical = new THREE.Spherical(118, 1.08, 0.55);
+    let desiredSpherical = new THREE.Spherical(118, 1.08, 0.55);
+
+    // Free / Walk Euler orientation (YXZ order)
+    let yaw = 0;
+    let pitch = -0.2;
+    const keys = {};
+
+    // Cinematic fly-to transition
+    let transition = null;
+
+    // Pointer drag state
+    let isDragging = false;
+    let dragButton = 0;
+    let lastX = 0;
+    let lastY = 0;
+    let pointerDownPos = { x: 0, y: 0 };
+
+    const hintEl = document.getElementById('hint-text');
+
+    function updateHint() {
+      if (!hintEl) return;
+      if (mode === 'orbit') {
+        hintEl.textContent = 'Orbit: Sleep om te draaien • Scroll om te zoomen • Rechtermuisknop om te verschuiven';
+      } else if (mode === 'walk') {
+        hintEl.textContent = 'Wandelen: WASD of pijltjestoetsen om te lopen • Sleep met muis om rond te kijken';
+      } else {
+        hintEl.textContent = 'Vrije camera: WASD om te vliegen • E/Spatie omhoog, Q/Shift omlaag • Sleep om rond te kijken';
+      }
+    }
+
+    function syncYawPitchFromCamera() {
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+      yaw = Math.atan2(-dir.x, -dir.z);
+      pitch = Math.asin(clamp(dir.y, -0.98, 0.98));
+    }
+
+    function syncOrbitFromCamera() {
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+      target.copy(camera.position).addScaledVector(dir, 36);
+      desiredTarget.copy(target);
+      const offset = camera.position.clone().sub(target);
+      spherical.setFromVector3(offset);
+      desiredSpherical.copy(spherical);
+    }
+
+    function setMode(newMode) {
+      if (mode === newMode) return;
+      transition = null;
+      mode = newMode;
+      if (mode === 'walk') {
+        // Place user on the valley floor / overlook looking up-valley toward glacier
+        const x = GS.Terrain.valleyCenterX(46) + 4;
+        const z = 48;
+        const y = GS.Terrain.getTerrainHeight(x, z, getErosionT()) + 2.6;
+        camera.position.set(x, y, z);
+        camera.lookAt(GS.Terrain.valleyCenterX(0), 16, 0);
+        syncYawPitchFromCamera();
+      } else if (mode === 'free') {
+        syncYawPitchFromCamera();
+      } else if (mode === 'orbit') {
+        syncOrbitFromCamera();
+      }
+
+      document.querySelectorAll('.cam-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.camMode === mode);
+      });
+      updateHint();
+    }
+
+    function flyTo(posArr, targetArr, durationSec, switchToOrbit) {
+      if (switchToOrbit !== false && mode !== 'orbit') {
+        mode = 'orbit';
+        document.querySelectorAll('.cam-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.camMode === 'orbit');
+        });
+        updateHint();
+      }
+      const endPos = new THREE.Vector3(posArr[0], posArr[1], posArr[2]);
+      const endTarget = new THREE.Vector3(targetArr[0], targetArr[1], targetArr[2]);
+      transition = {
+        elapsed: 0,
+        duration: durationSec || 1.15,
+        startPos: camera.position.clone(),
+        startTarget: target.clone(),
+        endPos,
+        endTarget
+      };
+    }
+
+    function zoomBy(factor) {
+      transition = null;
+      if (mode === 'orbit') {
+        desiredSpherical.radius = clamp(desiredSpherical.radius * factor, 10, 235);
+      } else {
+        const dir = new THREE.Vector3();
+        camera.getWorldDirection(dir);
+        camera.position.addScaledVector(dir, factor < 1 ? 8 : -8);
+      }
+    }
+
+    // Event listeners
+    domElement.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.button !== 2 && e.button !== 1) return;
+      isDragging = true;
+      dragButton = e.button;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      transition = null;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+
+      if (mode === 'orbit') {
+        if (dragButton === 2 || dragButton === 1 || e.shiftKey) {
+          // Pan camera target in view plane
+          const panSpeed = desiredSpherical.radius * 0.0014;
+          const right = new THREE.Vector3();
+          const up = new THREE.Vector3();
+          camera.matrix.extractBasis(right, up, new THREE.Vector3());
+          desiredTarget.addScaledVector(right, -dx * panSpeed);
+          desiredTarget.addScaledVector(up, dy * panSpeed);
+          desiredTarget.x = clamp(desiredTarget.x, -75, 75);
+          desiredTarget.y = clamp(desiredTarget.y, -10, 68);
+          desiredTarget.z = clamp(desiredTarget.z, -85, 85);
+        } else {
+          // Orbit rotate
+          desiredSpherical.theta -= dx * 0.0062;
+          desiredSpherical.phi = clamp(desiredSpherical.phi - dy * 0.0058, 0.08, Math.PI * 0.88);
+        }
+      } else {
+        // Look around in Walk or Free mode
+        yaw -= dx * 0.0042;
+        pitch = clamp(pitch - dy * 0.0038, -1.42, 1.42);
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      isDragging = false;
+    });
+
+    domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    domElement.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        transition = null;
+        const zoomFactor = e.deltaY > 0 ? 1.11 : 0.90;
+        if (mode === 'orbit') {
+          desiredSpherical.radius = clamp(desiredSpherical.radius * zoomFactor, 10, 235);
+        } else {
+          const dir = new THREE.Vector3();
+          camera.getWorldDirection(dir);
+          camera.position.addScaledVector(dir, e.deltaY > 0 ? -5.5 : 5.5);
+        }
+      },
+      { passive: false }
+    );
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      keys[e.code] = true;
+    });
+    window.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+    });
+
+    function update(dt) {
+      const clampedDt = Math.min(dt, 0.05);
+
+      if (transition) {
+        transition.elapsed += clampedDt;
+        const rawT = clamp(transition.elapsed / transition.duration, 0, 1);
+        // Cubic ease-in-out
+        const ease = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+
+        camera.position.lerpVectors(transition.startPos, transition.endPos, ease);
+        target.lerpVectors(transition.startTarget, transition.endTarget, ease);
+        desiredTarget.copy(target);
+        camera.lookAt(target);
+
+        const offset = camera.position.clone().sub(target);
+        spherical.setFromVector3(offset);
+        desiredSpherical.copy(spherical);
+        syncYawPitchFromCamera();
+
+        if (rawT >= 1.0) {
+          transition = null;
+        }
+        return;
+      }
+
+      if (mode === 'orbit') {
+        const damp = 1.0 - Math.exp(-8.5 * clampedDt);
+        target.lerp(desiredTarget, damp);
+        spherical.radius += (desiredSpherical.radius - spherical.radius) * damp;
+        spherical.phi += (desiredSpherical.phi - spherical.phi) * damp;
+        spherical.theta += (desiredSpherical.theta - spherical.theta) * damp;
+
+        // Keyboard arrow/WASD gentle orbit nudge
+        const keySpeed = 1.15 * clampedDt;
+        if (keys['KeyA'] || keys['ArrowLeft']) desiredSpherical.theta -= keySpeed;
+        if (keys['KeyD'] || keys['ArrowRight']) desiredSpherical.theta += keySpeed;
+        if (keys['KeyW'] || keys['ArrowUp']) desiredSpherical.radius = clamp(desiredSpherical.radius - 38 * clampedDt, 10, 235);
+        if (keys['KeyS'] || keys['ArrowDown']) desiredSpherical.radius = clamp(desiredSpherical.radius + 38 * clampedDt, 10, 235);
+
+        const offset = new THREE.Vector3().setFromSpherical(spherical);
+        camera.position.copy(target).add(offset);
+        camera.lookAt(target);
+      } else {
+        // Walk-through or Free-fly mode
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = yaw;
+        camera.rotation.x = pitch;
+        camera.rotation.z = 0;
+
+        const forward = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation);
+        const right = new THREE.Vector3(1, 0, 0).applyEuler(camera.rotation);
+
+        if (mode === 'walk') {
+          forward.y = 0;
+          forward.normalize();
+          right.y = 0;
+          right.normalize();
+        }
+
+        const speed = (mode === 'walk' ? 22 : 34) * clampedDt;
+        const move = new THREE.Vector3();
+        if (keys['KeyW'] || keys['ArrowUp']) move.add(forward);
+        if (keys['KeyS'] || keys['ArrowDown']) move.sub(forward);
+        if (keys['KeyD'] || keys['ArrowRight']) move.add(right);
+        if (keys['KeyA'] || keys['ArrowLeft']) move.sub(right);
+
+        if (mode === 'free') {
+          if (keys['KeyE'] || keys['Space']) move.y += 1;
+          if (keys['KeyQ'] || keys['ShiftLeft'] || keys['ShiftRight']) move.y -= 1;
+        }
+
+        if (move.lengthSq() > 0.0001) {
+          move.normalize().multiplyScalar(speed);
+          camera.position.add(move);
+        }
+
+        // Keep within reasonable world bounds
+        camera.position.x = clamp(camera.position.x, -95, 95);
+        camera.position.z = clamp(camera.position.z, -105, 110);
+
+        if (mode === 'walk') {
+          const gx = clamp(camera.position.x, -70, 70);
+          const gz = clamp(camera.position.z, -84, 84);
+          const groundY = GS.Terrain.getTerrainHeight(gx, gz, getErosionT());
+          camera.position.y += (groundY + 2.65 - camera.position.y) * (1 - Math.exp(-10 * clampedDt));
+        } else {
+          camera.position.y = clamp(camera.position.y, -10, 120);
+        }
+      }
+    }
+
+    // Apply initial camera pose
+    const initOffset = new THREE.Vector3().setFromSpherical(spherical);
+    camera.position.copy(target).add(initOffset);
+    camera.lookAt(target);
+    updateHint();
+
+    return {
+      setMode,
+      getMode: () => mode,
+      flyTo,
+      zoomBy,
+      update
+    };
+  }
+
+  GS.Camera = { createCameraController };
+})(window.GlacierSim);
+
+/* === js\hotspots.js === */
+/* 3D-to-2D Projected Interactive Dutch Educational Hotspots & Popup Manager */
+window.GlacierSim = window.GlacierSim || {};
+
+(function (GS) {
+  function createHotspotManager(camera, onSelectCallback) {
+    const layer = document.getElementById('hotspots-layer');
+    const popupEl = document.getElementById('hotspot-popup');
+    const popupTitle = document.getElementById('popup-title');
+    const popupText = document.getElementById('popup-text');
+    const popupDetails = document.getElementById('popup-details');
+    const popupClose = document.getElementById('popup-close');
+
+    let hotspots = [];
+    let visible = true;
+    let activeId = null;
+
+    const projVec = new THREE.Vector3();
+
+    function closePopup() {
+      activeId = null;
+      popupEl.classList.add('hidden');
+      hotspots.forEach((h) => h.el.classList.remove('selected'));
+    }
+
+    popupClose.addEventListener('click', closePopup);
+
+    function openHotspot(h) {
+      activeId = h.id;
+      popupTitle.textContent = h.label;
+      popupText.textContent = h.popup;
+      popupDetails.textContent = h.details || '';
+      popupEl.classList.remove('hidden');
+
+      hotspots.forEach((item) => {
+        item.el.classList.toggle('selected', item.id === h.id);
+      });
+
+      if (onSelectCallback) {
+        onSelectCallback(h);
+      }
+    }
+
+    function setHotspots(defs) {
+      // Clear previous markers
+      layer.innerHTML = '';
+      hotspots = [];
+      closePopup();
+
+      defs.forEach((def) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'hotspot-marker';
+        btn.innerHTML = `<span class="hotspot-pulse"></span><span>${def.label}</span>`;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (activeId === def.id) {
+            closePopup();
+          } else {
+            openHotspot(item);
+          }
+        });
+        layer.appendChild(btn);
+
+        const item = {
+          id: def.id,
+          label: def.label,
+          popup: def.popup,
+          details: def.details || '',
+          getPos: def.getPos,
+          focusCam: def.focusCam || null,
+          el: btn
+        };
+        hotspots.push(item);
+      });
+    }
+
+    function setVisible(v) {
+      visible = v;
+      layer.classList.toggle('hidden', !v);
+      if (!v) closePopup();
+    }
+
+    function update(viewportWidth, viewportHeight) {
+      if (!visible) return;
+      for (let i = 0; i < hotspots.length; i++) {
+        const h = hotspots[i];
+        const worldPos = h.getPos();
+        if (!worldPos) {
+          h.el.style.display = 'none';
+          continue;
+        }
+        projVec.set(worldPos.x, worldPos.y, worldPos.z);
+        projVec.project(camera);
+
+        // Hide if behind camera
+        if (projVec.z > 1.0 || projVec.z < -1.0) {
+          h.el.style.display = 'none';
+          continue;
+        }
+
+        const sx = (projVec.x * 0.5 + 0.5) * viewportWidth;
+        const sy = (-projVec.y * 0.5 + 0.5) * viewportHeight;
+
+        if (sx < -40 || sx > viewportWidth + 40 || sy < -40 || sy > viewportHeight + 40) {
+          h.el.style.display = 'none';
+          continue;
+        }
+
+        h.el.style.display = 'inline-flex';
+        h.el.style.left = `${sx.toFixed(1)}px`;
+        h.el.style.top = `${sy.toFixed(1)}px`;
+      }
+    }
+
+    return {
+      setHotspots,
+      setVisible,
+      isVisible: () => visible,
+      closePopup,
+      openById(id) {
+        const found = hotspots.find((h) => h.id === id);
+        if (found) openHotspot(found);
+      },
+      update
+    };
+  }
+
+  GS.Hotspots = { createHotspotManager };
+})(window.GlacierSim);
+
+/* === js\sections.js === */
+/* All 7 Educational Sections in Dutch: Content, Exact Required Hotspots/Popups, Controls & Camera Presets */
+window.GlacierSim = window.GlacierSim || {};
+
+(function (GS) {
+  function buildSections() {
+    const T = GS.Terrain;
+
+    return [
+      // =========================================================
+      // SECTION 1: PRE-GLACIAL LANDSCAPE
+      // =========================================================
+      {
+        id: 'pre-glacial',
+        num: 1,
+        shortTitle: 'V-dal',
+        title: 'Pre-glaciaal landschap',
+        description:
+          'Voordat de ijstijd begon, stroomde een snelstromende bergrivier door dit steile Alpengebergte. Door verticale riviererosie sleet het water een smal, diep V-vormig dal uit tussen hoge rotswanden.',
+        cameraPos: [14, 52, 114],
+        cameraTarget: [-8, 12, 8],
+        legend: [
+          { color: '#38bdf8', label: 'Bergrivier (verticale riviererosie)' },
+          { color: '#4d7c47', label: 'Alpiene dalhelling (vegetatie)' },
+          { color: '#7a7f87', label: 'Steile graniet- en kalksteenwanden' },
+          { color: '#f1f5f9', label: 'Hoge sneeuwtoppen (> 3000 m)' }
+        ],
+        hotspots: [
+          {
+            id: 'vdal',
+            label: 'V-dal',
+            popup:
+              'Dit is een V-dal. Het is uitgesleten door een rivier voordat er een gletsjer aanwezig was.',
+            details:
+              'Een rivier schuurt vooral omlaag (diepte-erosie). Doordat de hellingen daarna verweren en afbrokkelen, ontstaat een typische smalle V-vormige dwarsdoorsnede.',
+            getPos: () => {
+              const z = 14;
+              const cx = T.valleyCenterX(z);
+              return { x: cx, y: T.getTerrainHeight(cx, z, 0) + 4.5, z };
+            }
+          },
+          {
+            id: 'bergrivier',
+            label: 'Bergrivier',
+            popup:
+              'De snelstromende bergrivier neemt stenen en zand mee en schuurt de dalbodem steeds dieper uit.',
+            details:
+              'Het hoogteverschil tussen de hoge toppen en het dal zorgt voor een hoge stroomsnelheid en sterke erosiekracht.',
+            getPos: () => {
+              const z = 44;
+              const cx = T.valleyCenterX(z);
+              return { x: cx, y: T.getTerrainHeight(cx, z, 0) + 2.8, z };
+            }
+          }
+        ]
+      },
+
+      // =========================================================
+      // SECTION 2: GLACIER FORMATION (FIRNBEKKEN)
+      // =========================================================
+      {
+        id: 'formation',
+        num: 2,
+        shortTitle: 'Vorming',
+        title: 'Gletsjervorming & Firnbekken',
+        description:
+          'Wanneer het klimaat afkoelt, valt er hoog in de bergen duizenden jaren lang meer sneeuw dan er in de zomer smelt. In het komvormige firnbekken wordt de sneeuw onder zijn eigen gewicht samengeperst tot korrelige firn en uiteindelijk tot dicht, blauw gletsjerijs.',
+        cameraPos: [26, 68, 38],
+        cameraTarget: [-10, 28, -44],
+        legend: [
+          { color: '#ffffff', label: 'Verse sneeuw (dichtheid ~0,1 g/cm³)' },
+          { color: '#9fd3f7', label: 'Firn — samengeperste korrels (~0,55 g/cm³)' },
+          { color: '#1e78be', label: 'Gletsjerijs — lucht uitgedreven (~0,90 g/cm³)' },
+          { color: '#6b7280', label: 'Alpiene rotsbodem (keteldal)' }
+        ],
+        hotspots: [
+          {
+            id: 'firnbekken',
+            label: 'Firnbekken',
+            popup:
+              'Hier ontstaat de gletsjer doordat sneeuw zich jarenlang ophoopt en wordt samengeperst tot ijs.',
+            details:
+              'Het firnbekken (accumulatiegebied) ligt hoog boven de sneeuwgrens in een komvormig keteldal. Onder de druk van nieuwe sneeuwlagen verdwijnt de lucht tussen de sneeuwkristallen.',
+            getPos: () => {
+              const z = -48;
+              const cx = T.valleyCenterX(z);
+              return { x: cx, y: T.getTerrainHeight(cx, z, 0.25) + 12.5, z };
+            }
+          },
+          {
+            id: 'ijslagen',
+            label: 'Sneeuw → Firn → IJs',
+            popup:
+              'In de dwarsdoorsnede zie je de verticale overgang: lichte witte sneeuw bovenop, korrelige firn in het midden en blauw gletsjerijs onderaan.',
+            details:
+              'Door de enorme druk van tientallen meters sneeuw herkristalliseert firn tot massief gletsjerijs. Blauw licht wordt minder geabsorbeerd, waardoor oud drukijs diepblauw kleurt.',
+            getPos: () => {
+              const z = -32.2;
+              const cx = T.valleyCenterX(z) + 2.5;
+              return { x: cx, y: T.getTerrainHeight(cx, z, 0.25) + 6.5, z };
+            }
+          }
+        ]
+      },
+
+      // =========================================================
+      // SECTION 3: GLACIER MOVEMENT
+      // =========================================================
+      {
+        id: 'movement',
+        num: 3,
+        shortTitle: 'Beweging',
+        title: 'Gletsjerbeweging & Spleten',
+        description:
+          'Zodra het ijs dik genoeg is (circa 30–50 meter), begint de ijsmassa plastisch te vervormen en langzaam dalwaarts te stromen. In het midden en aan de bovenkant stroomt het ijs sneller dan langs de rotswanden, waar wrijving het ijs afremt.',
+        cameraPos: [28, 64, 78],
+        cameraTarget: [-8, 16, -6],
+        legend: [
+          { color: '#38bdf8', label: 'Stroomrichting (snelst in het midden)' },
+          { color: '#fb923c', label: 'Meetpalen — tonen parabolische ijsvervorming' },
+          { color: '#1d4ed8', label: 'Gletsjerspleten (trekspanning over rotsdrempel)' }
+        ],
+        hotspots: [
+          {
+            id: 'gletsjer',
+            label: 'Gletsjer',
+            popup:
+              'Een gletsjer stroomt langzaam naar beneden onder invloed van de zwaartekracht.',
+            details:
+              'Een Alpiene gletsjer beweegt gemiddeld 10 tot 200 meter per jaar door interne ijsvervorming (kruip) én door glijden over een dun laagje smeltwater aan de bodem.',
+            getPos: () => {
+              const z = 8;
+              const cx = T.valleyCenterX(z);
+              return { x: cx, y: T.getTerrainHeight(cx, z, 0.6) + 12.2, z };
+            }
+          },
+          {
+            id: 'spleten',
+            label: 'Gletsjerspleten',
+            popup:
+              'Waar de ondergrond plotseling steiler wordt, kan het brosse bovenijs niet snel genoeg meebuigen en scheurt het open in diepe gletsjerspleten.',
+            details:
+              'Gletsjerspleten (crevasses) worden zelden dieper dan 30–50 meter, omdat het ijs daaronder door de hoge druk plastisch blijft vervormen.',
+            getPos: () => {
+              const z = -6;
+              const cx = T.valleyCenterX(z) - 2.0;
+              return { x: cx, y: T.getTerrainHeight(cx, z, 0.6) + 14.5, z };
+            }
+          }
+        ]
+      },
+
+      // =========================================================
+      // SECTION 4: GLACIAL EROSION (+ SPLIT-SCREEN VOOR/NA)
+      // =========================================================
+      {
+        id: 'erosion',
+        num: 4,
+        shortTitle: 'Erosie',
+        title: 'Glaciale erosie: V-dal naar U-dal',
+        description:
+          'Een stromende gletsjer werkt als een gigantische rasp over het gebergte. Via abrasie (schuren met meegevoerde stenen) en plucking (losrukken van rotsblokken) schuurt het ijs het smalle V-dal uit tot een breed, diep U-dal. Sleep de verticale balk om VOOR en NA direct in 3D te vergelijken!',
+        cameraPos: [10, 48, 118],
+        cameraTarget: [-6, 12, 8],
+        legend: [
+          { color: '#f59e0b', label: 'VOOR: Smal V-dal (alleen riviererosie)' },
+          { color: '#38bdf8', label: 'NA: Breed, verdiept U-dal (glaciale erosie)' },
+          { color: '#cbd5e1', label: 'Abrasie — gletsjerkrassen op de dalbodem' },
+          { color: '#948c80', label: 'Plucking & puintransport — meegesleurde rotsblokken' }
+        ],
+        hotspots: [
+          {
+            id: 'udal',
+            label: 'U-dal',
+            popup:
+              'Door erosie van de gletsjer verandert een V-dal in een breed U-dal.',
+            details:
+              'In tegenstelling tot een rivier vult een gletsjer het hele dal en schuurt zowel de bodem als de onderste zijkanten weg. Zo ontstaan steile trogwanden en een brede dalbodem.',
+            getPos: () => {
+              const z = 24;
+              const cx = T.valleyCenterX(z) + 5.5;
+              return { x: cx, y: T.getTerrainHeight(cx, z, 1.0) + 5.5, z };
+            }
+          },
+          {
+            id: 'abrasie-plucking',
+            label: 'Abrasie & Plucking',
+            popup:
+              'Stenen vastgevroren onderin het ijs schuren krassen in het gesteente (abrasie), terwijl ijs in rotsspleten hele rotsblokken losrukt (plucking).',
+            details:
+              'Al het losgerukte gesteente en gruis wordt door de gletsjer meegenomen naar beneden (puintransport) en vormt later de morenen.',
+            getPos: () => {
+              const z = -2;
+              const cx = T.valleyCenterX(z) + 3.0;
+              return { x: cx, y: T.getTerrainHeight(cx, z, 1.0) + 5.0, z };
+            }
+          }
+        ]
+      },
+
+      // =========================================================
+      // SECTION 5: MORAINES
+      // =========================================================
+      {
+        id: 'moraines',
+        num: 5,
+        shortTitle: 'Morenen',
+        title: 'Morenen & Puinafzetting',
+        description:
+          'Al het gesteente, grind en puin dat de gletsjer losrukt en vanaf de bergwanden opvangt, wordt als een lopende band naar beneden vervoerd. Waar het ijs smelt of langs de randen schuurt, blijven kenmerkende puinwallen achter: morenen.',
+        cameraPos: [24, 58, 106],
+        cameraTarget: [-8, 10, 16],
+        legend: [
+          { color: '#9b9081', label: 'Eindmorene — grote puinwal aan de gletsjertong' },
+          { color: '#8e867a', label: 'Zijmorene — rotsrichels langs beide randen' },
+          { color: '#766e63', label: 'Grondmorene — fijngemalen puin onder het ijs' }
+        ],
+        hotspots: [
+          {
+            id: 'zijmorene',
+            label: 'Zijmorene',
+            popup:
+              'Een zijmorene is een lange puinwal van rotsblokken en gruis langs beide zijkanten van de gletsjer.',
+            details:
+              'Door vorstverwering vallen rotsen van de steile bergwanden op de randen van het ijs. De gletsjer duwt dit materiaal opzij tot duidelijke ruggen langs de flanken.',
+            getPos: () => {
+              const z = 12;
+              const cx = T.valleyCenterX(z);
+              const x = cx + 14.5;
+              return { x, y: T.getTerrainHeight(x, z, 1.0) + 4.8, z };
+            }
+          },
+          {
+            id: 'grondmorene',
+            label: 'Grondmorene',
+            popup:
+              'De grondmorene is de laag vermalen gesteente, keien en leem die zich direct onder de gletsjer bevindt.',
+            details:
+              'Dit ongesorteerde sediment (keileem / till) wordt onder enorme ijsdruk meegesleurd en blijft als een golvende deken op de bodem van het U-dal liggen zodra het ijs smelt.',
+            getPos: () => {
+              const z = 16;
+              const cx = T.valleyCenterX(z) - 2.0;
+              return { x: cx, y: T.getTerrainHeight(cx, z, 1.0) + 2.8, z };
+            }
+          },
+          {
+            id: 'eindmorene',
+            label: 'Eindmorene',
+            popup:
+              'De eindmorene is een grote, boogvormige puinwal aan het einde (de tong) van de gletsjer.',
+            details:
+              'Als de aanvoer van ijs en het smelten elkaar in evenwicht houden, stapelt de gletsjer jarenlang puin op dezelfde plek op als een bulldozer. Deze wal blijft zichtbaar lang nadat de gletsjer is teruggetrokken.',
+            getPos: () => {
+              const z = 41.5;
+              const cx = T.valleyCenterX(34) + 7.5;
+              return { x: cx, y: T.getTerrainHeight(cx, z, 1.0) + 4.8, z };
+            }
+          }
+        ]
+      },
+
+      // =========================================================
+      // SECTION 6: MELTWATER SYSTEM
+      // =========================================================
+      {
+        id: 'meltwater',
+        num: 6,
+        shortTitle: 'Smeltwater',
+        title: 'Smeltwatersysteem onder het ijs',
+        description:
+          'In de zomer stroomt smeltwater via spleten naar de bodem van de gletsjer. Onder hoge druk schuurt het water een ijstunnel uit onder de gletsjer, stroomt door de gletsjerpoort naar buiten en vormt een snelstromende, vlechtende gletsjerrivier vol sediment.',
+        cameraPos: [18, 36, 94],
+        cameraTarget: [-4, 7, 30],
+        legend: [
+          { color: '#38bdf8', label: 'Gletsjertunnel — waterstroom onder het ijs' },
+          { color: '#bae6fd', label: 'Gletsjerpoort — ijsgewelf bij de uitgang' },
+          { color: '#5eead4', label: 'Gletsjerrivier — vlechtend met grindbanken' },
+          { color: '#b8ad9e', label: 'Sedimenttransport — zand, grind & gletsjermelk' }
+        ],
+        hotspots: [
+          {
+            id: 'gletsjertunnel',
+            label: 'Gletsjertunnel',
+            popup:
+              'Een gletsjertunnel is een uitgesmolten en uitgeschuurde watergang diep onder het gletsjerijs.',
+            details:
+              'Het smeltwater staat onder druk, stroomt snel en vervoert veel zand en stenen die de rotsbodem onder de gletsjer extra uitschuren.',
+            getPos: () => {
+              const z = 18;
+              const cx = T.valleyCenterX(z);
+              return { x: cx + 1.0, y: T.getTerrainHeight(cx, z, 1.0) + 3.4, z };
+            }
+          },
+          {
+            id: 'gletsjerpoort',
+            label: 'Gletsjerpoort',
+            popup:
+              'De gletsjerpoort is de gewelfde ijsopening aan de voorkant van de gletsjer waar de smeltwaterrivier naar buiten stroomt.',
+            details:
+              'Door warme lucht die de grot binnendringt en het schurende water wordt de poort in de zomer steeds wijder en kan het ijsdak soms instorten.',
+            getPos: () => {
+              const z = 34.0;
+              const cx = T.valleyCenterX(z);
+              return { x: cx, y: T.getTerrainHeight(cx, z, 1.0) + 5.8, z };
+            }
+          },
+          {
+            id: 'gletsjerrivier',
+            label: 'Gletsjerrivier',
+            popup:
+              'De gletsjerrivier is een vlechtende rivier die grote hoeveelheden grind, zand en fijn gesteentemeel (gletsjermelk) door het dal afvoert.',
+            details:
+              'Omdat de hoeveelheid smeltwater per seizoen en dagdeel sterk wisselt, vertakt de rivier zich voortdurend rond zelf afgezette grindbanken en erodeert zij haar oevers.',
+            getPos: () => {
+              const z = 58.0;
+              const cx = T.valleyCenterX(z) + 2.0;
+              return { x: cx, y: T.getTerrainHeight(cx, z, 1.0) + 2.8, z };
+            }
+          }
+        ]
+      },
+
+      // =========================================================
+      // SECTION 7: GLACIER RETREAT & CLIMATE TIMELINE
+      // =========================================================
+      {
+        id: 'retreat',
+        num: 7,
+        shortTitle: 'Terugtrekking',
+        title: 'Terugtrekking & Toekomst',
+        description:
+          'Door klimaatverandering stijgt de temperatuur in de Alpen bijna twee keer zo snel als het wereldgemiddelde. Schuif over de tijdlijn (1850–2100) en vergelijk klimaatscenario’s om te zien hoe de gletsjer krimpt, de sneeuwgrens stijgt en een gletsjermeer ontstaat.',
+        cameraPos: [24, 60, 110],
+        cameraTarget: [-8, 13, 6],
+        legend: [
+          { color: '#e0f2fe', label: 'Terugtrekkende gletsjer & hogere sneeuwgrens' },
+          { color: '#2dd4bf', label: 'Gletsjermeer (proglaciaal meer in U-dal)' },
+          { color: '#fbbf24', label: 'Historische gletsjergrens 1850 (eindmorene)' }
+        ],
+        hotspots: [
+          {
+            id: 'retreat-tongue',
+            label: 'Terugtrekkende gletsjer',
+            popup:
+              'Doordat er in de zomer veel meer ijs smelt dan er in de winter aan sneeuw bijkomt, trekt de gletsjertong zich razendsnel bergopwaarts terug.',
+            details:
+              'Bij hoge CO₂-uitstoot kan meer dan 90% van het Alpiene gletsjervolume vóór 2100 verdwijnen, met grote gevolgen voor de drinkwater- en riviervoorziening in Europa.',
+            getPos: () => {
+              const snoutZ = GS.AppState ? GS.AppState.retreatClimate.snoutZ : 0;
+              const z = Math.max(-52, snoutZ - 8);
+              const cx = T.valleyCenterX(z);
+              return { x: cx, y: T.getTerrainHeight(cx, z, 1.0) + 9.5, z };
+            }
+          },
+          {
+            id: 'gletsjermeer',
+            label: 'Gletsjermeer',
+            popup:
+              'In de uitgeschuurde kom achter de oude eindmorene verzamelt zich smeltwater en ontstaat een turquoise gletsjermeer.',
+            details:
+              'De melkachtig-turquoise kleur komt door fijn vermalen rotsmeel in het water. Zulke meren zijn kwetsbaar voor doorbraken (GLOFs) als de losse morenewal bezwijkt.',
+            getPos: () => {
+              const climate = GS.AppState ? GS.AppState.retreatClimate : null;
+              if (!climate || climate.lakeFill < 0.08) return null;
+              const z = 22;
+              const cx = T.valleyCenterX(z);
+              return { x: cx, y: T.getTerrainHeight(cx, z, 1.0) + 4.4, z };
+            }
+          },
+          {
+            id: 'oude-eindmorene',
+            label: 'Eindmorene (1850)',
+            popup:
+              'Deze verlaten eindmorene markeert precies hoe ver de gletsjer reikte rond 1850 aan het einde van de Kleine IJstijd.',
+            details:
+              'Geologen gebruiken zulke oude morenewallen om historische gletsjerlengtes en klimaatveranderingen door de eeuwen heen te reconstrueren.',
+            getPos: () => {
+              const z = 41.0;
+              const cx = T.valleyCenterX(34) + 8.5;
+              return { x: cx, y: T.getTerrainHeight(cx, z, 1.0) + 4.8, z };
+            }
+          }
+        ]
+      }
+    ];
+  }
+
+  GS.Sections = { buildSections };
+})(window.GlacierSim);
+
+/* === js\app.js === */
+/* Main Application Orchestrator: Scene, Lighting, Sky, Snowfall, Dual-Pass Split-Screen, UI & Animation Loop */
+window.GlacierSim = window.GlacierSim || {};
+
+(function (GS) {
+  function clamp(v, min, max) {
+    return v < min ? min : v > max ? max : v;
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function initApp() {
+    if (typeof THREE === 'undefined') {
+      const loader = document.getElementById('loading-screen');
+      if (loader) {
+        loader.innerHTML =
+          '<div class="loader-card"><h2>Three.js kon niet worden geladen</h2><p>Controleer de internetverbinding zodat Three.js van de CDN geladen kan worden, en herlaad de pagina.</p></div>';
+      }
+      return;
+    }
+
+    const canvas = document.getElementById('gl-canvas');
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.localClippingEnabled = true;
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0xbad5ec, 0.0023);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.4, 900);
+
+    // --- ALPINE SKY DOME SHADER ---
+    const skyGeo = new THREE.SphereGeometry(420, 32, 24);
+    const skyUniforms = {
+      topColor: { value: new THREE.Color(0x164b8a) },
+      horizonColor: { value: new THREE.Color(0xc5dff5) },
+      bottomColor: { value: new THREE.Color(0x7c97b0) },
+      sunDir: { value: new THREE.Vector3(0.55, 0.62, 0.45).normalize() }
+    };
+    const skyMat = new THREE.ShaderMaterial({
+      uniforms: skyUniforms,
+      side: THREE.BackSide,
+      depthWrite: false,
+      vertexShader: `
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 topColor;
+        uniform vec3 horizonColor;
+        uniform vec3 bottomColor;
+        uniform vec3 sunDir;
+        varying vec3 vWorldPos;
+        void main() {
+          vec3 dir = normalize(vWorldPos);
+          float h = dir.y;
+          vec3 col = h >= 0.0
+            ? mix(horizonColor, topColor, pow(h, 0.58))
+            : mix(horizonColor, bottomColor, pow(-h, 0.6));
+          float sunAmt = max(dot(dir, sunDir), 0.0);
+          col += vec3(1.0, 0.94, 0.80) * pow(sunAmt, 42.0) * 0.55;
+          col += vec3(1.0, 0.98, 0.92) * smoothstep(0.996, 0.9994, sunAmt) * 0.9;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    const skyMesh = new THREE.Mesh(skyGeo, skyMat);
+    scene.add(skyMesh);
+
+    // --- REALISTIC ALPINE DYNAMIC LIGHTING & SHADOWS ---
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x3b4958, 0.72);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff7e6, 1.38);
+    sunLight.position.set(82, 108, 72);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 20;
+    sunLight.shadow.camera.far = 310;
+    const d = 105;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    sunLight.shadow.bias = -0.00055;
+    scene.add(sunLight);
+
+    // Cool glacial sky-fill bounce light from opposite Alpine valley flank
+    const fillLight = new THREE.DirectionalLight(0x7dd3fc, 0.34);
+    fillLight.position.set(-75, 42, -55);
+    scene.add(fillLight);
+
+    // --- GENERATE PROCEDURAL TEXTURES & ALL 3D GEOLOGICAL SYSTEMS ---
+    const textures = GS.Textures.init();
+    const terrainSys = GS.Terrain.createTerrainSystem(scene, textures);
+    const glacierSys = GS.Glacier.createGlacierSystem(scene, textures, terrainSys);
+    const erosionSys = GS.Erosion.createErosionSystem(scene, textures, glacierSys);
+    const moraineSys = GS.Moraines.createMoraineSystem(scene, textures, terrainSys);
+    const meltwaterSys = GS.Meltwater.createMeltwaterSystem(scene, textures);
+    const retreatSys = GS.Retreat.createRetreatSystem(scene, textures);
+
+    // --- 3D SNOWFALL PARTICLE SYSTEM (Section 2 Heavy Snowfall + Alpine Flurries) ---
+    const snowCount = 2200;
+    const snowGeo = new THREE.BufferGeometry();
+    const snowPositions = new Float32Array(snowCount * 3);
+    const snowSpeeds = new Float32Array(snowCount);
+    const N = GS.createNoise(55109);
+
+    for (let i = 0; i < snowCount; i++) {
+      snowPositions[i * 3] = (N.rand() - 0.5) * 145;
+      snowPositions[i * 3 + 1] = 10 + N.rand() * 88;
+      snowPositions[i * 3 + 2] = (N.rand() - 0.5) * 165;
+      snowSpeeds[i] = 5.5 + N.rand() * 7.5;
+    }
+    snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
+    const snowMat = new THREE.PointsMaterial({
+      map: textures.snowParticleMap,
+      size: 1.45,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    const snowPoints = new THREE.Points(snowGeo, snowMat);
+    snowPoints.visible = false;
+    scene.add(snowPoints);
+
+    // --- SHARED APPLICATION STATE ---
+    const appState = {
+      currentSectionIndex: 0,
+      isPlaying: true,
+      crossSectionActive: false,
+
+      // Section 2: Glacier Formation (0..1 -> 0..10.000 jaar)
+      formationProgress: 0.22,
+      formationAutoPlay: true,
+      firnCutaway: true,
+
+      // Section 3: Glacier Movement
+      showFlowArrows: true,
+
+      // Section 4: Glacial Erosion & Split-Screen
+      erosionProgress: 1.0,
+      splitScreenActive: true,
+      splitRatio: 0.5, // 0.05..0.95
+      erosionXrayIce: false,
+
+      // Section 5: Moraines
+      moraineXrayIce: false,
+
+      // Section 6: Meltwater Cutaway
+      meltwaterCutaway: true,
+
+      // Section 7: Climate Retreat Timeline (1850..2100)
+      retreatYear: 1850,
+      retreatScenario: 'high', // 'moderate' | 'high'
+      retreatAutoPlay: true,
+      retreatClimate: GS.Retreat.evaluateClimateState(1850, 'high')
+    };
+    GS.AppState = appState;
+
+    const sections = GS.Sections.buildSections();
+
+    // Camera Controller
+    const camCtrl = GS.Camera.createCameraController(camera, canvas, () => terrainSys.getCurrentErosion());
+
+    // Hotspot Manager
+    const hotspotMgr = GS.Hotspots.createHotspotManager(camera);
+
+    // --- UI ELEMENTS ---
+    const navEl = document.getElementById('section-nav');
+    const secBadge = document.getElementById('section-badge');
+    const secTitle = document.getElementById('section-title');
+    const secDesc = document.getElementById('section-desc');
+    const secMetrics = document.getElementById('section-metrics');
+    const secControls = document.getElementById('section-controls');
+    const secLegend = document.getElementById('section-legend');
+    const btnPrev = document.getElementById('btn-prev-section');
+    const btnNext = document.getElementById('btn-next-section');
+    const btnPlayPause = document.getElementById('btn-play-pause');
+    const iconPause = document.getElementById('icon-pause');
+    const iconPlay = document.getElementById('icon-play');
+    const lblPlayPause = document.getElementById('lbl-play-pause');
+    const btnCrossSection = document.getElementById('btn-cross-section');
+    const btnToggleHotspots = document.getElementById('btn-toggle-hotspots');
+    const infoPanel = document.getElementById('info-panel');
+    const btnCollapsePanel = document.getElementById('btn-collapse-panel');
+    const btnReopenPanel = document.getElementById('btn-reopen-panel');
+
+    const splitOverlay = document.getElementById('split-screen-overlay');
+    const splitDivider = document.getElementById('split-divider');
+
+    // Build Top Section Navigation Pills
+    sections.forEach((sec, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sec-pill';
+      btn.dataset.secIdx = String(idx);
+      btn.innerHTML = `<span class="sec-num">${sec.num}</span><span>${sec.shortTitle}</span>`;
+      btn.addEventListener('click', () => goToSection(idx));
+      navEl.appendChild(btn);
+    });
+
+    // --- DYNAMIC SECTION METRICS & CONTROLS RENDERING ---
+    function updateMetricsDOM() {
+      const sec = sections[appState.currentSectionIndex];
+      let cards = [];
+      if (sec.id === 'pre-glacial') {
+        cards = [
+          { label: 'Dalvorm', value: 'Smal V-dal', cls: 'warm' },
+          { label: 'Hoofdproces', value: 'Riviererosie', cls: 'accent' },
+          { label: 'IJsdikte', value: '0 m', cls: '' },
+          { label: 'Gem. temp.', value: '+4,5 °C', cls: 'success' }
+        ];
+      } else if (sec.id === 'formation') {
+        const years = Math.round(appState.formationProgress * 10000);
+        const stage =
+          appState.formationProgress < 0.30
+            ? 'Sneeuwophoping'
+            : appState.formationProgress < 0.65
+            ? 'Vorming van Firn'
+            : 'Gletsjerijs (drukijs)';
+        const density = lerp(0.12, 0.90, appState.formationProgress).toFixed(2);
+        const thick = Math.round(lerp(6, 165, appState.formationProgress));
+        cards = [
+          { label: 'Tijdsduur', value: `${years.toLocaleString('nl-NL')} jaar`, cls: 'accent' },
+          { label: 'Fase', value: stage, cls: 'accent' },
+          { label: 'Dichtheid bodem', value: `${density} g/cm³`, cls: '' },
+          { label: 'IJs/sneeuwdikte', value: `${thick} m`, cls: '' }
+        ];
+      } else if (sec.id === 'movement') {
+        cards = [
+          { label: 'Snelheid midden', value: '85 m / jaar', cls: 'accent' },
+          { label: 'Snelheid rand', value: '28 m / jaar', cls: '' },
+          { label: 'Spleetdiepte', value: 'tot 42 m', cls: 'warm' },
+          { label: 'Drijvende kracht', value: 'Zwaartekracht', cls: '' }
+        ];
+      } else if (sec.id === 'erosion') {
+        const pct = Math.round(appState.erosionProgress * 100);
+        const depth = Math.round(appState.erosionProgress * 115);
+        cards = [
+          { label: 'Dal-transformatie', value: `${pct}% U-dal`, cls: 'accent' },
+          { label: 'Verdieping dal', value: `-${depth} m`, cls: 'warm' },
+          { label: 'Mechanismen', value: 'Abrasie & Plucking', cls: '' },
+          { label: 'Vergelijking', value: appState.splitScreenActive ? 'VOOR / NA actief' : 'Volledig beeld', cls: 'success' }
+        ];
+      } else if (sec.id === 'moraines') {
+        cards = [
+          { label: 'Zijmorenen', value: '2 puinwallen', cls: 'warm' },
+          { label: 'Grondmorene', value: 'Onder het ijs', cls: 'accent' },
+          { label: 'Eindmorene', value: 'Boogwal (front)', cls: 'warm' },
+          { label: 'Materiaal', value: 'Ongesorteerd puin', cls: '' }
+        ];
+      } else if (sec.id === 'meltwater') {
+        cards = [
+          { label: 'Subglaciaal', value: 'Gletsjertunnel', cls: 'accent' },
+          { label: 'Uitstroom', value: 'Gletsjerpoort', cls: 'accent' },
+          { label: 'Rivierpatroon', value: 'Vlechtend', cls: 'success' },
+          { label: 'Debiet zomer', value: '42 m³/s', cls: '' }
+        ];
+      } else if (sec.id === 'retreat') {
+        const c = appState.retreatClimate;
+        const tempCls = c.tempC > 2.2 ? 'danger' : c.tempC > 1.0 ? 'warm' : 'accent';
+        const volCls = c.volumePct < 30 ? 'danger' : c.volumePct < 65 ? 'warm' : 'accent';
+        cards = [
+          { label: 'Jaartal', value: `${c.year}`, cls: 'accent' },
+          { label: 'Opwarming Alpen', value: `+${c.tempC.toFixed(1).replace('.', ',')} °C`, cls: tempCls },
+          { label: 'Gletsjerlengte', value: `${c.lengthKm.toFixed(1).replace('.', ',')} km`, cls: volCls },
+          { label: 'Resterend ijs', value: `${c.volumePct}%`, cls: volCls }
+        ];
+      }
+
+      secMetrics.innerHTML = cards
+        .map(
+          (c) => `
+        <div class="metric-card">
+          <div class="metric-label">${c.label}</div>
+          <div class="metric-value ${c.cls}">${c.value}</div>
+        </div>`
+        )
+        .join('');
+    }
+
+    function renderSectionControls() {
+      const sec = sections[appState.currentSectionIndex];
+      secControls.innerHTML = '';
+
+      if (sec.id === 'formation') {
+        secControls.innerHTML = `
+          <div class="control-box">
+            <div class="control-row">
+              <span class="control-label">Sneeuwval &amp; samendrukking</span>
+              <span id="val-formation" class="control-val">${Math.round(appState.formationProgress * 10000).toLocaleString('nl-NL')} jr</span>
+            </div>
+            <input id="slider-formation" class="sim-slider" type="range" min="0.05" max="1" step="0.005" value="${appState.formationProgress}" />
+            <div class="slider-ticks"><span>0 jr (Sneeuw)</span><span>5.000 jr (Firn)</span><span>10.000 jr (IJs)</span></div>
+            <label class="checkbox-row">
+              <span>Doorsnede firnbekken (lagen tonen)</span>
+              <input id="chk-firn-cut" type="checkbox" ${appState.firnCutaway ? 'checked' : ''} />
+            </label>
+          </div>
+        `;
+        const sl = document.getElementById('slider-formation');
+        const chk = document.getElementById('chk-firn-cut');
+        sl.addEventListener('input', () => {
+          appState.formationAutoPlay = false;
+          appState.formationProgress = parseFloat(sl.value);
+          const vl = document.getElementById('val-formation');
+          if (vl) vl.textContent = `${Math.round(appState.formationProgress * 10000).toLocaleString('nl-NL')} jr`;
+          syncSceneToState(true);
+        });
+        chk.addEventListener('change', () => {
+          appState.firnCutaway = chk.checked;
+          syncSceneToState(true);
+        });
+      } else if (sec.id === 'movement') {
+        secControls.innerHTML = `
+          <div class="control-box">
+            <label class="checkbox-row">
+              <span>Stroompijlen &amp; vervormingspalen tonen</span>
+              <input id="chk-arrows" type="checkbox" ${appState.showFlowArrows ? 'checked' : ''} />
+            </label>
+          </div>
+        `;
+        const chk = document.getElementById('chk-arrows');
+        chk.addEventListener('change', () => {
+          appState.showFlowArrows = chk.checked;
+          syncSceneToState(true);
+        });
+      } else if (sec.id === 'erosion') {
+        secControls.innerHTML = `
+          <div class="control-box">
+            <div class="control-row">
+              <span class="control-label">Vergelijkingsmodus (VOOR / NA)</span>
+            </div>
+            <div class="toggle-btn-group">
+              <button id="btn-split-on" class="seg-btn ${appState.splitScreenActive ? 'active' : ''}">Split-screen V vs U</button>
+              <button id="btn-split-off" class="seg-btn ${!appState.splitScreenActive ? 'active' : ''}">Volledig 3D beeld</button>
+            </div>
+            <div class="control-row" style="margin-top:4px;">
+              <span class="control-label">Erosie-voortgang (U-dal)</span>
+              <span id="val-erosion" class="control-val">${Math.round(appState.erosionProgress * 100)}%</span>
+            </div>
+            <input id="slider-erosion" class="sim-slider" type="range" min="0" max="1" step="0.01" value="${appState.erosionProgress}" />
+            <div class="slider-ticks"><span>V-dal (0%)</span><span>Overgang</span><span>Breed U-dal (100%)</span></div>
+            <label class="checkbox-row">
+              <span>Halfdoorzichtig ijs (abrasie &amp; plucking)</span>
+              <input id="chk-erosion-xray" type="checkbox" ${appState.erosionXrayIce ? 'checked' : ''} />
+            </label>
+          </div>
+        `;
+        document.getElementById('btn-split-on').addEventListener('click', () => {
+          appState.splitScreenActive = true;
+          appState.erosionProgress = 1.0;
+          renderSectionControls();
+          syncSceneToState(true);
+        });
+        document.getElementById('btn-split-off').addEventListener('click', () => {
+          appState.splitScreenActive = false;
+          renderSectionControls();
+          syncSceneToState(true);
+        });
+        const sl = document.getElementById('slider-erosion');
+        sl.addEventListener('input', () => {
+          appState.erosionProgress = parseFloat(sl.value);
+          document.getElementById('val-erosion').textContent = `${Math.round(appState.erosionProgress * 100)}%`;
+          syncSceneToState(true);
+        });
+        const chk = document.getElementById('chk-erosion-xray');
+        chk.addEventListener('change', () => {
+          appState.erosionXrayIce = chk.checked;
+          syncSceneToState(true);
+        });
+      } else if (sec.id === 'moraines') {
+        secControls.innerHTML = `
+          <div class="control-box">
+            <label class="checkbox-row">
+              <span>Halfdoorzichtig ijs (grondmorene zien)</span>
+              <input id="chk-moraine-xray" type="checkbox" ${appState.moraineXrayIce ? 'checked' : ''} />
+            </label>
+          </div>
+        `;
+        const chk = document.getElementById('chk-moraine-xray');
+        chk.addEventListener('change', () => {
+          appState.moraineXrayIce = chk.checked;
+          syncSceneToState(true);
+        });
+      } else if (sec.id === 'meltwater') {
+        secControls.innerHTML = `
+          <div class="control-box">
+            <label class="checkbox-row">
+              <span>Opengewerkte gletsjertong (cutaway)</span>
+              <input id="chk-melt-cut" type="checkbox" ${appState.meltwaterCutaway ? 'checked' : ''} />
+            </label>
+            <button id="btn-dive-tunnel" class="seg-btn active" style="margin-top:2px;">
+              Vlieg in de gletsjerpoort &rarr;
+            </button>
+          </div>
+        `;
+        const chk = document.getElementById('chk-melt-cut');
+        chk.addEventListener('change', () => {
+          appState.meltwaterCutaway = chk.checked;
+          syncSceneToState(true);
+        });
+        document.getElementById('btn-dive-tunnel').addEventListener('click', () => {
+          const z = 48;
+          const cx = GS.Terrain.valleyCenterX(z);
+          const y = GS.Terrain.getTerrainHeight(cx, z, 1.0) + 3.4;
+          const tCx = GS.Terrain.valleyCenterX(22);
+          const tY = GS.Terrain.getTerrainHeight(tCx, 22, 1.0) + 2.4;
+          camCtrl.flyTo([cx + 1.0, y, z], [tCx, tY, 22], 1.15);
+        });
+      } else if (sec.id === 'retreat') {
+        const c = appState.retreatClimate;
+        secControls.innerHTML = `
+          <div class="control-box">
+            <div class="control-row">
+              <span class="control-label">Klimaatverandering-tijdlijn</span>
+              <span id="val-year" class="control-val">${c.year}</span>
+            </div>
+            <input id="slider-year" class="sim-slider" type="range" min="1850" max="2100" step="1" value="${appState.retreatYear}" />
+            <div class="slider-ticks"><span>1850</span><span>1950</span><span>2025</span><span>2100</span></div>
+            <div id="retreat-phase-lbl" style="font-size:11.5px;color:#cbd5e1;text-align:center;padding:2px 0;">${c.phaseLabel}</div>
+            <div class="control-row" style="margin-top:3px;">
+              <span class="control-label">Klimaatscenario</span>
+            </div>
+            <div class="toggle-btn-group">
+              <button id="btn-scen-mod" class="seg-btn ${appState.retreatScenario === 'moderate' ? 'active' : ''}">Parijs (+1,5 °C)</button>
+              <button id="btn-scen-high" class="seg-btn ${appState.retreatScenario === 'high' ? 'active-warm' : ''}">Hoge uitstoot (+3,5 °C)</button>
+            </div>
+          </div>
+        `;
+        const sl = document.getElementById('slider-year');
+        sl.addEventListener('input', () => {
+          appState.retreatAutoPlay = false;
+          appState.retreatYear = parseFloat(sl.value);
+          syncSceneToState(true);
+          const vl = document.getElementById('val-year');
+          const pl = document.getElementById('retreat-phase-lbl');
+          if (vl) vl.textContent = String(Math.round(appState.retreatYear));
+          if (pl) pl.textContent = appState.retreatClimate.phaseLabel;
+        });
+        document.getElementById('btn-scen-mod').addEventListener('click', () => {
+          appState.retreatScenario = 'moderate';
+          renderSectionControls();
+          syncSceneToState(true);
+        });
+        document.getElementById('btn-scen-high').addEventListener('click', () => {
+          appState.retreatScenario = 'high';
+          renderSectionControls();
+          syncSceneToState(true);
+        });
+      }
+    }
+
+    function updateLegendDOM(sec) {
+      if (!sec.legend || !sec.legend.length) {
+        secLegend.classList.add('hidden');
+        return;
+      }
+      secLegend.classList.remove('hidden');
+      secLegend.innerHTML =
+        `<div class="legend-title">Legenda</div>` +
+        sec.legend
+          .map(
+            (item) => `
+          <div class="legend-item">
+            <span class="legend-swatch" style="background:${item.color};"></span>
+            <span>${item.label}</span>
+          </div>`
+          )
+          .join('');
+    }
+
+    // --- SYNCHRONIZE ALL 3D SUBSYSTEMS TO CURRENT SECTION & PARAMETERS ---
+    function syncSceneToState(forceRebuild) {
+      const sec = sections[appState.currentSectionIndex];
+
+      // Default atmospheric colors (crisp cold alpine sky)
+      let skyTop = 0x164b8a;
+      let skyHor = 0xc5dff5;
+      let fogCol = 0xbad5ec;
+      let sunWarmth = 0xfff7e6;
+      let snowVisible = false;
+      let snowOpacity = 0.0;
+
+      // Cross-section clipping
+      terrainSys.setCrossSection(appState.crossSectionActive);
+      moraineSys.setCrossSection(appState.crossSectionActive);
+
+      // Split screen only active in Section 4 when toggled on
+      const splitOn = sec.id === 'erosion' && appState.splitScreenActive;
+      splitOverlay.classList.toggle('hidden', !splitOn);
+      splitOverlay.setAttribute('aria-hidden', String(!splitOn));
+      if (!splitOn) {
+        terrainSys.setSplitModePass(false);
+      }
+
+      if (sec.id === 'pre-glacial') {
+        terrainSys.updateTerrain(0.0, 44.0, false, forceRebuild);
+        terrainSys.setPreGlacialRiverVisible(true);
+        glacierSys.configure({
+          visible: false,
+          crossSectionActive: appState.crossSectionActive,
+          firnCutawayActive: false,
+          meltwaterCutawayActive: false
+        });
+        erosionSys.setVisible(false);
+        moraineSys.setVisible(false);
+        meltwaterSys.setVisible(false);
+        retreatSys.setVisible(false);
+      } else if (sec.id === 'formation') {
+        const f = appState.formationProgress;
+        const lenT = lerp(0.06, 0.72, Math.pow(f, 1.35));
+        const eroT = f * 0.25;
+        terrainSys.updateTerrain(eroT, lerp(36, 26, f), true, forceRebuild);
+        terrainSys.setPreGlacialRiverVisible(false);
+        glacierSys.configure({
+          visible: true,
+          erosionT: eroT,
+          formationT: f,
+          lengthT: lenT,
+          crevasseAmt: 0.15,
+          tunnelOpen: false,
+          crossSectionActive: appState.crossSectionActive,
+          firnCutawayActive: appState.firnCutaway,
+          meltwaterCutawayActive: false,
+          semiTransparent: false,
+          showArrows: false
+        });
+        erosionSys.setVisible(false);
+        moraineSys.setVisible(false);
+        meltwaterSys.setVisible(false);
+        retreatSys.setVisible(false);
+        snowVisible = true;
+        snowOpacity = 0.88;
+        skyTop = 0x29486d;
+        skyHor = 0xb8cde0;
+        fogCol = 0xb3c7db;
+      } else if (sec.id === 'movement') {
+        terrainSys.updateTerrain(0.65, 31.0, true, forceRebuild);
+        terrainSys.setPreGlacialRiverVisible(false);
+        glacierSys.configure({
+          visible: true,
+          erosionT: 0.65,
+          formationT: 1.0,
+          lengthT: 0.96,
+          crevasseAmt: 1.0,
+          tunnelOpen: false,
+          crossSectionActive: appState.crossSectionActive,
+          firnCutawayActive: false,
+          meltwaterCutawayActive: false,
+          semiTransparent: false,
+          showArrows: appState.showFlowArrows
+        });
+        erosionSys.setVisible(false);
+        moraineSys.setVisible(false);
+        meltwaterSys.setVisible(false);
+        retreatSys.setVisible(false);
+        snowVisible = true;
+        snowOpacity = 0.32;
+      } else if (sec.id === 'erosion') {
+        const eroT = appState.erosionProgress;
+        terrainSys.updateTerrain(eroT, 34.0, true, forceRebuild);
+        terrainSys.setPreGlacialRiverVisible(false);
+        glacierSys.configure({
+          visible: true,
+          erosionT: eroT,
+          formationT: 1.0,
+          lengthT: 0.96,
+          crevasseAmt: 0.65,
+          tunnelOpen: false,
+          crossSectionActive: appState.crossSectionActive,
+          firnCutawayActive: false,
+          meltwaterCutawayActive: false,
+          semiTransparent: appState.erosionXrayIce || !appState.splitScreenActive,
+          showArrows: false
+        });
+        erosionSys.setVisible(true);
+        moraineSys.setVisible(false);
+        meltwaterSys.setVisible(false);
+        retreatSys.setVisible(false);
+      } else if (sec.id === 'moraines') {
+        terrainSys.updateTerrain(1.0, 35.0, true, forceRebuild);
+        terrainSys.setPreGlacialRiverVisible(false);
+        glacierSys.configure({
+          visible: true,
+          erosionT: 1.0,
+          formationT: 1.0,
+          lengthT: 0.98,
+          crevasseAmt: 0.5,
+          tunnelOpen: true,
+          crossSectionActive: appState.crossSectionActive,
+          firnCutawayActive: false,
+          meltwaterCutawayActive: false,
+          semiTransparent: appState.moraineXrayIce,
+          showArrows: false
+        });
+        erosionSys.setVisible(false);
+        moraineSys.setVisible(true);
+        meltwaterSys.setVisible(true);
+        meltwaterSys.setTunnelVisible(true, false);
+        retreatSys.setVisible(false);
+      } else if (sec.id === 'meltwater') {
+        terrainSys.updateTerrain(1.0, 36.0, true, forceRebuild);
+        terrainSys.setPreGlacialRiverVisible(false);
+        glacierSys.configure({
+          visible: true,
+          erosionT: 1.0,
+          formationT: 1.0,
+          lengthT: 0.99,
+          crevasseAmt: 0.45,
+          tunnelOpen: true,
+          crossSectionActive: appState.crossSectionActive,
+          firnCutawayActive: false,
+          meltwaterCutawayActive: appState.meltwaterCutaway,
+          semiTransparent: false,
+          showArrows: false
+        });
+        erosionSys.setVisible(false);
+        moraineSys.setVisible(true);
+        meltwaterSys.setVisible(true);
+        meltwaterSys.setTunnelVisible(true, appState.meltwaterCutaway);
+        retreatSys.setVisible(false);
+      } else if (sec.id === 'retreat') {
+        const c = GS.Retreat.evaluateClimateState(appState.retreatYear, appState.retreatScenario);
+        appState.retreatClimate = c;
+        terrainSys.updateTerrain(1.0, c.snowlineY, c.lengthT > 0.12, forceRebuild);
+        terrainSys.setPreGlacialRiverVisible(false);
+        glacierSys.configure({
+          visible: c.lengthT > 0.02,
+          erosionT: 1.0,
+          formationT: clamp(0.28 + c.lengthT * 0.72, 0.12, 1.0),
+          lengthT: c.lengthT,
+          crevasseAmt: 0.5 * c.lengthT,
+          tunnelOpen: c.lengthT > 0.88,
+          crossSectionActive: appState.crossSectionActive,
+          firnCutawayActive: false,
+          meltwaterCutawayActive: false,
+          semiTransparent: false,
+          showArrows: false
+        });
+        erosionSys.setVisible(false);
+        moraineSys.setVisible(true);
+        meltwaterSys.setVisible(true);
+        meltwaterSys.setTunnelVisible(c.lengthT > 0.88);
+        retreatSys.setVisible(true);
+        retreatSys.updateLake(c);
+
+        // Subtle warming atmosphere shift as climate heats up
+        const warmT = clamp(c.tempC / 3.8, 0, 1);
+        const colTop = new THREE.Color(0x164b8a).lerp(new THREE.Color(0x285685), warmT);
+        const colHor = new THREE.Color(0xc5dff5).lerp(new THREE.Color(0xe8d9c2), warmT * 0.7);
+        const colSun = new THREE.Color(0xfff7e6).lerp(new THREE.Color(0xffe0b2), warmT * 0.75);
+        skyTop = colTop.getHex();
+        skyHor = colHor.getHex();
+        fogCol = colHor.getHex();
+        sunWarmth = colSun.getHex();
+      }
+
+      skyUniforms.topColor.value.setHex(skyTop);
+      skyUniforms.horizonColor.value.setHex(skyHor);
+      scene.fog.color.setHex(fogCol);
+      sunLight.color.setHex(sunWarmth);
+      snowPoints.visible = snowVisible;
+      snowMat.opacity = snowOpacity;
+
+      updateMetricsDOM();
+    }
+
+    // --- SECTION SWITCHING ---
+    function goToSection(idx, skipCameraFly) {
+      idx = clamp(idx, 0, sections.length - 1);
+      appState.currentSectionIndex = idx;
+      const sec = sections[idx];
+
+      // Reset section-specific auto-play rhythms nicely when entering
+      if (sec.id === 'formation') {
+        appState.formationProgress = 0.14;
+        appState.formationAutoPlay = true;
+      } else if (sec.id === 'retreat') {
+        appState.retreatYear = 1850;
+        appState.retreatAutoPlay = true;
+      }
+
+      // Update Nav Pills
+      document.querySelectorAll('.sec-pill').forEach((p, i) => {
+        p.classList.toggle('active', i === idx);
+      });
+
+      secBadge.textContent = `Sectie ${sec.num} / ${sections.length}`;
+      secTitle.textContent = sec.title;
+      secDesc.textContent = sec.description;
+      btnPrev.disabled = idx === 0;
+      btnNext.disabled = idx === sections.length - 1;
+      btnNext.textContent = idx === sections.length - 1 ? 'Voltooid ✓' : 'Volgende →';
+
+      updateLegendDOM(sec);
+      renderSectionControls();
+      syncSceneToState(true);
+      hotspotMgr.setHotspots(sec.hotspots);
+
+      if (!skipCameraFly) {
+        camCtrl.flyTo(sec.cameraPos, sec.cameraTarget, 1.15);
+      }
+    }
+
+    // --- GLOBAL UI EVENT BINDINGS ---
+    btnPrev.addEventListener('click', () => goToSection(appState.currentSectionIndex - 1));
+    btnNext.addEventListener('click', () => goToSection(appState.currentSectionIndex + 1));
+
+    btnPlayPause.addEventListener('click', () => {
+      appState.isPlaying = !appState.isPlaying;
+      iconPause.classList.toggle('hidden', !appState.isPlaying);
+      iconPlay.classList.toggle('hidden', appState.isPlaying);
+      lblPlayPause.textContent = appState.isPlaying ? 'Pauze' : 'Speel';
+      btnPlayPause.classList.toggle('active', !appState.isPlaying);
+    });
+
+    btnCrossSection.addEventListener('click', () => {
+      appState.crossSectionActive = !appState.crossSectionActive;
+      btnCrossSection.classList.toggle('active', appState.crossSectionActive);
+      syncSceneToState(true);
+      if (appState.crossSectionActive) {
+        camCtrl.flyTo([78, 28, 12], [0, 12, -8], 1.15);
+      }
+    });
+
+    btnToggleHotspots.addEventListener('click', () => {
+      const next = !hotspotMgr.isVisible();
+      hotspotMgr.setVisible(next);
+      btnToggleHotspots.classList.toggle('active', next);
+    });
+
+    btnCollapsePanel.addEventListener('click', () => {
+      infoPanel.classList.add('collapsed');
+      btnReopenPanel.classList.remove('hidden');
+    });
+    btnReopenPanel.addEventListener('click', () => {
+      infoPanel.classList.remove('collapsed');
+      btnReopenPanel.classList.add('hidden');
+    });
+
+    // Camera Mode Buttons
+    document.querySelectorAll('.cam-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        camCtrl.setMode(btn.dataset.camMode);
+      });
+    });
+
+    // Camera Standpoint Presets (Above, Beside, Underneath Glacier, Reset)
+    document.querySelectorAll('.cam-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = btn.dataset.preset;
+        const sec = sections[appState.currentSectionIndex];
+        if (preset === 'overview') {
+          camCtrl.flyTo([0, 108, 92], [0, 14, -10], 1.15);
+        } else if (preset === 'side') {
+          camCtrl.flyTo([96, 34, 8], [0, 15, -4], 1.15);
+        } else if (preset === 'underneath') {
+          // Ensure tunnel is open so the user can see directly beneath the glacier ice vault!
+          if (!glacierSys.state.visible) {
+            goToSection(5, true);
+          } else {
+            glacierSys.configure({ tunnelOpen: true });
+            meltwaterSys.setVisible(true);
+            meltwaterSys.setTunnelVisible(true, false);
+          }
+          const z = 47;
+          const cx = GS.Terrain.valleyCenterX(z);
+          const y = GS.Terrain.getTerrainHeight(cx, z, terrainSys.getCurrentErosion()) + 3.4;
+          const tCx = GS.Terrain.valleyCenterX(20);
+          const tY = GS.Terrain.getTerrainHeight(tCx, 20, terrainSys.getCurrentErosion()) + 2.3;
+          camCtrl.flyTo([cx + 0.8, y, z], [tCx, tY, 20], 1.2);
+        } else if (preset === 'reset') {
+          camCtrl.flyTo(sec.cameraPos, sec.cameraTarget, 1.05);
+        }
+      });
+    });
+
+    document.getElementById('btn-zoom-in').addEventListener('click', () => camCtrl.zoomBy(0.8));
+    document.getElementById('btn-zoom-out').addEventListener('click', () => camCtrl.zoomBy(1.25));
+
+    // --- INTERACTIVE SPLIT-SCREEN DIVIDER DRAG & KEYBOARD ---
+    let draggingSplit = false;
+    function setSplitRatio(r) {
+      appState.splitRatio = clamp(r, 0.08, 0.92);
+      const pct = (appState.splitRatio * 100).toFixed(2);
+      splitDivider.style.left = `${pct}%`;
+      splitDivider.setAttribute('aria-valuenow', String(Math.round(appState.splitRatio * 100)));
+    }
+    splitDivider.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      draggingSplit = true;
+      splitDivider.setPointerCapture(e.pointerId);
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!draggingSplit) return;
+      setSplitRatio(e.clientX / window.innerWidth);
+    });
+    window.addEventListener('pointerup', () => {
+      draggingSplit = false;
+    });
+    splitDivider.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') setSplitRatio(appState.splitRatio - 0.03);
+      if (e.key === 'ArrowRight') setSplitRatio(appState.splitRatio + 0.03);
+    });
+    setSplitRatio(0.5);
+
+    // Resize Handler
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // --- ANIMATE SNOWFALL ---
+    function animateSnow(dt) {
+      if (!snowPoints.visible || !appState.isPlaying) return;
+      const pos = snowGeo.attributes.position;
+      for (let i = 0; i < snowCount; i++) {
+        let y = pos.getY(i) - snowSpeeds[i] * dt;
+        let x = pos.getX(i) + Math.sin(y * 0.09 + i) * dt * 1.4;
+        if (y < 6) {
+          y = 95;
+          x = (N.rand() - 0.5) * 145;
+        }
+        pos.setXY(i, x, y);
+      }
+      pos.needsUpdate = true;
+    }
+
+    // --- MAIN 60FPS RENDER LOOP ---
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      const sec = sections[appState.currentSectionIndex];
+
+      // Auto-animate Section 2 (Thousands of years of snowfall -> Firn -> Ice)
+      if (appState.isPlaying && sec.id === 'formation' && appState.formationAutoPlay) {
+        appState.formationProgress += dt * 0.062;
+        if (appState.formationProgress >= 1.0) {
+          appState.formationProgress = 1.0;
+          appState.formationAutoPlay = false;
+        }
+        const sl = document.getElementById('slider-formation');
+        const vl = document.getElementById('val-formation');
+        if (sl) sl.value = String(appState.formationProgress);
+        if (vl) vl.textContent = `${Math.round(appState.formationProgress * 10000).toLocaleString('nl-NL')} jr`;
+        syncSceneToState(false);
+      }
+
+      // Auto-animate Section 7 (Climate change timeline 1850 -> 2100)
+      if (appState.isPlaying && sec.id === 'retreat' && appState.retreatAutoPlay) {
+        appState.retreatYear += dt * 14.0;
+        if (appState.retreatYear >= 2100) {
+          appState.retreatYear = 2100;
+          appState.retreatAutoPlay = false;
+        }
+        const sl = document.getElementById('slider-year');
+        const vl = document.getElementById('val-year');
+        const pl = document.getElementById('retreat-phase-lbl');
+        if (sl) sl.value = String(Math.round(appState.retreatYear));
+        if (vl) vl.textContent = String(Math.round(appState.retreatYear));
+        syncSceneToState(false);
+        if (pl) pl.textContent = appState.retreatClimate.phaseLabel;
+      }
+
+      // Update camera & all 3D subsystems
+      camCtrl.update(dt);
+      terrainSys.animate(dt);
+      glacierSys.animate(dt, appState.isPlaying);
+      erosionSys.animate(dt, appState.isPlaying, appState.erosionProgress);
+      moraineSys.animate(dt, appState.isPlaying, sec.id === 'moraines');
+      meltwaterSys.animate(dt, appState.isPlaying);
+      retreatSys.animate(dt, appState.isPlaying);
+      animateSnow(dt);
+
+      // Render: Dual-Pass WebGL Scissor Split-Screen in Section 4 OR Standard Full Viewport
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const splitOn = sec.id === 'erosion' && appState.splitScreenActive;
+
+      if (splitOn) {
+        const splitPx = Math.floor(w * appState.splitRatio);
+        renderer.setScissorTest(true);
+
+        // LEFT PASS: VOOR (Pre-glacial V-dal with river, no glacier)
+        renderer.setViewport(0, 0, w, h);
+        renderer.setScissor(0, 0, splitPx, h);
+        terrainSys.setSplitModePass(true);
+        const prevGlacVis = glacierSys.group.visible;
+        const prevEroVis = erosionSys.group.visible;
+        glacierSys.group.visible = false;
+        erosionSys.group.visible = false;
+        renderer.render(scene, camera);
+
+        // RIGHT PASS: NA (Eroded U-dal with glacier & active abrasion/plucking)
+        renderer.setScissor(splitPx, 0, w - splitPx, h);
+        terrainSys.setSplitModePass(false);
+        glacierSys.group.visible = prevGlacVis;
+        erosionSys.group.visible = prevEroVis;
+        renderer.render(scene, camera);
+
+        renderer.setScissorTest(false);
+      } else {
+        renderer.setScissorTest(false);
+        renderer.setViewport(0, 0, w, h);
+        renderer.render(scene, camera);
+      }
+
+      // Project 3D Dutch Hotspots
+      hotspotMgr.update(w, h);
+    }
+
+    // Initialize Section 1 & Hide Loading Screen
+    goToSection(0, true);
+    camCtrl.flyTo(sections[0].cameraPos, sections[0].cameraTarget, 0.01);
+    animate();
+
+    setTimeout(() => {
+      const loader = document.getElementById('loading-screen');
+      if (loader) {
+        loader.classList.add('fade-out');
+        setTimeout(() => loader.remove(), 500);
+      }
+    }, 350);
+  }
+
+  window.addEventListener('DOMContentLoaded', initApp);
+})(window.GlacierSim);
+
+
+  </script>
 </body>
 </html>
