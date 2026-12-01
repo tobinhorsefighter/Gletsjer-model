@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GletsjerSim 3D — Interactieve Alpiene Gletsjersimulatie</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- 3D Viewport -->
+  <div id="viewport-container">
+    <canvas id="gl-canvas"></canvas>
+
+    <!-- Interactive 3D Hotspot Overlay -->
+    <div id="hotspots-layer" aria-label="Interactieve geologische hotspots"></div>
+
+    <!-- Split-Screen Slider Overlay (Section 4: VOOR V-dal | NA U-dal) -->
+    <div id="split-screen-overlay" class="hidden" aria-hidden="true">
+      <div class="split-label split-label-left">
+        <span class="split-badge">VOOR</span>
+        <span class="split-title">V-dal (Riviererosie)</span>
+      </div>
+      <div class="split-label split-label-right">
+        <span class="split-badge split-badge-after">NA</span>
+        <span class="split-title">U-dal (Gletsjererosie)</span>
+      </div>
+      <div id="split-divider" role="slider" aria-label="Vergelijk V-dal en U-dal" aria-valuemin="5" aria-valuemax="95" aria-valuenow="50" tabindex="0">
+        <div class="split-line"></div>
+        <div class="split-handle" title="Sleep om V-dal en U-dal te vergelijken">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="8 7 3 12 8 17"></polyline>
+            <polyline points="16 7 21 12 16 17"></polyline>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <header id="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M2 20L9 6l4 7 3-4 6 11H2z" />
+            <path d="M9 6l2 4 2-1.5" stroke="#7dd3fc" />
+          </svg>
+        </div>
+        <div>
+          <h1>GletsjerSim 3D</h1>
+          <p class="brand-sub">Alpiene Geologie &amp; Klimaat</p>
+        </div>
+      </div>
+
+      <nav id="section-nav" aria-label="Onderdelen van de simulatie"></nav>
+
+      <div class="top-actions">
+        <button id="btn-play-pause" class="icon-btn" title="Animatie pauzeren/hervatten">
+          <svg id="icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          <svg id="icon-play" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span id="lbl-play-pause">Pauze</span>
+        </button>
+        <button id="btn-cross-section" class="icon-btn" title="Geologische doorsnede aan/uit">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20" stroke-dasharray="3 2"/><path d="M3 13c3-1 6 1 9 0s6-2 9-1"/></svg>
+          <span>Doorsnede</span>
+        </button>
+        <button id="btn-toggle-hotspots" class="icon-btn active" title="Hotspots tonen/verbergen">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9" stroke-dasharray="4 3"/></svg>
+          <span>Labels</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Left Collapsible Educational Info Panel -->
+    <aside id="info-panel" class="glass-panel">
+      <div class="panel-header">
+        <div>
+          <span id="section-badge" class="section-badge">Sectie 1 / 7</span>
+          <h2 id="section-title">Pre-glaciaal landschap</h2>
+        </div>
+        <button id="btn-collapse-panel" class="mini-btn" title="Paneel inklappen/uitklappen" aria-label="Paneel inklappen">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+
+      <div id="panel-body">
+        <p id="section-desc" class="section-desc"></p>
+
+        <!-- Dynamic Section Metrics Grid -->
+        <div id="section-metrics" class="metrics-grid"></div>
+
+        <!-- Section-Specific Interactive Controls -->
+        <div id="section-controls" class="section-controls"></div>
+
+        <!-- Geological Legend (shown in formation / cross-section / moraines / meltwater) -->
+        <div id="section-legend" class="legend-box hidden"></div>
+      </div>
+
+      <!-- Step Navigation Footer (always pinned at bottom of panel) -->
+      <div class="panel-footer">
+        <button id="btn-prev-section" class="nav-step-btn">&larr; Vorige</button>
+        <button id="btn-next-section" class="nav-step-btn nav-step-primary">Volgende &rarr;</button>
+      </div>
+    </aside>
+
+    <!-- Floating Reopen Panel Button (when collapsed) -->
+    <button id="btn-reopen-panel" class="glass-pill hidden" title="Uitlegpaneel openen">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+      <span>Uitleg</span>
+    </button>
+
+    <!-- Educational Hotspot Popup Modal Card -->
+    <div id="hotspot-popup" class="glass-panel hidden" role="dialog" aria-modal="false">
+      <div class="popup-header">
+        <div class="popup-title-wrap">
+          <span class="popup-dot"></span>
+          <h3 id="popup-title">Hotspot</h3>
+        </div>
+        <button id="popup-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+      </div>
+      <p id="popup-text" class="popup-text"></p>
+      <div id="popup-details" class="popup-details"></div>
+    </div>
+
+    <!-- Bottom Camera Control Bar -->
+    <div id="camera-bar" class="glass-panel">
+      <div class="cam-group">
+        <span class="cam-group-label">Camera</span>
+        <button class="cam-btn active" data-cam-mode="orbit" title="Draaien rondom het landschap (muis slepen + scrollen)">
+          Orbit
+        </button>
+        <button class="cam-btn" data-cam-mode="walk" title="Wandelen over het terrein (WASD / pijltjes + muis kijken)">
+          Wandelen
+        </button>
+        <button class="cam-btn" data-cam-mode="free" title="Vrij vliegen boven, naast en onder de gletsjer (WASD + Q/E + muis)">
+          Vrije camera
+        </button>
+      </div>
+      <div class="cam-divider"></div>
+      <div class="cam-group">
+        <span class="cam-group-label">Standpunt</span>
+        <button class="cam-preset-btn" data-preset="overview" title="Overzicht van het hele dal">Bovenover</button>
+        <button class="cam-preset-btn" data-preset="side" title="Zijaanzicht van bergwand en gletsjer">Zijkant</button>
+        <button class="cam-preset-btn" data-preset="underneath" title="Kijk onder de gletsjer in de smeltwatertunnel">Onder ijs</button>
+        <button class="cam-preset-btn" data-preset="reset" title="Terug naar standaard standpunt van deze sectie">Reset</button>
+      </div>
+      <div class="cam-divider"></div>
+      <div class="cam-group cam-zoom-group">
+        <button id="btn-zoom-in" class="mini-btn" title="Inzoomen">+</button>
+        <button id="btn-zoom-out" class="mini-btn" title="Uitzoomen">&minus;</button>
+      </div>
+    </div>
+
+    <!-- Camera Controls Hint Toast -->
+    <div id="controls-hint" class="glass-pill">
+      <span id="hint-text">Sleep om te draaien &bull; Scroll om te zoomen &bull; Rechtermuisknop om te verschuiven</span>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-screen">
+      <div class="loader-card">
+        <div class="loader-spinner"></div>
+        <h2>Alpiene Wereld Opbouwen...</h2>
+        <p>Procedurele bergtexturen, gletsjerijs en geologische lagen worden gegenereerd.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js r147 UMD (works over both HTTP and file:// without build tools) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"
+          onerror="this.onerror=null;this.src='https://unpkg.com/three@0.147.0/build/three.min.js';"></script>
+
+  <!-- Modular Simulation Scripts -->
+  <script src="js/noise.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/terrain.js"></script>
+  <script src="js/glacier.js"></script>
+  <script src="js/erosion.js"></script>
+  <script src="js/moraines.js"></script>
+  <script src="js/meltwater.js"></script>
+  <script src="js/retreat.js"></script>
+  <script src="js/camera.js"></script>
+  <script src="js/hotspots.js"></script>
+  <script src="js/sections.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
