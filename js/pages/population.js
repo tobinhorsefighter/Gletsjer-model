@@ -1,0 +1,854 @@
+/* ==========================================================================
+   GeoAtlas / Meneer Sijs — Live Wereldbevolkingsdata (World Bank API v2)
+   Rechtstreeks verbonden met https://api.worldbank.org/v2/
+   ========================================================================== */
+
+(function () {
+  'use strict';
+
+  const WB_BASE = 'https://api.worldbank.org/v2';
+  const IS_LOCALHOST = /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+
+  const REGION_NL = {
+    ECS: 'Europa & Centraal-Azië',
+    SSF: 'Sub-Sahara Afrika',
+    EAS: 'Oost-Azië & Pacific',
+    SAS: 'Zuid-Azië',
+    LCN: 'Latijns-Amerika',
+    MEA: 'Midden-Oosten & N-Afrika',
+    NAC: 'Noord-Amerika'
+  };
+
+  // Indicators for Choropleth Map (with scientific 5-step cartographic color ramps)
+  const INDICATORS = {
+    'SP.POP.TOTL': {
+      label: 'Bevolkingsaantal',
+      unit: 'inwoners',
+      format: (v) => formatPopulationCompact(v),
+      formatFull: (v) => `${Math.round(v).toLocaleString('nl-NL')} inwoners`,
+      breaks: [5e6, 20e6, 60e6, 150e6],
+      labels: ['< 5 mln', '5 – 20 mln', '20 – 60 mln', '60 – 150 mln', '> 150 mln'],
+      colors: ['#E8E1CE', '#D2C098', '#98AD8E', '#3A6B5B', '#122634']
+    },
+    'SP.POP.GROW': {
+      label: 'Bevolkingsgroei (% per jaar)',
+      unit: '%',
+      format: (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2).replace('.', ',')}%`,
+      formatFull: (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2).replace('.', ',')}% per jaar`,
+      breaks: [0, 0.7, 1.5, 2.4],
+      labels: ['< 0% (krimp)', '0 – 0,7%', '0,7 – 1,5%', '1,5 – 2,4%', '> 2,4% (sterk)'],
+      colors: ['#B86B5E', '#E3D5B8', '#B8C99A', '#4D7E68', '#1A3B32']
+    },
+    'SP.DYN.LE00.IN': {
+      label: 'Levensverwachting bij geboorte',
+      unit: 'jaar',
+      format: (v) => `${v.toFixed(1).replace('.', ',')} jr`,
+      formatFull: (v) => `${v.toFixed(1).replace('.', ',')} jaar`,
+      breaks: [62, 69, 75, 80],
+      labels: ['< 62 jr', '62 – 69 jr', '69 – 75 jr', '75 – 80 jr', '> 80 jr'],
+      colors: ['#D6A684', '#E5D1A4', '#B7C794', '#4B7D68', '#153442']
+    },
+    'SP.DYN.TFRT.IN': {
+      label: 'Vruchtbaarheidscijfer (kinderen per vrouw)',
+      unit: 'kinderen/vrouw',
+      format: (v) => `${v.toFixed(2).replace('.', ',')}`,
+      formatFull: (v) => `${v.toFixed(2).replace('.', ',')} kinderen per vrouw`,
+      breaks: [1.6, 2.1, 3.0, 4.2],
+      labels: ['< 1,6', '1,6 – 2,1', '2,1 – 3,0', '3,0 – 4,2', '> 4,2'],
+      colors: ['#DCE6E8', '#C6D4B8', '#DFC785', '#C8844C', '#8C3B28']
+    },
+    'SP.URB.TOTL.IN.ZS': {
+      label: 'Verstedelijkingsgraad (%)',
+      unit: '%',
+      format: (v) => `${v.toFixed(1).replace('.', ',')}%`,
+      formatFull: (v) => `${v.toFixed(1).replace('.', ',')}% woont in steden`,
+      breaks: [30, 50, 68, 82],
+      labels: ['< 30%', '30 – 50%', '50 – 68%', '68 – 82%', '> 82%'],
+      colors: ['#E6DFCE', '#CBB993', '#8CA69A', '#346373', '#122634']
+    },
+    'EN.POP.DNST': {
+      label: 'Bevolkingsdichtheid (inwoners per km²)',
+      unit: 'inw/km²',
+      format: (v) => `${Math.round(v).toLocaleString('nl-NL')} /km²`,
+      formatFull: (v) => `${Math.round(v).toLocaleString('nl-NL')} inwoners per km²`,
+      breaks: [25, 80, 200, 450],
+      labels: ['< 25', '25 – 80', '80 – 200', '200 – 450', '> 450 /km²'],
+      colors: ['#EAE4D3', '#D4C095', '#A9A978', '#4E6E58', '#152E3C']
+    }
+  };
+
+  // In-memory cache for fast switching
+  const state = {
+    countriesMap: {},        // iso3 -> { iso3, name, regionId, regionName }
+    isoNlNames: {},          // iso3 -> Dutch name from Natural Earth
+    indicatorLatest: {},     // indicatorId -> { iso3: { value, year } }
+    seriesCache: {},         // `${iso3}_${indicatorId}` -> [{ year, value }]
+    activeMapIndicator: 'SP.POP.TOTL',
+    primaryIso: 'WLD',
+    compareIso: '',
+    chartMode: 'population',
+    regionFilter: 'all',
+    searchQuery: '',
+    sortBy: 'pop',
+    sortDir: 'desc'
+  };
+
+  function formatPopulationCompact(val) {
+    if (val == null || isNaN(val)) return '—';
+    if (val >= 1e9) return `${(val / 1e9).toFixed(2).replace('.', ',')} mld`;
+    if (val >= 1e6) return `${(val / 1e6).toFixed(1).replace('.', ',')} mln`;
+    if (val >= 1e3) return `${Math.round(val / 1e3).toLocaleString('nl-NL')} duizend`;
+    return Math.round(val).toLocaleString('nl-NL');
+  }
+
+  function formatNumberNl(val, decimals = 1) {
+    if (val == null || isNaN(val)) return '—';
+    return val.toLocaleString('nl-NL', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals
+    });
+  }
+
+  async function wbFetch(endpoint) {
+    // On localhost (start-server.ps1), try same-origin live proxy first and fall back to direct API (for VS Code Live Server / GitHub Pages)
+    const urls = IS_LOCALHOST
+      ? [`/api/worldbank${endpoint}`, `${WB_BASE}${endpoint}`]
+      : [`${WB_BASE}${endpoint}`];
+
+    let lastErr = null;
+    for (const url of urls) {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`World Bank API HTTP ${res.status}`);
+        const json = await res.json();
+        if (Array.isArray(json) && json.length > 1) return json[1] || [];
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr || new Error('World Bank API request failed');
+  }
+
+  async function fetchIndicatorLatestAll(indicatorId) {
+    if (state.indicatorLatest[indicatorId]) return state.indicatorLatest[indicatorId];
+    // Narrowing to 2018:2025 with mrnev=1 avoids scanning 1960-2017 and makes World Bank API much faster
+    const rows = await wbFetch(`/country/all/indicator/${indicatorId}?format=json&date=2018:2025&mrnev=1&per_page=350`);
+    const map = {};
+    rows.forEach((r) => {
+      const iso = r.countryiso3code;
+      if (iso && r.value !== null && r.value !== undefined) {
+        map[iso] = { value: Number(r.value), year: r.date };
+      }
+    });
+    state.indicatorLatest[indicatorId] = map;
+    return map;
+  }
+
+  async function fetchCountrySeries(iso3, indicatorId) {
+    const key = `${iso3}_${indicatorId}`;
+    if (state.seriesCache[key]) return state.seriesCache[key];
+    const rows = await wbFetch(`/country/${iso3}/indicator/${indicatorId}?format=json&date=1960:2025&per_page=100`);
+    const series = rows
+      .filter((r) => r.value !== null && r.value !== undefined)
+      .map((r) => ({ year: parseInt(r.date, 10), value: Number(r.value) }))
+      .sort((a, b) => a.year - b.year);
+    state.seriesCache[key] = series;
+    return series;
+  }
+
+  function getCountryName(iso3) {
+    if (iso3 === 'WLD') return 'Wereld';
+    if (state.isoNlNames[iso3]) return state.isoNlNames[iso3];
+    if (state.countriesMap[iso3]) return state.countriesMap[iso3].name;
+    return iso3;
+  }
+
+  function getColorForValue(indCfg, value) {
+    if (value == null || isNaN(value)) return '#D9D5C7';
+    const { breaks, colors } = indCfg;
+    for (let i = 0; i < breaks.length; i++) {
+      if (value < breaks[i]) return colors[i];
+    }
+    return colors[colors.length - 1];
+  }
+
+  /* ========================================================================
+     1. Build & Color Choropleth World Map
+     ======================================================================== */
+  function buildChoroplethSvg() {
+    const container = document.getElementById('choropleth-container');
+    const geoCountries = window.GEO_COUNTRIES_ISO || [];
+    if (!container || geoCountries.length === 0) return;
+
+    geoCountries.forEach((c) => {
+      if (c.iso3 && c.name) state.isoNlNames[c.iso3] = c.name;
+    });
+
+    const graticule = [];
+    for (let x = 100; x < 1000; x += 100) {
+      graticule.push(`<line x1="${x}" y1="0" x2="${x}" y2="465" stroke="#5E95B5" stroke-width="0.45" opacity="0.3" />`);
+    }
+    for (let y = 80; y < 465; y += 85) {
+      graticule.push(`<line x1="0" y1="${y}" x2="1000" y2="${y}" stroke="#5E95B5" stroke-width="0.45" opacity="0.3" />`);
+    }
+
+    const pathsMarkup = geoCountries.map((c) =>
+      `<path class="choro-country" data-iso="${c.iso3}" d="${c.d}" fill="#DDD8CA"><title>${c.name}</title></path>`
+    ).join('');
+
+    container.innerHTML = `
+      <svg class="world-svg" id="choro-svg" viewBox="0 15 1000 445" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Thematische wereldkaart op basis van World Bank-data">
+        <rect x="0" y="0" width="1000" height="475" fill="#B0D7EC" />
+        <g pointer-events="none">${graticule.join('')}</g>
+        <g id="choro-countries-layer">${pathsMarkup}</g>
+      </svg>
+    `;
+
+    const svgEl = document.getElementById('choro-svg');
+    const readoutCountry = document.getElementById('readout-country');
+    const readoutValue = document.getElementById('readout-value');
+
+    svgEl.addEventListener('pointerover', (e) => {
+      const path = e.target.closest('.choro-country');
+      if (!path) return;
+      const iso = path.dataset.iso;
+      const indId = state.activeMapIndicator;
+      const cfg = INDICATORS[indId];
+      const latestMap = state.indicatorLatest[indId] || {};
+      const entry = latestMap[iso];
+      const cName = getCountryName(iso);
+      const region = state.countriesMap[iso] ? state.countriesMap[iso].regionName : '';
+
+      readoutCountry.textContent = region ? `${cName} · ${region}` : cName;
+      readoutValue.textContent = entry
+        ? `${cfg.formatFull(entry.value)} (${entry.year})`
+        : 'Geen recente World Bank-meting beschikbaar';
+    });
+
+    svgEl.addEventListener('pointerleave', () => {
+      readoutCountry.textContent = 'Beweeg over een land op de kaart';
+      readoutValue.textContent = 'Klik op een land voor het volledige demografische profiel';
+    });
+
+    svgEl.addEventListener('click', (e) => {
+      const path = e.target.closest('.choro-country');
+      if (!path) return;
+      const iso = path.dataset.iso;
+      if (iso) {
+        selectPrimaryCountry(iso, true);
+      }
+    });
+  }
+
+  async function updateChoroplethIndicator(indicatorId) {
+    state.activeMapIndicator = indicatorId;
+    const cfg = INDICATORS[indicatorId];
+    const codeLabel = document.getElementById('choropleth-indicator-code');
+    const legendBar = document.getElementById('choropleth-legend');
+
+    if (codeLabel) codeLabel.textContent = `Indicator: ${indicatorId} · Laden…`;
+
+    // Update tab UI
+    document.querySelectorAll('#choropleth-tabs [data-indicator]').forEach((btn) => {
+      const active = btn.dataset.indicator === indicatorId;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+
+    // Render legend scale immediately
+    if (legendBar && cfg) {
+      legendBar.innerHTML = `
+        <div class="choro-scale">
+          ${cfg.colors.map((col, idx) => `
+            <span class="choro-scale-item">
+              <span class="choro-swatch" style="background:${col};"></span>
+              <span>${cfg.labels[idx]}</span>
+            </span>
+          `).join('')}
+          <span class="choro-scale-item">
+            <span class="choro-swatch" style="background:#D9D5C7;"></span>
+            <span>Geen data</span>
+          </span>
+        </div>
+        <span class="mono-note">Bron: World Bank (${indicatorId})</span>
+      `;
+    }
+
+    try {
+      const latestMap = await fetchIndicatorLatestAll(indicatorId);
+      const svgEl = document.getElementById('choro-svg');
+      if (svgEl) {
+        let latestYear = '';
+        svgEl.querySelectorAll('.choro-country').forEach((path) => {
+          const iso = path.dataset.iso;
+          const entry = latestMap[iso];
+          path.setAttribute('fill', getColorForValue(cfg, entry ? entry.value : null));
+          if (entry && entry.year > latestYear) latestYear = entry.year;
+        });
+        if (codeLabel) {
+          codeLabel.textContent = `Indicator: ${indicatorId} · Meest recente data t/m ${latestYear || 'heden'}`;
+        }
+      }
+    } catch (err) {
+      if (codeLabel) codeLabel.textContent = `Fout bij ophalen ${indicatorId}`;
+    }
+  }
+
+  /* ========================================================================
+     2. Country Profile & Interactive SVG Time-Series Chart (1960–heden)
+     ======================================================================== */
+  async function selectPrimaryCountry(iso3, scrollToAnalysis = false) {
+    state.primaryIso = iso3;
+
+    // Sync dropdowns & quick chips & map selection & table row
+    const selPrimary = document.getElementById('select-primary-country');
+    if (selPrimary && selPrimary.value !== iso3) selPrimary.value = iso3;
+
+    document.querySelectorAll('#quick-country-picks [data-pick-country]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.pickCountry === iso3);
+    });
+
+    document.querySelectorAll('#choro-svg .choro-country').forEach((p) => {
+      p.classList.toggle('is-selected', p.dataset.iso === iso3);
+    });
+
+    document.querySelectorAll('#countries-table-body tr').forEach((tr) => {
+      tr.classList.toggle('is-active-row', tr.dataset.iso === iso3);
+    });
+
+    if (scrollToAnalysis) {
+      const sec = document.getElementById('landenanalyse');
+      if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    await Promise.all([renderCountryProfile(iso3), renderActiveChart()]);
+  }
+
+  async function renderCountryProfile(iso3) {
+    const nameEl = document.getElementById('profile-name');
+    const regEl = document.getElementById('profile-region');
+    const gridEl = document.getElementById('profile-metrics-grid');
+    const dtmTextEl = document.getElementById('profile-dtm-text');
+
+    const cName = getCountryName(iso3);
+    const region = iso3 === 'WLD'
+      ? 'Mondiaal totaal / gemiddelde'
+      : (state.countriesMap[iso3] ? state.countriesMap[iso3].regionName : 'Landprofiel');
+
+    nameEl.textContent = cName;
+    regEl.textContent = `${region} · ISO ${iso3}`;
+    gridEl.innerHTML = '<div class="pop-loading-note">Indicatieve kerncijfers laden…</div>';
+
+    // Ensure key latest indicators are available
+    const needed = ['SP.POP.TOTL', 'SP.POP.GROW', 'SP.DYN.LE00.IN', 'SP.DYN.TFRT.IN', 'SP.URB.TOTL.IN.ZS', 'EN.POP.DNST'];
+    await Promise.all(needed.map((id) => fetchIndicatorLatestAll(id).catch(() => ({}))));
+
+    // Also fetch latest birth & death rate for demographic transition interpretation
+    const [birthSeries, deathSeries] = await Promise.all([
+      fetchCountrySeries(iso3, 'SP.DYN.CBRT.IN').catch(() => []),
+      fetchCountrySeries(iso3, 'SP.DYN.CDRT.IN').catch(() => [])
+    ]);
+    const latestBirth = birthSeries.length ? birthSeries[birthSeries.length - 1] : null;
+    const latestDeath = deathSeries.length ? deathSeries[deathSeries.length - 1] : null;
+
+    const getVal = (id) => (state.indicatorLatest[id] && state.indicatorLatest[id][iso3]) || null;
+
+    const pop = getVal('SP.POP.TOTL');
+    const grow = getVal('SP.POP.GROW');
+    const life = getVal('SP.DYN.LE00.IN');
+    const fert = getVal('SP.DYN.TFRT.IN');
+    const urb = getVal('SP.URB.TOTL.IN.ZS');
+    const dens = getVal('EN.POP.DNST');
+
+    const tiles = [
+      { label: 'Bevolking', val: pop ? formatPopulationCompact(pop.value) : '—', year: pop ? pop.year : '' },
+      { label: 'Groei per jaar', val: grow ? `${grow.value >= 0 ? '+' : ''}${formatNumberNl(grow.value, 2)}%` : '—', year: grow ? grow.year : '' },
+      { label: 'Geboortecijfer', val: latestBirth ? `${formatNumberNl(latestBirth.value, 1)} ‰` : '—', year: latestBirth ? `${latestBirth.year} (per 1.000)` : '' },
+      { label: 'Sterftecijfer', val: latestDeath ? `${formatNumberNl(latestDeath.value, 1)} ‰` : '—', year: latestDeath ? `${latestDeath.year} (per 1.000)` : '' },
+      { label: 'Levensverwachting', val: life ? `${formatNumberNl(life.value, 1)} jaar` : '—', year: life ? life.year : '' },
+      { label: 'Vruchtbaarheid', val: fert ? `${formatNumberNl(fert.value, 2)} kind/vr` : '—', year: fert ? fert.year : '' },
+      { label: 'Verstedelijking', val: urb ? `${formatNumberNl(urb.value, 1)}%` : '—', year: urb ? urb.year : '' },
+      { label: 'Dichtheid', val: dens ? `${Math.round(dens.value).toLocaleString('nl-NL')} /km²` : '—', year: dens ? dens.year : '' }
+    ];
+
+    gridEl.innerHTML = tiles.map((t) => `
+      <div class="pop-metric-tile">
+        <span class="pop-metric-tile-label">${t.label}</span>
+        <span class="pop-metric-tile-val">${t.val}</span>
+        <span class="pop-metric-tile-year">${t.year || '—'}</span>
+      </div>
+    `).join('');
+
+    // Educational Demographic Transition Model interpretation
+    if (latestBirth && latestDeath) {
+      const b = latestBirth.value;
+      const d = latestDeath.value;
+      const natural = b - d;
+      let phaseDesc = '';
+      if (b > 28 && d < 14) {
+        phaseDesc = `Fase 2 (sterke bevolkingsgroei): hoog geboortecijfer (${formatNumberNl(b, 1)}‰) en sterk gedaald sterftecijfer (${formatNumberNl(d, 1)}‰) zorgen voor een groot geboorteoverschot (+${formatNumberNl(natural, 1)}‰).`;
+      } else if (b > 16 && natural > 5) {
+        phaseDesc = `Fase 3 (afnemende groei): het geboortecijfer (${formatNumberNl(b, 1)}‰) daalt richting het lage sterftecijfer (${formatNumberNl(d, 1)}‰), maar de bevolking groeit nog gestaag.`;
+      } else if (natural >= 0) {
+        phaseDesc = `Fase 4 (laag evenwicht): zowel geboorte (${formatNumberNl(b, 1)}‰) als sterfte (${formatNumberNl(d, 1)}‰) zijn laag; de natuurlijke bevolkingsgroei is gering.`;
+      } else {
+        phaseDesc = `Fase 5 (vergrijzing & krimp): het sterftecijfer (${formatNumberNl(d, 1)}‰) ligt hoger dan het geboortecijfer (${formatNumberNl(b, 1)}‰), wat wijst op natuurlijke bevolkingskrimp (${formatNumberNl(natural, 1)}‰).`;
+      }
+      dtmTextEl.textContent = phaseDesc;
+    } else {
+      dtmTextEl.textContent = 'Selecteer het tabblad Geboorte- & sterftecijfer om het verloop sinds 1960 in beeld te brengen.';
+    }
+  }
+
+  async function renderActiveChart() {
+    const stageEl = document.getElementById('chart-stage');
+    const legendEl = document.getElementById('chart-series-legend');
+    const sourceEl = document.getElementById('chart-source-code');
+    const hoverReadout = document.getElementById('chart-hover-readout');
+
+    stageEl.innerHTML = '<div class="pop-loading-note">Tijdreeks ophalen bij World Bank…</div>';
+    hoverReadout.textContent = 'Beweeg over de grafiek voor exacte jaarcijfers';
+
+    const iso1 = state.primaryIso;
+    const iso2 = state.compareIso && state.compareIso !== iso1 ? state.compareIso : '';
+    const name1 = getCountryName(iso1);
+    const name2 = iso2 ? getCountryName(iso2) : '';
+
+    try {
+      let datasets = [];
+      let yFormatter = (v) => formatNumberNl(v, 1);
+      let unitLabel = '';
+
+      if (state.chartMode === 'dtm') {
+        const [birth, death] = await Promise.all([
+          fetchCountrySeries(iso1, 'SP.DYN.CBRT.IN'),
+          fetchCountrySeries(iso1, 'SP.DYN.CDRT.IN')
+        ]);
+        datasets = [
+          { label: `${name1} · Geboortecijfer (‰)`, color: '#214037', data: birth },
+          { label: `${name1} · Sterftecijfer (‰)`, color: '#A84232', data: death }
+        ];
+        yFormatter = (v) => `${formatNumberNl(v, 1)}‰`;
+        unitLabel = 'per 1.000 inw.';
+        sourceEl.textContent = 'World Bank: SP.DYN.CBRT.IN & SP.DYN.CDRT.IN';
+      } else {
+        const modeMap = {
+          population: { code: 'SP.POP.TOTL', fmt: (v) => formatPopulationCompact(v), unit: 'inwoners' },
+          life: { code: 'SP.DYN.LE00.IN', fmt: (v) => `${formatNumberNl(v, 1)} jr`, unit: 'jaar' },
+          urban: { code: 'SP.URB.TOTL.IN.ZS', fmt: (v) => `${formatNumberNl(v, 1)}%`, unit: '% stedelijk' }
+        };
+        const cfg = modeMap[state.chartMode] || modeMap.population;
+        const s1 = await fetchCountrySeries(iso1, cfg.code);
+        datasets.push({ label: name1, color: '#122634', data: s1 });
+        if (iso2) {
+          const s2 = await fetchCountrySeries(iso2, cfg.code);
+          datasets.push({ label: name2, color: '#B5894B', data: s2 });
+        }
+        yFormatter = cfg.fmt;
+        unitLabel = cfg.unit;
+        sourceEl.textContent = `World Bank: ${cfg.code}`;
+      }
+
+      // Render chart legend
+      legendEl.innerHTML = datasets.map((ds) => `
+        <span class="chart-legend-item">
+          <span class="chart-legend-line" style="background:${ds.color};"></span>
+          <span>${ds.label}</span>
+        </span>
+      `).join('');
+
+      drawSvgLineChart(stageEl, datasets, yFormatter, unitLabel, hoverReadout);
+    } catch (err) {
+      stageEl.innerHTML = '<div class="pop-loading-note">Kon de tijdreeks niet laden van World Bank. Probeer een ander land of ververs de pagina.</div>';
+    }
+  }
+
+  function drawSvgLineChart(container, datasets, yFormatter, unitLabel, hoverReadout) {
+    const allPts = datasets.flatMap((d) => d.data);
+    if (allPts.length === 0) {
+      container.innerHTML = '<div class="pop-loading-note">Geen historische gegevens beschikbaar voor deze selectie.</div>';
+      return;
+    }
+
+    const W = 680;
+    const H = 310;
+    const pad = { top: 18, right: 20, bottom: 34, left: 66 };
+    const plotW = W - pad.left - pad.right;
+    const plotH = H - pad.top - pad.bottom;
+
+    const minYear = Math.min(...allPts.map((p) => p.year));
+    const maxYear = Math.max(...allPts.map((p) => p.year));
+    let minVal = Math.min(...allPts.map((p) => p.value));
+    let maxVal = Math.max(...allPts.map((p) => p.value));
+
+    if (state.chartMode === 'population' || state.chartMode === 'dtm' || state.chartMode === 'urban') {
+      minVal = Math.min(0, minVal);
+    } else {
+      minVal = Math.max(0, Math.floor(minVal / 5) * 5 - 5);
+    }
+    if (maxVal <= minVal) maxVal = minVal + 10;
+    maxVal = maxVal * 1.06;
+
+    const xScale = (yr) => pad.left + ((yr - minYear) / Math.max(1, maxYear - minYear)) * plotW;
+    const yScale = (val) => pad.top + plotH - ((val - minVal) / (maxVal - minVal)) * plotH;
+
+    // Horizontal grid ticks (5 levels)
+    const yTicks = [];
+    for (let i = 0; i <= 4; i++) {
+      const v = minVal + ((maxVal - minVal) * i) / 4;
+      const y = yScale(v);
+      yTicks.push(`
+        <line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}" stroke="rgba(18,38,52,0.1)" stroke-width="1" />
+        <text x="${pad.left - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="10" fill="#5F666C">${yFormatter(v)}</text>
+      `);
+    }
+
+    // X-axis year ticks (every 10 years)
+    const xTicks = [];
+    const firstDecade = Math.ceil(minYear / 10) * 10;
+    for (let yr = firstDecade; yr <= maxYear; yr += 10) {
+      const x = xScale(yr);
+      xTicks.push(`
+        <line x1="${x.toFixed(1)}" y1="${pad.top + plotH}" x2="${x.toFixed(1)}" y2="${pad.top + plotH + 5}" stroke="rgba(18,38,52,0.28)" />
+        <text x="${x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#5F666C">${yr}</text>
+      `);
+    }
+
+    // Series paths (and subtle shaded gap between birth & death rate in DTM mode!)
+    let dtmGapMarkup = '';
+    if (state.chartMode === 'dtm' && datasets.length === 2 && datasets[0].data.length && datasets[1].data.length) {
+      const dMap = new Map(datasets[1].data.map((p) => [p.year, p.value]));
+      const shared = datasets[0].data.filter((p) => dMap.has(p.year));
+      if (shared.length > 2) {
+        const upper = shared.map((p) => `${xScale(p.year).toFixed(1)},${yScale(p.value).toFixed(1)}`).join(' L');
+        const lower = [...shared].reverse().map((p) => `${xScale(p.year).toFixed(1)},${yScale(dMap.get(p.year)).toFixed(1)}`).join(' L');
+        dtmGapMarkup = `<path d="M${upper} L${lower} Z" fill="rgba(33, 64, 55, 0.1)" />`;
+      }
+    }
+
+    const linesMarkup = datasets.map((ds) => {
+      if (ds.data.length === 0) return '';
+      const dStr = ds.data
+        .map((p, i) => `${i === 0 ? 'M' : 'L'}${xScale(p.year).toFixed(1)},${yScale(p.value).toFixed(1)}`)
+        .join(' ');
+      const last = ds.data[ds.data.length - 1];
+      return `
+        <path d="${dStr}" fill="none" stroke="${ds.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+        <circle cx="${xScale(last.year).toFixed(1)}" cy="${yScale(last.value).toFixed(1)}" r="3.4" fill="${ds.color}" />
+      `;
+    }).join('');
+
+    container.innerHTML = `
+      <svg class="pop-chart-svg" id="pop-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Historische bevolkingsgrafiek ${minYear} tot ${maxYear}">
+        ${yTicks.join('')}
+        ${xTicks.join('')}
+        <line x1="${pad.left}" y1="${pad.top + plotH}" x2="${W - pad.right}" y2="${pad.top + plotH}" stroke="rgba(18,38,52,0.3)" />
+        ${dtmGapMarkup}
+        ${linesMarkup}
+        <line id="chart-crosshair" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + plotH}" stroke="rgba(18,38,52,0.35)" stroke-dasharray="3 3" opacity="0" />
+        <g id="chart-hover-dots"></g>
+        <rect id="chart-hit-rect" x="${pad.left}" y="${pad.top}" width="${plotW}" height="${plotH}" fill="transparent" />
+      </svg>
+    `;
+
+    // Interactive pointer hover over chart
+    const svgEl = document.getElementById('pop-chart-svg');
+    const hitRect = document.getElementById('chart-hit-rect');
+    const crosshair = document.getElementById('chart-crosshair');
+    const dotsGroup = document.getElementById('chart-hover-dots');
+
+    hitRect.addEventListener('pointermove', (e) => {
+      const rect = svgEl.getBoundingClientRect();
+      const relX = ((e.clientX - rect.left) / rect.width) * W;
+      const yearRaw = minYear + ((relX - pad.left) / plotW) * (maxYear - minYear);
+      const yr = Math.round(Math.max(minYear, Math.min(maxYear, yearRaw)));
+      const cx = xScale(yr);
+
+      crosshair.setAttribute('x1', cx.toFixed(1));
+      crosshair.setAttribute('x2', cx.toFixed(1));
+      crosshair.setAttribute('opacity', '1');
+
+      const parts = [];
+      const dots = [];
+      datasets.forEach((ds) => {
+        const pt = ds.data.find((p) => p.year === yr);
+        if (pt) {
+          parts.push(`${ds.label}: ${yFormatter(pt.value)}`);
+          dots.push(`<circle cx="${cx.toFixed(1)}" cy="${yScale(pt.value).toFixed(1)}" r="4.2" fill="${ds.color}" stroke="#FAF9F5" stroke-width="1.5" />`);
+        }
+      });
+      dotsGroup.innerHTML = dots.join('');
+      if (parts.length) {
+        hoverReadout.textContent = `${yr} · ${parts.join('  |  ')}`;
+      }
+    });
+
+    hitRect.addEventListener('pointerleave', () => {
+      crosshair.setAttribute('opacity', '0');
+      dotsGroup.innerHTML = '';
+      hoverReadout.textContent = `Beweeg over de grafiek voor exacte jaarcijfers (${unitLabel})`;
+    });
+  }
+
+  /* ========================================================================
+     3. Searchable & Sortable Countries Table
+     ======================================================================== */
+  function renderCountriesTable() {
+    const tbody = document.getElementById('countries-table-body');
+    const countLabel = document.getElementById('table-count-label');
+    if (!tbody) return;
+
+    const popMap = state.indicatorLatest['SP.POP.TOTL'] || {};
+    const growMap = state.indicatorLatest['SP.POP.GROW'] || {};
+    const densMap = state.indicatorLatest['EN.POP.DNST'] || {};
+    const lifeMap = state.indicatorLatest['SP.DYN.LE00.IN'] || {};
+    const urbMap = state.indicatorLatest['SP.URB.TOTL.IN.ZS'] || {};
+
+    const q = state.searchQuery.trim().toLowerCase();
+    const rows = Object.values(state.countriesMap)
+      .filter((c) => {
+        if (state.regionFilter !== 'all' && c.regionId !== state.regionFilter) return false;
+        const popEntry = popMap[c.iso3];
+        if (!popEntry) return false;
+        if (q) {
+          const nl = getCountryName(c.iso3).toLowerCase();
+          return nl.includes(q) || c.name.toLowerCase().includes(q) || c.iso3.toLowerCase().includes(q);
+        }
+        return true;
+      })
+      .map((c) => ({
+        iso3: c.iso3,
+        name: getCountryName(c.iso3),
+        regionName: c.regionName,
+        pop: popMap[c.iso3] ? popMap[c.iso3].value : null,
+        growth: growMap[c.iso3] ? growMap[c.iso3].value : null,
+        density: densMap[c.iso3] ? densMap[c.iso3].value : null,
+        life: lifeMap[c.iso3] ? lifeMap[c.iso3].value : null,
+        urban: urbMap[c.iso3] ? urbMap[c.iso3].value : null
+      }));
+
+    // Sort rows
+    const dir = state.sortDir === 'asc' ? 1 : -1;
+    rows.sort((a, b) => {
+      if (state.sortBy === 'name') return a.name.localeCompare(b.name, 'nl') * dir;
+      const va = a[state.sortBy];
+      const vb = b[state.sortBy];
+      if (va == null && vb == null) return 0;
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      return (va - vb) * dir;
+    });
+
+    if (countLabel) {
+      countLabel.textContent = `${rows.length} landen met live World Bank-data`;
+    }
+
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" class="pop-table-loading">Geen landen gevonden voor deze zoekopdracht.</td></tr>';
+      return;
+    }
+
+    // Display top 40 (or all matching when searching/filtering) for fast, crisp scrolling
+    const visibleRows = q || state.regionFilter !== 'all' ? rows : rows.slice(0, 40);
+
+    tbody.innerHTML = visibleRows.map((r, idx) => {
+      const growCls = r.growth != null ? (r.growth >= 0 ? 'growth-pos' : 'growth-neg') : '';
+      const growTxt = r.growth != null ? `${r.growth >= 0 ? '+' : ''}${formatNumberNl(r.growth, 2)}%` : '—';
+      return `
+        <tr data-iso="${r.iso3}" class="${r.iso3 === state.primaryIso ? 'is-active-row' : ''}">
+          <td class="col-rank">${idx + 1}</td>
+          <td class="pop-table-country-name">${r.name}</td>
+          <td class="pop-table-region">${r.regionName}</td>
+          <td class="num">${r.pop != null ? Math.round(r.pop).toLocaleString('nl-NL') : '—'}</td>
+          <td class="num ${growCls}">${growTxt}</td>
+          <td class="num">${r.density != null ? `${Math.round(r.density).toLocaleString('nl-NL')} /km²` : '—'}</td>
+          <td class="num">${r.life != null ? `${formatNumberNl(r.life, 1)} jr` : '—'}</td>
+          <td class="num">${r.urban != null ? `${formatNumberNl(r.urban, 1)}%` : '—'}</td>
+        </tr>
+      `;
+    }).join('');
+
+    tbody.querySelectorAll('tr[data-iso]').forEach((tr) => {
+      tr.addEventListener('click', () => selectPrimaryCountry(tr.dataset.iso, true));
+    });
+  }
+
+  /* ========================================================================
+     4. Populate Country Selectors & Global Hero KPIs
+     ======================================================================== */
+  function populateCountrySelects() {
+    const sel1 = document.getElementById('select-primary-country');
+    const sel2 = document.getElementById('select-compare-country');
+    if (!sel1 || !sel2) return;
+
+    const sorted = Object.values(state.countriesMap)
+      .map((c) => ({ iso3: c.iso3, name: getCountryName(c.iso3) }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'nl'));
+
+    sel1.innerHTML = `<option value="WLD">Wereld (totaal)</option>` +
+      sorted.map((c) => `<option value="${c.iso3}">${c.name}</option>`).join('');
+    sel1.value = state.primaryIso;
+
+    sel2.innerHTML = `<option value="">Geen vergelijking</option><option value="WLD">Wereld (totaal)</option>` +
+      sorted.map((c) => `<option value="${c.iso3}">${c.name}</option>`).join('');
+  }
+
+  function updateGlobalKpis() {
+    const wPop = state.indicatorLatest['SP.POP.TOTL'] && state.indicatorLatest['SP.POP.TOTL']['WLD'];
+    const wGrow = state.indicatorLatest['SP.POP.GROW'] && state.indicatorLatest['SP.POP.GROW']['WLD'];
+    const wLife = state.indicatorLatest['SP.DYN.LE00.IN'] && state.indicatorLatest['SP.DYN.LE00.IN']['WLD'];
+    const wUrb = state.indicatorLatest['SP.URB.TOTL.IN.ZS'] && state.indicatorLatest['SP.URB.TOTL.IN.ZS']['WLD'];
+
+    if (wPop) {
+      document.getElementById('kpi-world-pop').textContent = formatPopulationCompact(wPop.value);
+      document.getElementById('kpi-world-pop-sub').textContent = `${Math.round(wPop.value).toLocaleString('nl-NL')} (${wPop.year})`;
+    }
+    if (wGrow) {
+      document.getElementById('kpi-world-growth').textContent = `${wGrow.value >= 0 ? '+' : ''}${formatNumberNl(wGrow.value, 2)}%`;
+      document.getElementById('kpi-world-growth-sub').textContent = `Jaargroei (${wGrow.year})`;
+    }
+    if (wLife) {
+      document.getElementById('kpi-world-life').textContent = `${formatNumberNl(wLife.value, 1)} jaar`;
+      document.getElementById('kpi-world-life-sub').textContent = `Mondiaal gemiddelde (${wLife.year})`;
+    }
+    if (wUrb) {
+      document.getElementById('kpi-world-urban').textContent = `${formatNumberNl(wUrb.value, 1)}%`;
+      document.getElementById('kpi-world-urban-sub').textContent = `Stedelijke bevolking (${wUrb.year})`;
+    }
+  }
+
+  /* ========================================================================
+     5. Bind UI Controls & Bootstrap Live Data
+     ======================================================================== */
+  function bindEvents() {
+    // Choropleth indicator tabs
+    document.getElementById('choropleth-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-indicator]');
+      if (btn) updateChoroplethIndicator(btn.dataset.indicator);
+    });
+
+    // Quick-pick country chips
+    document.getElementById('quick-country-picks').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-pick-country]');
+      if (btn) selectPrimaryCountry(btn.dataset.pickCountry, false);
+    });
+
+    // Primary & comparison selects
+    document.getElementById('select-primary-country').addEventListener('change', (e) => {
+      selectPrimaryCountry(e.target.value, false);
+    });
+    document.getElementById('select-compare-country').addEventListener('change', (e) => {
+      state.compareIso = e.target.value;
+      renderActiveChart();
+    });
+
+    // Chart mode tabs
+    document.getElementById('chart-mode-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-chart-mode]');
+      if (!btn) return;
+      state.chartMode = btn.dataset.chartMode;
+      document.querySelectorAll('#chart-mode-tabs [data-chart-mode]').forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      renderActiveChart();
+    });
+
+    // Table search
+    document.getElementById('table-search').addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      renderCountriesTable();
+    });
+
+    // Region filters
+    document.getElementById('region-filter-group').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-region]');
+      if (!btn) return;
+      state.regionFilter = btn.dataset.region;
+      document.querySelectorAll('#region-filter-group [data-region]').forEach((b) => {
+        b.classList.toggle('is-active', b === btn);
+      });
+      renderCountriesTable();
+    });
+
+    // Table column sorting
+    document.querySelectorAll('#countries-table [data-sort]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const col = btn.dataset.sort;
+        if (state.sortBy === col) {
+          state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
+        } else {
+          state.sortBy = col;
+          state.sortDir = col === 'name' ? 'asc' : 'desc';
+        }
+        document.querySelectorAll('#countries-table [data-sort]').forEach((b) => {
+          const isCur = b.dataset.sort === state.sortBy;
+          b.classList.toggle('is-active', isCur);
+          const base = b.textContent.replace(/\s*[↑↓]$/, '');
+          b.textContent = isCur ? `${base} ${state.sortDir === 'desc' ? '↓' : '↑'}` : base;
+        });
+        renderCountriesTable();
+      });
+    });
+  }
+
+  async function init() {
+    if (window.GeoHeroRelief) window.GeoHeroRelief.init();
+    buildChoroplethSvg();
+    bindEvents();
+
+    const syncEl = document.getElementById('wb-sync-status');
+
+    try {
+      // Phase 1: Load countries + Total Population FIRST so the map, KPI and table appear immediately!
+      const [countriesRaw] = await Promise.all([
+        wbFetch('/country?format=json&per_page=400'),
+        fetchIndicatorLatestAll('SP.POP.TOTL')
+      ]);
+
+      countriesRaw.forEach((c) => {
+        if (!c.id || !c.region || c.region.id === 'NA') return;
+        state.countriesMap[c.id] = {
+          iso3: c.id,
+          name: c.name,
+          regionId: c.region.id,
+          regionName: REGION_NL[c.region.id] || c.region.value
+        };
+      });
+
+      populateCountrySelects();
+      updateGlobalKpis();
+      await updateChoroplethIndicator('SP.POP.TOTL');
+      renderCountriesTable();
+
+      // Phase 2: Load remaining demographic indicators progressively (resilient to any single slow endpoint)
+      const secondaryIds = ['SP.POP.GROW', 'SP.DYN.LE00.IN', 'SP.URB.TOTL.IN.ZS', 'EN.POP.DNST'];
+      for (const id of secondaryIds) {
+        try {
+          await fetchIndicatorLatestAll(id);
+          updateGlobalKpis();
+          renderCountriesTable();
+        } catch (_) {
+          // Continue cleanly if one indicator times out
+        }
+      }
+
+      await selectPrimaryCountry('WLD', false);
+
+      if (syncEl) {
+        const now = new Date();
+        const tijd = now.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+        syncEl.textContent = `Live gesynchroniseerd (${tijd})`;
+      }
+    } catch (err) {
+      if (syncEl) syncEl.textContent = 'Geen verbinding met api.worldbank.org';
+      const tbody = document.getElementById('countries-table-body');
+      if (tbody) {
+        tbody.innerHTML = '<tr><td colspan="8" class="pop-table-loading">Kon geen verbinding maken met de World Bank API. Controleer de internetverbinding en herlaad de pagina.</td></tr>';
+      }
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();

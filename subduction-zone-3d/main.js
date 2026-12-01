@@ -34,10 +34,12 @@ const btnResetCam = document.getElementById("btn-reset-cam");
 const camPresetBtns = [...document.querySelectorAll(".cam-btn")];
 const chainNodes = [...document.querySelectorAll(".chain-node")];
 
+// Start on the mature active volcanic subduction system (Phase 10) so the full
+// cutaway block diagram is immediately visible; pressing Play runs Phases 1..10.
 const simState = {
-  progress: 0.35, // 0.0 to 10.0 across the 10 geological phases
-  isPlaying: true,
-  playSpeed: 0.36, // phases per second (~28s for complete 10-phase evolution)
+  progress: 9.5,
+  isPlaying: false,
+  playSpeed: 0.38,
   labelsVisible: true,
   selectedFeatureId: null,
   hoveredFeatureId: null,
@@ -51,27 +53,83 @@ function smoothstep(edge0, edge1, x) {
 }
 
 // ============================================================================
-// 2. THREE.JS SCENE, HELICOPTER ORBIT CAMERA & SCIENTIFIC LIGHTING
+// 2. VINTAGE ATLAS PALETTE & BLOCK DIMENSIONS
 // ============================================================================
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+const X_MIN = -62;
+const X_MAX = 62;
+const BLOCK_W = X_MAX - X_MIN; // 124
+const CUT_DEPTH = 68;
+const HALF_Z = CUT_DEPTH / 2; // 34
+const Y_BOT = -30;
+const WATER_Y = 3.8;
+
+// Two main volcanoes along the volcanic arc:
+// VOLC1 is sliced right on the front cutaway plane; VOLC2 rises intact further inland
+const VOLC1_X = 22;
+const VOLC1_Z = HALF_Z;
+const VOLC2_X = 32;
+const VOLC2_Z = -14;
+
+const PALETTE = {
+  paperBg: 0xf4efe3,
+  ink: 0x221d19,
+  inkSoft: 0x3b342e,
+  oceanWaterBody: 0x2a5469,
+  oceanWaterTop: 0x2e5c72,
+  oceanWaterShallow: 0x4b7788,
+  oceanicUpper: 0x586067,
+  oceanicLower: 0x41484e,
+  sediment: 0xc9b896,
+  forestDeep: 0x355740,
+  forestMid: 0x44684d,
+  shelfSub: 0x496876,
+  ridgeBuff: 0xcbbba0,
+  ridgeOchre: 0xb7a584,
+  volcAsh: 0x8f8173,
+  volcDark: 0x6f645b,
+  strataSoil: 0x4c5d41,
+  strataSandstone: 0xdfc28c,
+  strataOchre: 0xd1a057,
+  strataBuff: 0xcab892,
+  strataSage1: 0x959d78,
+  strataSage2: 0x808867,
+  strataMantleWarm: 0xc67c42,
+  strataAstheno: 0xa64c2e,
+  magmaOuter: 0xc54a27,
+  magmaInner: 0xe3873c,
+  waterParticle: 0x3f84a3,
+  arrowOcean: 0x245269,
+  arrowCont: 0x4d463e,
+  arrowWater: 0x2f7491,
+  arrowMagma: 0xc24826
+};
+
+// ============================================================================
+// 3. THREE.JS RENDERER, ISOMETRIC-FEEL CAMERA & SOFT AMBIENT LIGHTING
+// ============================================================================
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  powerPreference: "high-performance"
+});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xe6edf5);
-scene.fog = new THREE.Fog(0xe6edf5, 160, 320);
+scene.background = new THREE.Color(PALETTE.paperBg);
 
-const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.5, 450);
+// Low-FOV telephoto perspective gives crisp isometric block-diagram proportions
+const camera = new THREE.PerspectiveCamera(26, window.innerWidth / window.innerHeight, 1, 950);
 
-// 45-degree oblique Helicopter View showing ocean, continent, mantle & magma simultaneously
 const CAMERA_PRESETS = {
-  overview: { pos: new THREE.Vector3(-8, 68, 96), target: new THREE.Vector3(2, -5, 4) },
-  trench: { pos: new THREE.Vector3(-28, 28, 60), target: new THREE.Vector3(-12, -4, 18) },
-  mantle: { pos: new THREE.Vector3(10, 12, 58), target: new THREE.Vector3(20, -14, 20) },
-  volcano: { pos: new THREE.Vector3(16, 36, 58), target: new THREE.Vector3(34, 8, 15) }
+  overview: { pos: new THREE.Vector3(108, 122, 198), target: new THREE.Vector3(-4, -9, 3) },
+  trench: { pos: new THREE.Vector3(-34, 54, 134), target: new THREE.Vector3(-12, -2, 12) },
+  mantle: { pos: new THREE.Vector3(12, -4, 186), target: new THREE.Vector3(10, -8, 14) },
+  volcano: { pos: new THREE.Vector3(82, 66, 86), target: new THREE.Vector3(24, 5, 6) }
 };
 
 camera.position.copy(CAMERA_PRESETS.overview.pos);
@@ -80,10 +138,10 @@ const controls = new OrbitControls(camera, canvas);
 controls.target.copy(CAMERA_PRESETS.overview.target);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
-controls.minDistance = 26;
-controls.maxDistance = 175;
-controls.maxPolarAngle = Math.PI * 0.56;
-controls.minPolarAngle = 0.14;
+controls.minDistance = 68;
+controls.maxDistance = 320;
+controls.maxPolarAngle = Math.PI * 0.54;
+controls.minPolarAngle = 0.16;
 controls.screenSpacePanning = true;
 controls.update();
 
@@ -105,29 +163,31 @@ controls.addEventListener("start", () => {
   camLerpActive = false;
 });
 
-// Clean neutral scientific lighting (even illumination without theatrical shadows)
-scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-scene.add(new THREE.HemisphereLight(0xf8fbff, 0x94a3b8, 0.55));
+// Soft vintage-textbook ambient & directional lighting (matte, low-contrast)
+const hemiLight = new THREE.HemisphereLight(0xfffdf8, 0xd4c8b2, 1.12);
+scene.add(hemiLight);
 
-const keyLight = new THREE.DirectionalLight(0xffffff, 1.05);
-keyLight.position.set(45, 78, 64);
+const keyLight = new THREE.DirectionalLight(0xfff8ea, 0.72);
+keyLight.position.set(-48, 108, 72);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(2048, 2048);
-keyLight.shadow.camera.near = 10;
-keyLight.shadow.camera.far = 230;
-keyLight.shadow.camera.left = -90;
-keyLight.shadow.camera.right = 90;
-keyLight.shadow.camera.top = 62;
-keyLight.shadow.camera.bottom = -55;
+keyLight.shadow.camera.near = 20;
+keyLight.shadow.camera.far = 280;
+keyLight.shadow.camera.left = -92;
+keyLight.shadow.camera.right = 92;
+keyLight.shadow.camera.top = 75;
+keyLight.shadow.camera.bottom = -70;
 keyLight.shadow.bias = -0.0005;
+keyLight.shadow.radius = 4;
 scene.add(keyLight);
 
-const frontFill = new THREE.DirectionalLight(0xf1f5f9, 0.45);
-frontFill.position.set(-30, 15, 80);
-scene.add(frontFill);
+// Subtle cooler fill so right cutaway strata face reads slightly darker than sunlit front face
+const sideFill = new THREE.DirectionalLight(0xeae3d3, 0.3);
+sideFill.position.set(85, 36, -65);
+scene.add(sideFill);
 
 // ============================================================================
-// 3. CLEAN SCIENTIFIC CANVAS TEXTURES
+// 4. ILLUSTRATIVE CANVAS TEXTURES (CONTACT SHADOW, DROPLETS, SMOKE PUFFS)
 // ============================================================================
 function makeCanvasTex(width, height, drawFn, repeatX = 1, repeatY = 1) {
   const c = document.createElement("canvas");
@@ -143,87 +203,109 @@ function makeCanvasTex(width, height, drawFn, repeatX = 1, repeatY = 1) {
   return tex;
 }
 
-const oceanicFlowTex = makeCanvasTex(256, 128, (ctx, w, h) => {
-  const g = ctx.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, "#355c84");
-  g.addColorStop(0.55, "#284869");
-  g.addColorStop(1, "#1e3650");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = "rgba(186, 230, 253, 0.35)";
-  ctx.lineWidth = 4;
-  for (let x = -32; x < w + 32; x += 48) {
+// Soft floating paper contact shadow directly beneath the isometric cutaway block
+const contactShadowTex = makeCanvasTex(512, 256, (ctx, w, h) => {
+  ctx.clearRect(0, 0, w, h);
+  for (let i = 0; i < 24; i++) {
+    const padX = 22 + i * 2.6;
+    const padY = 18 + i * 1.9;
+    ctx.fillStyle = "rgba(56, 47, 36, 0.011)";
     ctx.beginPath();
-    ctx.moveTo(x, 6);
-    ctx.lineTo(x + 18, h * 0.5);
-    ctx.lineTo(x, h - 6);
-    ctx.stroke();
+    ctx.roundRect(padX, padY, w - padX * 2, h - padY * 2, 28);
+    ctx.fill();
   }
-}, 4, 1);
+});
+contactShadowTex.wrapS = THREE.ClampToEdgeWrapping;
+contactShadowTex.wrapT = THREE.ClampToEdgeWrapping;
 
-const asthenoTex = makeCanvasTex(512, 256, (ctx, w, h) => {
-  const g = ctx.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, "#c85a32");
-  g.addColorStop(0.55, "#d8692f");
-  g.addColorStop(1, "#b44624");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = "rgba(255, 214, 153, 0.25)";
+// Ink-rimmed vintage textbook H2O droplet sprite
+const waterDotTex = makeCanvasTex(96, 96, (ctx, w, h) => {
+  ctx.clearRect(0, 0, w, h);
+  ctx.beginPath();
+  ctx.arc(w / 2, h / 2, w * 0.34, 0, Math.PI * 2);
+  ctx.fillStyle = "#5aa0be";
+  ctx.fill();
   ctx.lineWidth = 5;
-  for (let i = 0; i < 18; i++) {
-    ctx.beginPath();
-    ctx.ellipse((i % 6) * 95 + 30, Math.floor(i / 6) * 85 + 40, 38, 16, 0.15, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-}, 0.04, 0.04);
+  ctx.strokeStyle = "#221d19";
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(w * 0.42, h * 0.4, w * 0.1, 0, Math.PI * 2);
+  ctx.fillStyle = "#e6f3f8";
+  ctx.fill();
+});
+waterDotTex.wrapS = THREE.ClampToEdgeWrapping;
+waterDotTex.wrapT = THREE.ClampToEdgeWrapping;
 
-const magmaFlowTex = makeCanvasTex(256, 64, (ctx, w, h) => {
-  ctx.fillStyle = "#dc2626";
+// Warm burnt-ochre crater ember sprite
+const lavaDotTex = makeCanvasTex(96, 96, (ctx, w, h) => {
+  ctx.clearRect(0, 0, w, h);
+  const g = ctx.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w * 0.44);
+  g.addColorStop(0, "rgba(246, 187, 99, 0.98)");
+  g.addColorStop(0.55, "rgba(204, 78, 40, 0.92)");
+  g.addColorStop(1, "rgba(176, 62, 32, 0)");
+  ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
-  for (let x = 0; x < w; x += 48) {
-    const g = ctx.createLinearGradient(x, 0, x + 48, 0);
-    g.addColorStop(0, "rgba(234, 88, 12, 0.25)");
-    g.addColorStop(0.5, "rgba(253, 224, 71, 0.92)");
-    g.addColorStop(1, "rgba(234, 88, 12, 0.25)");
-    ctx.fillStyle = g;
-    ctx.fillRect(x, 0, 48, h);
-  }
-}, 2, 1);
+});
+lavaDotTex.wrapS = THREE.ClampToEdgeWrapping;
+lavaDotTex.wrapT = THREE.ClampToEdgeWrapping;
 
-function createDotTex(inner, mid, outer) {
-  return makeCanvasTex(96, 96, (ctx, w, h) => {
-    const g = ctx.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
-    g.addColorStop(0, inner);
-    g.addColorStop(0.45, mid);
-    g.addColorStop(1, outer);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
+// Illustrative textbook ash-smoke puff (clustered warm grey circles with subtle stipple)
+const smokePuffTex = makeCanvasTex(128, 128, (ctx, w, h) => {
+  ctx.clearRect(0, 0, w, h);
+  const blobs = [
+    [64, 66, 30],
+    [46, 60, 22],
+    [82, 58, 22],
+    [62, 46, 24],
+    [54, 76, 20],
+    [76, 74, 19]
+  ];
+  // Soft base wash
+  const g = ctx.createRadialGradient(64, 62, 6, 64, 62, 54);
+  g.addColorStop(0, "rgba(116, 111, 104, 0.78)");
+  g.addColorStop(0.6, "rgba(136, 131, 124, 0.45)");
+  g.addColorStop(1, "rgba(136, 131, 124, 0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+
+  blobs.forEach(([bx, by, br]) => {
+    const bg = ctx.createRadialGradient(bx - br * 0.25, by - br * 0.25, 2, bx, by, br);
+    bg.addColorStop(0, "rgba(156, 151, 144, 0.65)");
+    bg.addColorStop(0.75, "rgba(108, 103, 97, 0.5)");
+    bg.addColorStop(1, "rgba(94, 89, 83, 0)");
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.arc(bx, by, br, 0, Math.PI * 2);
+    ctx.fill();
   });
-}
 
-const waterDotTex = createDotTex("rgba(224,242,254,1)", "rgba(14,165,233,0.9)", "rgba(14,165,233,0)");
-const lavaDotTex = createDotTex("rgba(254,240,138,1)", "rgba(249,115,22,0.9)", "rgba(220,38,38,0)");
-const smokeDotTex = createDotTex("rgba(226,232,240,0.85)", "rgba(148,163,184,0.45)", "rgba(148,163,184,0)");
+  // Subtle lithographic stipple dots
+  ctx.fillStyle = "rgba(44, 39, 35, 0.28)";
+  for (let i = 0; i < 70; i++) {
+    const a = i * 2.39996;
+    const r = Math.sqrt(i / 70) * 38;
+    const sx = 64 + Math.cos(a) * r;
+    const sy = 62 + Math.sin(a) * r;
+    ctx.fillRect(sx, sy, 1.8, 1.8);
+  }
+});
+smokePuffTex.wrapS = THREE.ClampToEdgeWrapping;
+smokePuffTex.wrapT = THREE.ClampToEdgeWrapping;
 
 // ============================================================================
-// 4. DYNAMIC GEOLOGY PARAMETERIZATION (CONTINUOUS ACROSS PHASES 1–10)
+// 5. DYNAMIC GEOLOGY PARAMETERIZATION (PHASES 1–10)
 // ============================================================================
-const CUT_DEPTH = 48; // z from -24 to +24
-const HALF_Z = CUT_DEPTH / 2;
-const VOLC_X = 34;
-const VOLC_Z = 14;
-
 function getPhaseParams(p) {
-  const approach = smoothstep(0.0, 1.0, p); // Phase 1: plates close gap
-  const bend = smoothstep(1.0, 2.0, p); // Phase 2: plate bends into initial trench
-  const shallowSub = smoothstep(2.0, 3.0, p); // Phase 3: slab dives beneath continent
-  const deepSub = smoothstep(3.0, 4.0, p); // Phase 4: slab sinks deep into mantle
-  const waterRelease = smoothstep(4.0, 5.0, p); // Phase 5: water escapes upward
-  const partialMelt = smoothstep(5.0, 6.0, p); // Phase 6: mantle wedge melts
-  const magmaForm = smoothstep(6.0, 7.0, p); // Phase 7: magma chamber inflates
-  const magmaRise = smoothstep(7.0, 8.0, p); // Phase 8: magma pathways grow to surface
-  const volcanoGrow = smoothstep(8.0, 9.0, p); // Phase 9: terrain deforms into volcano
-  const activeErupt = smoothstep(9.0, 9.6, p); // Phase 10: mature active volcanic system
+  const approach = smoothstep(0.0, 1.0, p);
+  const bend = smoothstep(1.0, 2.0, p);
+  const shallowSub = smoothstep(2.0, 3.0, p);
+  const deepSub = smoothstep(3.0, 4.0, p);
+  const waterRelease = smoothstep(4.0, 5.0, p);
+  const partialMelt = smoothstep(5.0, 6.0, p);
+  const magmaForm = smoothstep(6.0, 7.0, p);
+  const magmaRise = smoothstep(7.0, 8.0, p);
+  const volcanoGrow = smoothstep(8.0, 9.0, p);
+  const activeErupt = smoothstep(9.0, 9.6, p);
 
   return {
     approach,
@@ -236,47 +318,51 @@ function getPhaseParams(p) {
     magmaRise,
     volcanoGrow,
     activeErupt,
-    plateShiftRight: (1 - approach) * 8.0, // continent moves left from +8 to 0
-    slabLength: shallowSub * 22 + deepSub * 38 // total subducted length beyond x=-12
+    plateShiftRight: (1 - approach) * 6.5,
+    slabLength: shallowSub * 18 + deepSub * 33
   };
 }
 
-// Compute oceanic plate centerline points (top surface) from left edge x=-72 to current tip
-function computeSlabProfile(p, numSamples = 52) {
+// Compute curved oceanic plate centerline (top & bottom surfaces) from X_MIN to current tip.
+// Cleanly clamps tip against Y_BOT = -30 so the diving slab rests flush on the bottom cutaway border!
+function computeSlabProfile(p, numSamples = 56) {
   const prm = getPhaseParams(p);
-  // Tip horizontal reach before bending: starts at -16, moves right to -4 during Phase 1
-  const flatEnd = -16 + prm.approach * 12; // -16 -> -4
-  const bendSpan = 10;
-  const maxDiveLen = prm.slabLength; // 0 in Phase 1-2, grows to 60 in Phase 3-4
+  const flatEnd = -20 + prm.approach * 10; // -20 -> -10
+  const maxDiveLen = prm.slabLength; // 0 -> 51
+  const upperThick = 2.0;
+  const totalThick = 7.2;
 
   const ptsTop = [];
+  const ptsMid = [];
   const ptsBot = [];
-  const thickness = 4.6;
 
-  // Parametric arc length along flat + curved subduction path
-  const totalLen = (flatEnd + 72) + maxDiveLen;
+  const flatLen = flatEnd - X_MIN;
+  const totalLen = flatLen + maxDiveLen;
+
   for (let i = 0; i <= numSamples; i++) {
     const s = (i / numSamples) * totalLen;
     let x, y;
-    const flatLen = flatEnd + 72;
-
     if (s <= flatLen) {
-      x = -72 + s;
-      // In Phase 2, the leading 16 units bend downward to start the trench
-      if (x > flatEnd - 16) {
-        const u = (x - (flatEnd - 16)) / 16;
+      x = X_MIN + s;
+      if (x > flatEnd - 18) {
+        const u = (x - (flatEnd - 18)) / 18;
         const bendCurve = u * u * (3 - 2 * u);
-        y = -1.0 - bendCurve * (prm.bend * 5.2 + prm.shallowSub * 1.8);
+        y = -0.6 - bendCurve * (prm.bend * 4.4 + prm.shallowSub * 1.8);
       } else {
-        y = -1.0;
+        y = -0.6;
       }
     } else {
-      // Subducting slab plunging beneath the continental plate at ~34 deg
       const d = s - flatLen;
-      const baseAngle = 0.56 + 0.06 * prm.deepSub; // ~32-36 degrees
-      const startY = -1.0 - (prm.bend * 5.2 + prm.shallowSub * 1.8);
-      x = flatEnd + Math.cos(baseAngle) * d;
-      y = startY - Math.sin(baseAngle) * d - 0.0022 * d * d;
+      const startY = -0.6 - (prm.bend * 4.4 + prm.shallowSub * 1.8);
+      const angle = 0.56 + 0.09 * prm.deepSub;
+      x = flatEnd + Math.cos(angle) * d;
+      y = startY - Math.sin(angle) * d - 0.0022 * d * d;
+    }
+    // Keep top edge within block bottom
+    if (y < Y_BOT + 0.2) {
+      const over = Y_BOT + 0.2 - y;
+      y = Y_BOT + 0.2;
+      x -= over * 0.5;
     }
     ptsTop.push(new THREE.Vector2(x, y));
   }
@@ -289,67 +375,392 @@ function computeSlabProfile(p, numSamples = 52) {
     const len = Math.hypot(tx, ty) || 1;
     const nx = ty / len;
     const ny = -tx / len;
-    ptsBot.push(new THREE.Vector2(ptsTop[i].x + nx * thickness, ptsTop[i].y + ny * thickness));
+
+    const midX = ptsTop[i].x + nx * upperThick;
+    const midY = Math.max(Y_BOT + 0.05, ptsTop[i].y + ny * upperThick);
+    const botX = ptsTop[i].x + nx * totalThick;
+    const botY = Math.max(Y_BOT, ptsTop[i].y + ny * totalThick);
+
+    ptsMid.push(new THREE.Vector2(midX, midY));
+    ptsBot.push(new THREE.Vector2(botX, botY));
   }
-  return { ptsTop, ptsBot };
+
+  return { ptsTop, ptsMid, ptsBot };
 }
 
-// Dynamic continental surface Y(x, z, p) including compression, mountain uplift & terrain-deforming volcano
-function getContinentalY(x, z, p) {
+// Smooth organic continental terrain heightfield Y(x, z, p) with volcanic arc
+function getContinentalBaseY(x, z, p) {
   const prm = getPhaseParams(p);
-  const shift = prm.plateShiftRight; // shifts continent right in Phase 1
+  const shift = prm.plateShiftRight;
   const lx = x - shift;
 
+  // Coastal organic shoreline meander along Z
+  const coastWave = Math.sin(z * 0.14 + 0.6) * 2.2 + Math.cos(z * 0.29 - 0.5) * 1.1;
+  const rx = lx + coastWave * smoothstep(-10, 4, lx) * (1 - smoothstep(26, 48, lx));
+
   let y;
-  if (lx < -2) {
-    y = 0.4;
-  } else if (lx <= 5) {
-    const t = (lx + 2) / 7;
+  if (rx < -4) {
+    // Submarine trench wall / continental slope rising from trench floor
+    const t = THREE.MathUtils.clamp((rx + 10) / 6, 0, 1);
     const s = t * t * (3 - 2 * t);
-    y = 0.4 + s * (3.8 + prm.bend * 0.6);
-  } else if (lx <= 22) {
-    const t = (lx - 5) / 17;
-    y = 4.2 + t * (1.2 + prm.shallowSub * 1.6) + Math.sin(lx * 0.28 + z * 0.14) * 0.45 * t;
+    y = -4.2 + s * (5.0 + prm.bend * 0.5);
+  } else if (rx <= 6) {
+    // Coastal shelf to low forested plain
+    const t = (rx + 4) / 10;
+    const s = t * t * (3 - 2 * t);
+    y = 0.8 + s * (4.1 + prm.bend * 0.45);
   } else {
-    // Mountain belt uplifts gradually during convergence & deep subduction
-    const m = Math.sin(THREE.MathUtils.clamp((lx - 22) / 50, 0, 1) * Math.PI);
-    const uplift = 1.6 + prm.shallowSub * 2.2 + prm.deepSub * 2.6 + prm.partialMelt * 0.8;
-    const ridges = (Math.sin(lx * 0.24 + z * 0.16) * 1.5 + Math.cos(lx * 0.45 - z * 0.25) * 0.85) * m;
-    y = 5.4 + m * uplift + ridges * (0.4 + 0.6 * prm.deepSub);
-  }
+    // Broad inland mountain belt & back-arc plain (peaks around x = 24..34)
+    const ridgeCenter = 28 - z * 0.16; // gentle diagonal arc like reference illustration
+    const distRidge = (lx - ridgeCenter) / 17.5;
+    const ridgeEnv = Math.exp(-distRidge * distRidge);
+    const uplift = 2.6 + prm.shallowSub * 2.0 + prm.deepSub * 2.6 + prm.partialMelt * 0.8;
 
-  // Rolling Z relief & river valley
-  if (lx > 5) {
-    const blend = smoothstep(5, 16, lx);
-    y += Math.sin(z * 0.2 + lx * 0.08) * 0.6 * blend;
-  }
+    // Multi-frequency topographic spurs & valleys so contour lines curve naturally
+    const spurs =
+      Math.sin(lx * 0.22 + z * 0.19) * 1.25 +
+      Math.cos(lx * 0.38 - z * 0.27 + 0.8) * 0.72 +
+      Math.sin(lx * 0.62 + z * 0.51) * 0.32;
 
-  // PHASE 9: Terrain itself deforms gradually to grow the volcanic cone and crater!
-  if (prm.volcanoGrow > 0.001) {
-    const dx = x - VOLC_X;
-    const dz = z - VOLC_Z;
-    const r = Math.hypot(dx, dz);
-    if (r < 21) {
-      const angle = Math.atan2(dz, dx);
-      const cone = 14.8 * prm.volcanoGrow * Math.exp(-(r * r) / (2 * 6.8 * 6.8));
-      const gullies =
-        -0.65 * prm.volcanoGrow * Math.sin(angle * 8 + 0.4) * Math.exp(-Math.pow((r - 7.5) / 3.6, 2));
-      const craterWeight = smoothstep(8.35, 9.25, p);
-      const crater = 3.6 * craterWeight * Math.exp(-(r * r) / (2 * 1.48 * 1.48));
-      y += cone + gullies - crater;
+    const backSlope = smoothstep(42, 62, lx) * -1.1;
+    y = 4.9 + ridgeEnv * uplift + spurs * (0.28 + 0.72 * ridgeEnv) * (0.45 + 0.55 * prm.deepSub) + backSlope;
+
+    // Subtle mid-arc peak between VOLC1 and VOLC2
+    const dm = Math.hypot((lx - 26.5) / 8.5, (z - 8.5) / 9.5);
+    if (dm < 2.2) {
+      y += Math.exp(-dm * dm * 1.15) * (2.6 + prm.deepSub * 2.2 + prm.volcanoGrow * 2.0);
+    }
+
+    // Keep inland lowlands safely above sea level so no accidental inland blue puddle appears
+    if (lx > 10) {
+      y = Math.max(y, WATER_Y + 0.65);
     }
   }
+
   return y;
 }
 
-function getContinentalMohoY(x, p) {
+function getContinentalY(x, z, p) {
   const prm = getPhaseParams(p);
-  const root = Math.exp(-Math.pow((x - 38) / 24, 2)) * (1.2 + prm.deepSub * 2.4);
-  return -4.8 - root;
+  let y = getContinentalBaseY(x, z, p);
+
+  // PHASE 9: Terrain deforms organically to grow TWO volcanoes along the volcanic arc!
+  if (prm.volcanoGrow > 0.001) {
+    // 1) Front Cutaway Stratovolcano (sliced cleanly at z = +HALF_Z)
+    {
+      const dx = x - VOLC1_X;
+      const dz = z - VOLC1_Z;
+      const r = Math.hypot(dx, dz);
+      if (r < 22) {
+        const ang = Math.atan2(dz, dx);
+        const cone = 10.6 * prm.volcanoGrow * Math.exp(-(r * r) / (2 * 6.4 * 6.4));
+        const gullies =
+          -0.48 * prm.volcanoGrow * Math.sin(ang * 9 + 0.5) * Math.exp(-Math.pow((r - 6.8) / 3.4, 2));
+        const craterW = smoothstep(8.35, 9.25, p);
+        const crater = 2.4 * craterW * Math.exp(-(r * r) / (2 * 1.35 * 1.35));
+        y += cone + gullies - crater;
+      }
+    }
+
+    // 2) Main Back Stratovolcano (taller intact cone with radial gullies & crater)
+    {
+      const dx = x - VOLC2_X;
+      const dz = z - VOLC2_Z;
+      const r = Math.hypot(dx, dz);
+      if (r < 25) {
+        const ang = Math.atan2(dz, dx);
+        const cone = 14.8 * prm.volcanoGrow * Math.exp(-(r * r) / (2 * 7.6 * 7.6));
+        const gullies =
+          -0.68 * prm.volcanoGrow * Math.sin(ang * 11 + 1.1) * Math.exp(-Math.pow((r - 8.2) / 4.0, 2));
+        const craterW = smoothstep(8.35, 9.25, p);
+        const crater = 3.2 * craterW * Math.exp(-(r * r) / (2 * 1.55 * 1.55));
+        y += cone + gullies - crater;
+      }
+    }
+  }
+
+  return y;
 }
 
 // ============================================================================
-// 5. BUILD DYNAMIC 3D CUTAWAY MESHES
+// 6. CUSTOM LIGNE CLAIRE GLSL SHADERS (CONTOUR TERRAIN + CUTAWAY STRATA)
+// ============================================================================
+const terrainShaderUniforms = {
+  uInkColor: { value: new THREE.Color(PALETTE.ink) },
+  uWaterY: { value: WATER_Y }
+};
+
+function createContourTerrainMaterial() {
+  const mat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.95,
+    metalness: 0.0,
+    emissive: new THREE.Color(0x000000),
+    emissiveIntensity: 0
+  });
+
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uInkColor = terrainShaderUniforms.uInkColor;
+    shader.uniforms.uWaterY = terrainShaderUniforms.uWaterY;
+
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+         varying vec3 vWorldPos;
+         varying vec3 vWorldNorm;`
+      )
+      .replace(
+        "#include <project_vertex>",
+        `#include <project_vertex>
+         vec4 myWPos = modelMatrix * vec4(transformed, 1.0);
+         vWorldPos = myWPos.xyz;
+         vWorldNorm = normalize(mat3(modelMatrix) * objectNormal);`
+      );
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+         uniform vec3 uInkColor;
+         uniform float uWaterY;
+         varying vec3 vWorldPos;
+         varying vec3 vWorldNorm;
+
+         float hash21(vec2 p) {
+           p = fract(p * vec2(123.34, 456.21));
+           p += dot(p, p + 45.32);
+           return fract(p.x * p.y);
+         }`
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+         float elev = vWorldPos.y;
+         float slopeMask = smoothstep(0.008, 0.055, length(vec2(dFdx(elev), dFdy(elev))));
+         float aboveWater = smoothstep(uWaterY - 0.15, uWaterY + 0.35, elev);
+
+         // Minor topographic contour lines every 0.95 units
+         float minorStep = 0.95;
+         float minorDist = abs(fract(elev / minorStep - 0.5) - 0.5) / max(fwidth(elev / minorStep), 0.0001);
+         float minorLine = (1.0 - smoothstep(0.55, 1.35, minorDist)) * slopeMask;
+
+         // Major index contours every 3.80 units (every 4th line)
+         float majorStep = 3.80;
+         float majorDist = abs(fract(elev / majorStep - 0.5) - 0.5) / max(fwidth(elev / majorStep), 0.0001);
+         float majorLine = (1.0 - smoothstep(0.8, 1.65, majorDist)) * slopeMask;
+
+         // Shoreline ink contour right at water level
+         float shoreDist = abs(elev - uWaterY) / max(fwidth(elev), 0.0001);
+         float shoreLine = (1.0 - smoothstep(0.85, 1.75, shoreDist)) * slopeMask;
+
+         float contourInk = max(minorLine * 0.36, majorLine * 0.62) * (0.28 + 0.72 * aboveWater);
+         contourInk = max(contourInk, shoreLine * 0.55);
+
+         // Subtle vintage paper lithograph grain
+         float grain = (hash21(floor(vWorldPos.xz * 4.5)) - 0.5) * 0.035;
+         diffuseColor.rgb = clamp(diffuseColor.rgb + vec3(grain), 0.0, 1.0);
+         diffuseColor.rgb = mix(diffuseColor.rgb, uInkColor, clamp(contourInk, 0.0, 0.78));`
+      );
+  };
+
+  return mat;
+}
+
+const strataUniforms = {
+  uInkColor: { value: new THREE.Color(PALETTE.ink) },
+  uSoil: { value: new THREE.Color(PALETTE.strataSoil) },
+  uSandstone: { value: new THREE.Color(PALETTE.strataSandstone) },
+  uOchre: { value: new THREE.Color(PALETTE.strataOchre) },
+  uBuff: { value: new THREE.Color(PALETTE.strataBuff) },
+  uSage1: { value: new THREE.Color(PALETTE.strataSage1) },
+  uSage2: { value: new THREE.Color(PALETTE.strataSage2) },
+  uWarmWedge: { value: new THREE.Color(PALETTE.strataMantleWarm) },
+  uAstheno: { value: new THREE.Color(PALETTE.strataAstheno) },
+  uVolcAsh1: { value: new THREE.Color(0x9d8f80) },
+  uVolcAsh2: { value: new THREE.Color(0xc9b99e) },
+  uVolcDark: { value: new THREE.Color(0x786c61) },
+  uDeepSub: { value: 1.0 },
+  uPartialMelt: { value: 1.0 },
+  uVolcGrow: { value: 1.0 },
+  uContLeftX: { value: -10.0 },
+  uVolc1X: { value: VOLC1_X },
+  uHalfZ: { value: HALF_Z }
+};
+
+function createCutawayStrataMaterial() {
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.94,
+    metalness: 0.0,
+    emissive: new THREE.Color(0x000000),
+    emissiveIntensity: 0
+  });
+
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, strataUniforms);
+
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+         varying vec3 vWorldPos;
+         varying vec3 vWorldNorm;`
+      )
+      .replace(
+        "#include <project_vertex>",
+        `#include <project_vertex>
+         vec4 myWPos = modelMatrix * vec4(transformed, 1.0);
+         vWorldPos = myWPos.xyz;
+         vWorldNorm = normalize(mat3(modelMatrix) * objectNormal);`
+      );
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+         uniform vec3 uInkColor;
+         uniform vec3 uSoil;
+         uniform vec3 uSandstone;
+         uniform vec3 uOchre;
+         uniform vec3 uBuff;
+         uniform vec3 uSage1;
+         uniform vec3 uSage2;
+         uniform vec3 uWarmWedge;
+         uniform vec3 uAstheno;
+         uniform vec3 uVolcAsh1;
+         uniform vec3 uVolcAsh2;
+         uniform vec3 uVolcDark;
+         uniform float uDeepSub;
+         uniform float uPartialMelt;
+         uniform float uVolcGrow;
+         uniform float uContLeftX;
+         uniform float uVolc1X;
+         uniform float uHalfZ;
+         varying vec3 vWorldPos;
+         varying vec3 vWorldNorm;
+
+         float sHash(vec2 p) {
+           p = fract(p * vec2(127.1, 311.7));
+           p += dot(p, p + 34.5);
+           return fract(p.x * p.y);
+         }
+
+         float inkLine(float val, float target, float pxWidth) {
+           float fw = max(fwidth(val), 0.0005);
+           float d = abs(val - target) / fw;
+           return 1.0 - smoothstep(pxWidth * 0.55, pxWidth * 1.15, d);
+         }`
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+         float x = vWorldPos.x;
+         float y = vWorldPos.y;
+         float z = vWorldPos.z;
+
+         // Gentle stratigraphic fold/dip across the continental block (continuous around corner!)
+         float fold =
+           sin(x * 0.045 + 0.6) * 0.95 +
+           cos(z * 0.055 - 0.3) * 0.65 -
+           smoothstep(-10.0, 26.0, x) * 1.2 +
+           smoothstep(34.0, 62.0, x) * 1.6;
+         float sy = y - fold;
+
+         // Base geological strata column (top-to-bottom vintage textbook cross-section)
+         vec3 col = uAstheno;
+         float line = 0.0;
+
+         // Oceanic side beneath the slab only shows Bovenmantel + Asthenosfeer
+         float isCont = smoothstep(uContLeftX - 1.5, uContLeftX + 1.5, x);
+
+         // Strata boundaries
+         float bAstheno = -17.8;
+         float bSageLow = -14.0;
+         float bBuffThin = -12.6;
+         float bSageMid = -9.6;
+         float bOchreLow = -4.2;
+         float bSandstone = 1.6;
+
+         if (sy >= bSandstone) {
+           col = mix(uSage1, uSandstone, isCont);
+           // Procedural lithographic sandstone stipple dots
+           vec2 cell = floor(vec2(x + z, y) * 3.1);
+           vec2 fcell = fract(vec2(x + z, y) * 3.1) - 0.5;
+           float rnd = sHash(cell);
+           float dotMask = step(0.62, rnd) * (1.0 - smoothstep(0.14, 0.24, length(fcell)));
+           col = mix(col, uInkColor, dotMask * 0.34 * isCont);
+         } else if (sy >= bOchreLow) {
+           col = mix(uSage1, uOchre, isCont);
+           // Subtle fine sedimentary bedding lines inside ochre crust
+           float subBed = inkLine(sy, -1.2, 0.75) * 0.28 * isCont;
+           line = max(line, subBed);
+         } else if (sy >= bSageMid) {
+           col = mix(uSage1, uSage1, 1.0);
+           float subBed = inkLine(sy, -6.9, 0.7) * 0.25;
+           line = max(line, subBed);
+         } else if (sy >= bBuffThin) {
+           col = mix(uSage2, uBuff, isCont);
+         } else if (sy >= bSageLow) {
+           col = uSage2;
+         } else if (sy >= bAstheno) {
+           col = mix(uSage2, uBuff, 0.38);
+         } else {
+           col = uAstheno;
+         }
+
+         // Crisp dark ink stratum boundary lines
+         line = max(line, inkLine(sy, bSandstone, 1.25) * isCont);
+         line = max(line, inkLine(sy, bOchreLow, 1.25) * isCont);
+         line = max(line, inkLine(sy, bSageMid, 1.15));
+         line = max(line, inkLine(sy, bBuffThin, 1.0) * isCont);
+         line = max(line, inkLine(sy, bSageLow, 1.05));
+         line = max(line, inkLine(sy, bAstheno, 1.35));
+
+         // Warm subtle thermal gradient inside the Mantle Wedge above the subducting slab
+         if (uDeepSub > 0.02 && x > 4.0 && x < 42.0 && y < -6.5 && y > -19.5 && z > uHalfZ - 1.5) {
+           float wd = length(vec2((x - 21.0) / 14.5, (y + 13.5) / 6.2));
+           if (wd < 1.0) {
+             float heat = (1.0 - wd * wd) * (0.35 * uDeepSub + 0.45 * uPartialMelt);
+             col = mix(col, uWarmWedge, clamp(heat, 0.0, 0.72));
+           }
+         }
+
+         // Arched volcanic tephra/lava strata inside the sliced Front Cutaway Volcano!
+         if (uVolcGrow > 0.05 && z > uHalfZ - 1.2) {
+           float dxv = x - uVolc1X;
+           // Curved unconformity base rises gently toward the outer cone flanks so layers taper seamlessly
+           float baseArchY = 6.9 + 0.35 * fold + 0.016 * dxv * dxv;
+           if (abs(dxv) < 17.5 && y > baseArchY) {
+             float coneCoord = (y - baseArchY) + abs(dxv) * 0.52;
+             float band = floor(coneCoord / 1.45);
+             float m = mod(band, 3.0);
+             vec3 vCol = (m < 0.5) ? uVolcAsh1 : ((m < 1.5) ? uVolcAsh2 : uVolcDark);
+             float vBlend = smoothstep(baseArchY, baseArchY + 0.45, y) * smoothstep(0.05, 0.35, uVolcGrow);
+             col = mix(col, vCol, vBlend);
+             float vLine = 1.0 - smoothstep(0.55, 1.25, abs(fract(coneCoord / 1.45 - 0.5) - 0.5) / max(fwidth(coneCoord / 1.45), 0.0005));
+             line = max(line, vLine * 0.75 * vBlend);
+             line = max(line, inkLine(y, baseArchY + 0.12, 1.25) * vBlend);
+           }
+         }
+
+         // Fine lithograph paper micro-texture
+         float pGrain = (sHash(floor(vec2(x + z * 0.7, y) * 3.8)) - 0.5) * 0.03;
+         col = clamp(col + vec3(pGrain), 0.0, 1.0);
+
+         // Slightly deepen the right-side cutaway face so isometric corner pops
+         float rightShade = smoothstep(0.5, 0.9, vWorldNorm.x);
+         col *= mix(1.0, 0.89, rightShade);
+
+         diffuseColor.rgb = mix(col, uInkColor, clamp(line * 0.88, 0.0, 0.9));`
+      );
+  };
+
+  return mat;
+}
+
+// ============================================================================
+// 7. SCENE GEOMETRY BUILDERS & CLICKABLE REGISTRY
 // ============================================================================
 const diorama = new THREE.Group();
 scene.add(diorama);
@@ -366,24 +777,31 @@ function registerClickable(mesh, featureId, targetKey, baseColorHex = 0x000000, 
   clickableObjects.push(mesh);
 }
 
-// Helper to create a pre-allocated deformable 3D ribbon prism (topPts & botPts along length N, extruded Z)
-function createDeformableRibbonMesh(numCols, material) {
-  // Vertices per column: 4 corners (frontTop, frontBot, backTop, backBot) -> plus duplicated faces for crisp normals
-  // Simpler & super clean: 4 separate face strips (front, back, top, bottom) + 2 end caps
-  const geom = new THREE.BufferGeometry();
-  const frontCount = numCols * 6;
-  const backCount = numCols * 6;
-  const topCount = numCols * 6;
-  const botCount = numCols * 6;
-  const capCount = 12; // 2 end quads
-  const totalVerts = frontCount + backCount + topCount + botCount + capCount;
+// Soft floating contact shadow underneath the cutaway block
+{
+  const shadowPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(BLOCK_W + 26, CUT_DEPTH + 24),
+    new THREE.MeshBasicMaterial({
+      map: contactShadowTex,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false
+    })
+  );
+  shadowPlane.rotation.x = -Math.PI / 2;
+  shadowPlane.position.set(5, Y_BOT - 2.6, -4);
+  scene.add(shadowPlane);
+}
 
+// Helper: deformable ribbon mesh (4 strips + 2 end caps)
+function createDeformableRibbonMesh(numCols, material) {
+  const geom = new THREE.BufferGeometry();
+  const totalVerts = numCols * 6 * 4 + 12;
   const positions = new Float32Array(totalVerts * 3);
   const uvs = new Float32Array(totalVerts * 2);
   geom.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   geom.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
 
-  // Initialize UV coordinates once
   let uIdx = 0;
   for (let strip = 0; strip < 4; strip++) {
     for (let i = 0; i < numCols; i++) {
@@ -418,7 +836,6 @@ function updateRibbonMesh(ribbon, ptsTop, ptsBot, zFront, zBack) {
     pushTri(c[0], c[1], c[2], b[0], b[1], b[2], d[0], d[1], d[2]);
   };
 
-  // Front face
   for (let i = 0; i < n; i++) {
     pushQuad(
       [ptsTop[i].x, ptsTop[i].y, zFront],
@@ -427,7 +844,6 @@ function updateRibbonMesh(ribbon, ptsTop, ptsBot, zFront, zBack) {
       [ptsBot[i + 1].x, ptsBot[i + 1].y, zFront]
     );
   }
-  // Back face
   for (let i = 0; i < n; i++) {
     pushQuad(
       [ptsTop[i + 1].x, ptsTop[i + 1].y, zBack],
@@ -436,7 +852,6 @@ function updateRibbonMesh(ribbon, ptsTop, ptsBot, zFront, zBack) {
       [ptsBot[i].x, ptsBot[i].y, zBack]
     );
   }
-  // Top face
   for (let i = 0; i < n; i++) {
     pushQuad(
       [ptsTop[i].x, ptsTop[i].y, zBack],
@@ -445,7 +860,6 @@ function updateRibbonMesh(ribbon, ptsTop, ptsBot, zFront, zBack) {
       [ptsTop[i + 1].x, ptsTop[i + 1].y, zFront]
     );
   }
-  // Bottom face
   for (let i = 0; i < n; i++) {
     pushQuad(
       [ptsBot[i].x, ptsBot[i].y, zFront],
@@ -454,7 +868,6 @@ function updateRibbonMesh(ribbon, ptsTop, ptsBot, zFront, zBack) {
       [ptsBot[i + 1].x, ptsBot[i + 1].y, zBack]
     );
   }
-  // Left & Right End Caps
   pushQuad(
     [ptsTop[0].x, ptsTop[0].y, zBack],
     [ptsBot[0].x, ptsBot[0].y, zBack],
@@ -473,125 +886,176 @@ function updateRibbonMesh(ribbon, ptsTop, ptsBot, zFront, zBack) {
   ribbon.geom.computeBoundingSphere();
 }
 
-// --- A. ASTHENOSPHERE (Deep convective mantle y = -34..-17.5) ---
-{
-  const shape = new THREE.Shape();
-  shape.moveTo(-72, -34);
-  shape.lineTo(72, -34);
-  shape.lineTo(72, -17.5);
-  shape.lineTo(-72, -17.5);
-  shape.closePath();
-
-  const geom = new THREE.ExtrudeGeometry(shape, { depth: CUT_DEPTH - 0.2, bevelEnabled: false });
-  geom.translate(0, 0, -(CUT_DEPTH - 0.2) / 2);
-  const mat = new THREE.MeshStandardMaterial({
-    map: asthenoTex,
-    roughness: 0.78,
-    metalness: 0.04,
-    emissive: new THREE.Color(0x9a3412),
-    emissiveIntensity: 0.25
-  });
-  const mesh = new THREE.Mesh(geom, mat);
-  mesh.receiveShadow = true;
-  diorama.add(mesh);
+// Helper: deformable vertical curtain strip along an arbitrary polyline of (x, topY, z) down to botY
+function createCurtainMesh(numSegs, material) {
+  const geom = new THREE.BufferGeometry();
+  const positions = new Float32Array(numSegs * 6 * 3);
+  geom.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  const mesh = new THREE.Mesh(geom, material);
+  mesh.frustumCulled = false;
+  return { mesh, geom, numSegs };
 }
 
-// --- B. DYNAMIC UPPER MANTLE & TEMPERATURE-GRADIENT MANTLE WEDGE ---
-const MANTLE_COLS = 48;
-const MANTLE_ROWS = 12;
-let mantleFrontMesh;
-let mantleFrontGeom;
-let mantleBackMesh;
+function updateCurtainMesh(curtain, topPts, botY, flipWinding = false) {
+  const pos = curtain.geom.attributes.position.array;
+  const n = curtain.numSegs;
+  let k = 0;
+  for (let i = 0; i < n; i++) {
+    const a = topPts[i];
+    const b = topPts[i + 1];
+    if (!flipWinding) {
+      // Tri 1: aTop, aBot, bTop
+      pos[k++] = a.x; pos[k++] = a.y; pos[k++] = a.z;
+      pos[k++] = a.x; pos[k++] = botY; pos[k++] = a.z;
+      pos[k++] = b.x; pos[k++] = b.y; pos[k++] = b.z;
+      // Tri 2: bTop, aBot, bBot
+      pos[k++] = b.x; pos[k++] = b.y; pos[k++] = b.z;
+      pos[k++] = a.x; pos[k++] = botY; pos[k++] = a.z;
+      pos[k++] = b.x; pos[k++] = botY; pos[k++] = b.z;
+    } else {
+      pos[k++] = b.x; pos[k++] = b.y; pos[k++] = b.z;
+      pos[k++] = b.x; pos[k++] = botY; pos[k++] = b.z;
+      pos[k++] = a.x; pos[k++] = a.y; pos[k++] = a.z;
+      pos[k++] = a.x; pos[k++] = a.y; pos[k++] = a.z;
+      pos[k++] = b.x; pos[k++] = botY; pos[k++] = b.z;
+      pos[k++] = a.x; pos[k++] = botY; pos[k++] = a.z;
+    }
+  }
+  curtain.geom.attributes.position.needsUpdate = true;
+  curtain.geom.computeVertexNormals();
+  curtain.geom.computeBoundingSphere();
+}
+
+// Helper: crisp dark-ink polyline
+const inkLineMat = new THREE.LineBasicMaterial({ color: PALETTE.ink });
+const inkLineSoftMat = new THREE.LineBasicMaterial({
+  color: PALETTE.ink,
+  transparent: true,
+  opacity: 0.72
+});
+
+function createInkPolyline(numPts, mat = inkLineMat) {
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute("position", new THREE.BufferAttribute(new Float32Array(numPts * 3), 3));
+  const line = new THREE.Line(geom, mat);
+  line.frustumCulled = false;
+  diorama.add(line);
+  return line;
+}
+
+function setPolylinePoints(line, pts) {
+  const arr = line.geometry.attributes.position.array;
+  for (let i = 0; i < pts.length; i++) {
+    arr[i * 3] = pts[i].x;
+    arr[i * 3 + 1] = pts[i].y;
+    arr[i * 3 + 2] = pts[i].z;
+  }
+  line.geometry.attributes.position.needsUpdate = true;
+}
+
+// --- A. UNIFIED GEOLOGICAL CUTAWAY BLOCK WALLS (FRONT, RIGHT, BACK, LEFT, BOTTOM) ---
+const WALL_X_SEGS = 110;
+const WALL_Z_SEGS = 64;
+const strataMaterial = createCutawayStrataMaterial();
+
+const frontWall = createCurtainMesh(WALL_X_SEGS, strataMaterial);
+const backWall = createCurtainMesh(WALL_X_SEGS, strataMaterial);
+const rightWall = createCurtainMesh(WALL_Z_SEGS, strataMaterial);
+const leftWall = createCurtainMesh(WALL_Z_SEGS, strataMaterial);
+[frontWall, backWall, rightWall, leftWall].forEach((w) => {
+  w.mesh.receiveShadow = true;
+  w.mesh.userData.isCutawayWall = true;
+  diorama.add(w.mesh);
+});
+registerClickable(frontWall.mesh, "continental-plate", "continentalCrust", 0x000000, 0);
+registerClickable(rightWall.mesh, "continental-plate", "continentalCrust", 0x000000, 0);
+registerClickable(frontWall.mesh, "mantle-wedge", "mantleWedge", 0x000000, 0);
+
+// Solid bottom block cap
 {
-  // Back opaque mantle wall + Semi-transparent vertex-colored front thermal gradient grid
-  mantleFrontGeom = new THREE.PlaneGeometry(144, 16.5, MANTLE_COLS, MANTLE_ROWS);
-  mantleFrontGeom.translate(0, -9.25, HALF_Z - 0.06);
-  const count = mantleFrontGeom.attributes.position.count;
-  mantleFrontGeom.setAttribute("color", new THREE.BufferAttribute(new Float32Array(count * 3), 3));
-
-  const mantleMat = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.85,
-    transparent: true,
-    opacity: 0.78,
-    emissive: new THREE.Color(0x000000),
-    emissiveIntensity: 0
-  });
-  mantleFrontMesh = new THREE.Mesh(mantleFrontGeom, mantleMat);
-  diorama.add(mantleFrontMesh);
-  registerClickable(mantleFrontMesh, "mantle-wedge", "mantleWedge", 0x000000, 0);
-
-  // Solid upper mantle block core behind front face
-  const backShape = new THREE.Shape();
-  backShape.moveTo(-72, -17.5);
-  backShape.lineTo(72, -17.5);
-  backShape.lineTo(72, -4.5);
-  backShape.lineTo(-72, -4.5);
-  backShape.closePath();
-  const backGeom = new THREE.ExtrudeGeometry(backShape, { depth: CUT_DEPTH - 0.4, bevelEnabled: false });
-  backGeom.translate(0, 0, -(CUT_DEPTH - 0.4) / 2);
-  mantleBackMesh = new THREE.Mesh(
-    backGeom,
-    new THREE.MeshStandardMaterial({ color: 0x5c724a, roughness: 0.9 })
+  const botCap = new THREE.Mesh(
+    new THREE.PlaneGeometry(BLOCK_W, CUT_DEPTH),
+    new THREE.MeshStandardMaterial({ color: 0x6b3220, roughness: 0.96 })
   );
-  diorama.add(mantleBackMesh);
+  botCap.rotation.x = Math.PI / 2;
+  botCap.position.set(0, Y_BOT, 0);
+  diorama.add(botCap);
 }
 
-// --- C. DYNAMIC THICK OCEANIC PLATE & SUBDUCTING SLAB + SEDIMENT LAYER ---
-const SLAB_SEGS = 52;
-const slabRibbon = createDeformableRibbonMesh(
+// --- B. OCEANIC PLATE & SUBDUCTING SLAB (TWO-BAND CHARCOAL-SLATE LITHOSPHERE) ---
+const SLAB_SEGS = 56;
+const oceanicUpperRibbon = createDeformableRibbonMesh(
   SLAB_SEGS,
   new THREE.MeshStandardMaterial({
-    map: oceanicFlowTex,
-    roughness: 0.65,
-    metalness: 0.12,
-    emissive: new THREE.Color(0x0c2742),
-    emissiveIntensity: 0.18
+    color: PALETTE.oceanicUpper,
+    roughness: 0.92,
+    metalness: 0.02,
+    emissive: new THREE.Color(0x000000),
+    emissiveIntensity: 0
   })
 );
-slabRibbon.mesh.castShadow = true;
-slabRibbon.mesh.receiveShadow = true;
-diorama.add(slabRibbon.mesh);
-registerClickable(slabRibbon.mesh, "oceanic-plate", "oceanicCrust", 0x0c2742, 0.18);
-registerClickable(slabRibbon.mesh, "subduction-zone", "subductionSlab", 0x0c2742, 0.18);
+const oceanicLowerRibbon = createDeformableRibbonMesh(
+  SLAB_SEGS,
+  new THREE.MeshStandardMaterial({
+    color: PALETTE.oceanicLower,
+    roughness: 0.94,
+    metalness: 0.02,
+    emissive: new THREE.Color(0x000000),
+    emissiveIntensity: 0
+  })
+);
+oceanicUpperRibbon.mesh.castShadow = true;
+oceanicUpperRibbon.mesh.receiveShadow = true;
+oceanicLowerRibbon.mesh.receiveShadow = true;
+diorama.add(oceanicUpperRibbon.mesh, oceanicLowerRibbon.mesh);
 
+registerClickable(oceanicUpperRibbon.mesh, "oceanic-plate", "oceanicCrust", 0x000000, 0);
+registerClickable(oceanicLowerRibbon.mesh, "subduction-zone", "subductionSlab", 0x000000, 0);
+oceanicUpperRibbon.mesh.userData.isSlab = true;
+oceanicLowerRibbon.mesh.userData.isSlab = true;
+
+// Trench Sediment / Accretionary Wedge on top of oceanic crust near trench
 const sedimentRibbon = createDeformableRibbonMesh(
   SLAB_SEGS,
   new THREE.MeshStandardMaterial({
-    color: 0xcab993,
-    roughness: 0.92,
-    emissive: new THREE.Color(0x2e2414),
-    emissiveIntensity: 0.08
+    color: PALETTE.sediment,
+    roughness: 0.96,
+    metalness: 0.0,
+    emissive: new THREE.Color(0x000000),
+    emissiveIntensity: 0
   })
 );
 diorama.add(sedimentRibbon.mesh);
-registerClickable(sedimentRibbon.mesh, "trench", "trench", 0x2e2414, 0.08);
+registerClickable(sedimentRibbon.mesh, "trench", "trench", 0x000000, 0);
 
-// High-contrast plate outline edge lines on front cutaway face
-const slabEdgeLineTop = new THREE.Line(
-  new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array((SLAB_SEGS + 1) * 3), 3)),
-  new THREE.LineBasicMaterial({ color: 0x7dd3fc })
-);
-const slabEdgeLineBot = new THREE.Line(
-  new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array((SLAB_SEGS + 1) * 3), 3)),
-  new THREE.LineBasicMaterial({ color: 0x93c5fd })
-);
-diorama.add(slabEdgeLineTop, slabEdgeLineBot);
+// Crisp ink outlines along slab top, basalt-crust seam, slab bottom (front & back) + seafloor ridge lines
+const slabInkTopFront = createInkPolyline(SLAB_SEGS + 1);
+const slabInkMidFront = createInkPolyline(SLAB_SEGS + 1, inkLineSoftMat);
+const slabInkBotFront = createInkPolyline(SLAB_SEGS + 1);
+const slabInkTopBack = createInkPolyline(SLAB_SEGS + 1);
+const slabInkBotBack = createInkPolyline(SLAB_SEGS + 1);
 
-// --- D. DYNAMIC CONTINENTAL PLATE & TERRAIN-INTEGRATED VOLCANO ---
-const CONT_COLS = 92;
-const CONT_ROWS = 48;
-const terrainGeom = new THREE.PlaneGeometry(78, CUT_DEPTH, CONT_COLS, CONT_ROWS);
+// Subtle submerged bathymetric trench contour strokes on the seafloor
+const seafloorBathLines = [];
+for (let i = 0; i < 4; i++) {
+  seafloorBathLines.push(createInkPolyline(24, new THREE.LineBasicMaterial({
+    color: 0x1a2832,
+    transparent: true,
+    opacity: 0.42
+  })));
+}
+
+// --- C. MATTE CONTINENTAL TERRAIN WITH TOPOGRAPHIC CONTOUR SHADER ---
+const CONT_COLS = 110;
+const CONT_ROWS = 64;
+const terrainGeom = new THREE.PlaneGeometry(76, CUT_DEPTH, CONT_COLS, CONT_ROWS);
 terrainGeom.rotateX(-Math.PI / 2);
-terrainGeom.setAttribute("color", new THREE.BufferAttribute(new Float32Array(terrainGeom.attributes.position.count * 3), 3));
+terrainGeom.setAttribute(
+  "color",
+  new THREE.BufferAttribute(new Float32Array(terrainGeom.attributes.position.count * 3), 3)
+);
 
-const terrainMat = new THREE.MeshStandardMaterial({
-  vertexColors: true,
-  roughness: 0.88,
-  metalness: 0.03,
-  emissive: new THREE.Color(0x000000),
-  emissiveIntensity: 0
-});
+const terrainMat = createContourTerrainMaterial();
 const terrainSurfaceMesh = new THREE.Mesh(terrainGeom, terrainMat);
 terrainSurfaceMesh.castShadow = true;
 terrainSurfaceMesh.receiveShadow = true;
@@ -599,286 +1063,349 @@ terrainSurfaceMesh.userData.isTerrainWithVolcano = true;
 diorama.add(terrainSurfaceMesh);
 registerClickable(terrainSurfaceMesh, "volcano", "volcano", 0x000000, 0);
 
-// Dynamic Continental Crust Front Cutaway Wall (semi-transparent to reveal magma chamber & conduits)
-const contRibbon = createDeformableRibbonMesh(
-  CONT_COLS,
-  new THREE.MeshStandardMaterial({
-    color: 0xb7a48f,
-    roughness: 0.86,
-    transparent: true,
-    opacity: 0.72,
-    depthWrite: false,
-    emissive: new THREE.Color(0x1f1710),
-    emissiveIntensity: 0.08
-  })
-);
-diorama.add(contRibbon.mesh);
-registerClickable(contRibbon.mesh, "continental-plate", "continentalCrust", 0x1f1710, 0.08);
+// Crater warm lava pools for BOTH volcanoes (Phase 9-10)
+const craterPoolMat = new THREE.MeshBasicMaterial({ color: PALETTE.magmaOuter });
+const craterPool1 = new THREE.Mesh(new THREE.CircleGeometry(1.15, 20), craterPoolMat);
+craterPool1.rotation.x = -Math.PI / 2;
+const craterPool2 = new THREE.Mesh(new THREE.CircleGeometry(1.45, 24), craterPoolMat);
+craterPool2.rotation.x = -Math.PI / 2;
+diorama.add(craterPool1, craterPool2);
 
-// Lava Crater Pool (emerges smoothly inside summit crater during Phase 9-10)
-const craterPoolMesh = new THREE.Mesh(
-  new THREE.CircleGeometry(1.7, 24),
-  new THREE.MeshBasicMaterial({ color: 0xf97316 })
-);
-craterPoolMesh.rotation.x = -Math.PI / 2;
-diorama.add(craterPoolMesh);
-
-// --- E. DYNAMIC OCEAN VOLUME & SURFACE ---
+// --- D. TRANSLUCENT OCEAN WATER VOLUME + CRISP INK WATER BOX EDGES ---
 const oceanRibbon = createDeformableRibbonMesh(
   SLAB_SEGS,
-  new THREE.MeshPhysicalMaterial({
-    color: 0x0284c7,
-    roughness: 0.15,
+  new THREE.MeshStandardMaterial({
+    color: PALETTE.oceanWaterBody,
+    roughness: 0.32,
+    metalness: 0.04,
     transparent: true,
-    opacity: 0.48,
+    opacity: 0.56,
     depthWrite: false
   })
 );
 diorama.add(oceanRibbon.mesh);
 
-const oceanSurfGeom = new THREE.PlaneGeometry(76, CUT_DEPTH - 0.3, 64, 24);
+const oceanSurfGeom = new THREE.PlaneGeometry(72, CUT_DEPTH - 0.16, 64, 28);
 oceanSurfGeom.rotateX(-Math.PI / 2);
-oceanSurfGeom.translate(-34, 4.2, 0);
-const oceanBaseY = new Float32Array(oceanSurfGeom.attributes.position.count);
-for (let i = 0; i < oceanBaseY.length; i++) oceanBaseY[i] = oceanSurfGeom.attributes.position.getY(i);
+const oceanSurfCols = new Float32Array(oceanSurfGeom.attributes.position.count * 3);
+oceanSurfGeom.setAttribute("color", new THREE.BufferAttribute(oceanSurfCols, 3));
 
 const oceanSurfMesh = new THREE.Mesh(
   oceanSurfGeom,
   new THREE.MeshStandardMaterial({
-    color: 0x0ea5e9,
-    roughness: 0.16,
-    metalness: 0.2,
+    vertexColors: true,
+    roughness: 0.28,
+    metalness: 0.05,
     transparent: true,
-    opacity: 0.82
+    opacity: 0.78,
+    depthWrite: false
   })
 );
 oceanSurfMesh.receiveShadow = true;
 diorama.add(oceanSurfMesh);
 
-// --- F. UNDERGROUND MAGMA SYSTEM (PARTIAL MELTING ZONE, CHAMBER, CONDUITS) ---
-// 1) Partial Melting Zone (Phase 6)
+// Crisp Ligne Claire ink lines framing the translucent water volume
+const waterInkTopRect = createInkPolyline(5);
+const waterInkCorners = new THREE.LineSegments(
+  new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(8 * 3), 3)),
+  inkLineMat
+);
+waterInkCorners.frustumCulled = false;
+diorama.add(waterInkCorners);
+
+// --- E. OUTER BLOCK LIGNE CLAIRE INK OUTLINES ---
+const inkFrontTopRim = createInkPolyline(WALL_X_SEGS + 1);
+const inkBackTopRim = createInkPolyline(WALL_X_SEGS + 1);
+const inkRightTopRim = createInkPolyline(WALL_Z_SEGS + 1);
+const inkLeftTopRim = createInkPolyline(WALL_Z_SEGS + 1);
+const inkBlockBoxLines = new THREE.LineSegments(
+  new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(16 * 3), 3)),
+  inkLineMat
+);
+inkBlockBoxLines.frustumCulled = false;
+diorama.add(inkBlockBoxLines);
+
+// --- F. LIGNE CLAIRE MAGMA SYSTEM ON THE CUTAWAY PLANE ---
+// Helper: builds a 2.5D flat-extruded cutaway magma shape + crisp dark-ink outline right on z = +HALF_Z
+function createCutawayMagmaPiece(shape, zOffset, fillColorHex, outline = true) {
+  const grp = new THREE.Group();
+  const geom = new THREE.ExtrudeGeometry(shape, { depth: 0.26, bevelEnabled: false, curveSegments: 28 });
+  const mat = new THREE.MeshStandardMaterial({
+    color: fillColorHex,
+    roughness: 0.85,
+    metalness: 0.0,
+    emissive: new THREE.Color(fillColorHex),
+    emissiveIntensity: 0.14
+  });
+  const mesh = new THREE.Mesh(geom, mat);
+  mesh.position.z = HALF_Z + zOffset;
+  grp.add(mesh);
+
+  if (outline) {
+    const pts2d = shape.getPoints(48);
+    const pts3d = pts2d.map((pt) => new THREE.Vector3(pt.x, pt.y, HALF_Z + zOffset + 0.28));
+    pts3d.push(pts3d[0].clone());
+    const outLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts3d), inkLineMat);
+    grp.add(outLine);
+  }
+  return { group: grp, mesh, mat };
+}
+
+// 1) Partial Melting Zone (Phase 6) — nestled right above the diving slab in the asthenosphere
 const meltZoneGroup = new THREE.Group();
 diorama.add(meltZoneGroup);
 
-const meltOuterMesh = new THREE.Mesh(
-  new THREE.ExtrudeGeometry(
-    new THREE.Shape()
-      .moveTo(11, -17.0)
-      .quadraticCurveTo(22, -9.8, 35, -9.6)
-      .quadraticCurveTo(36, -15.8, 27, -21.4)
-      .quadraticCurveTo(18, -20.2, 11, -17.0),
-    { depth: CUT_DEPTH + 0.24, bevelEnabled: false }
-  ),
-  new THREE.MeshStandardMaterial({
-    color: 0xf97316,
-    emissive: new THREE.Color(0xea580c),
-    emissiveIntensity: 0.95,
-    transparent: true,
-    opacity: 0.84
-  })
+const meltOuterShape = new THREE.Shape()
+  .moveTo(-10.2, -1.8)
+  .quadraticCurveTo(-2.2, 4.6, 9.6, 3.6)
+  .quadraticCurveTo(11.6, -2.2, 4.8, -5.6)
+  .quadraticCurveTo(-3.2, -5.2, -10.2, -1.8);
+const meltOuter = createCutawayMagmaPiece(meltOuterShape, 0.06, PALETTE.magmaOuter, true);
+meltZoneGroup.add(meltOuter.group);
+
+const meltInnerShape = new THREE.Shape().absellipse(0.4, -0.7, 5.2, 2.2, 0, Math.PI * 2, false, 0);
+const meltInner = createCutawayMagmaPiece(meltInnerShape, 0.14, PALETTE.magmaInner, false);
+meltZoneGroup.add(meltInner.group);
+
+meltZoneGroup.position.set(24.0, -21.2, 0);
+registerClickable(meltOuter.mesh, "partial-melting-zone", "partialMeltingZone", PALETTE.magmaOuter, 0.14);
+registerClickable(meltInner.mesh, "partial-melting-zone", "partialMeltingZone", PALETTE.magmaInner, 0.14);
+
+// 2) Twin Bulbous Magma Chambers (Phase 7) — matching the iconic cutaway illustration!
+const chamber1Group = new THREE.Group();
+chamber1Group.position.set(VOLC1_X, -6.8, 0);
+diorama.add(chamber1Group);
+
+const chamber1Shape = new THREE.Shape()
+  .moveTo(0, 4.1)
+  .bezierCurveTo(3.4, 3.8, 5.2, 1.5, 4.9, -0.9)
+  .bezierCurveTo(4.6, -3.2, 2.2, -4.3, 0, -4.2)
+  .bezierCurveTo(-2.3, -4.2, -4.8, -3.0, -5.0, -0.6)
+  .bezierCurveTo(-5.2, 1.8, -3.2, 3.8, 0, 4.1);
+const chamber1 = createCutawayMagmaPiece(chamber1Shape, 0.2, PALETTE.magmaOuter, true);
+const chamber1Core = createCutawayMagmaPiece(
+  new THREE.Shape().absellipse(0, -0.2, 2.7, 2.0, 0, Math.PI * 2, false, 0),
+  0.25,
+  PALETTE.magmaInner,
+  false
 );
-meltOuterMesh.geometry.translate(0, 0, -(CUT_DEPTH + 0.24) / 2);
-meltZoneGroup.add(meltOuterMesh);
-registerClickable(meltOuterMesh, "partial-melting-zone", "partialMeltingZone", 0xea580c, 0.95);
+chamber1Group.add(chamber1.group, chamber1Core.group);
+registerClickable(chamber1.mesh, "magma-chamber", "magmaChamber", PALETTE.magmaOuter, 0.14);
 
-const meltCoreMesh = new THREE.Mesh(
-  new THREE.ExtrudeGeometry(
-    new THREE.Shape().absellipse(24.5, -15.2, 6.2, 3.0, 0.28, Math.PI * 2 + 0.28, false, 0),
-    { depth: CUT_DEPTH + 0.3, bevelEnabled: false }
-  ),
-  new THREE.MeshStandardMaterial({
-    color: 0xfacc15,
-    emissive: new THREE.Color(0xf97316),
-    emissiveIntensity: 1.35,
-    transparent: true,
-    opacity: 0.92
-  })
+const chamber2Group = new THREE.Group();
+chamber2Group.position.set(32.8, -9.2, 0);
+diorama.add(chamber2Group);
+
+const chamber2Shape = new THREE.Shape()
+  .moveTo(0, 3.2)
+  .bezierCurveTo(2.9, 2.9, 4.3, 1.1, 4.0, -0.9)
+  .bezierCurveTo(3.7, -2.7, 1.7, -3.4, 0, -3.3)
+  .bezierCurveTo(-2.0, -3.3, -4.0, -2.3, -4.1, -0.5)
+  .bezierCurveTo(-4.2, 1.4, -2.6, 3.0, 0, 3.2);
+const chamber2 = createCutawayMagmaPiece(chamber2Shape, 0.2, PALETTE.magmaOuter, true);
+const chamber2Core = createCutawayMagmaPiece(
+  new THREE.Shape().absellipse(0, -0.1, 2.1, 1.5, 0, Math.PI * 2, false, 0),
+  0.25,
+  PALETTE.magmaInner,
+  false
 );
-meltCoreMesh.geometry.translate(0, 0, -(CUT_DEPTH + 0.3) / 2);
-meltZoneGroup.add(meltCoreMesh);
-registerClickable(meltCoreMesh, "partial-melting-zone", "partialMeltingZone", 0xf97316, 1.35);
+chamber2Group.add(chamber2.group, chamber2Core.group);
+registerClickable(chamber2.mesh, "magma-chamber", "magmaChamber", PALETTE.magmaOuter, 0.14);
 
-// Pivot melt zone around its center (24.5, -15.2) so it scales organically as it develops!
-meltOuterMesh.geometry.translate(-24.5, 15.2, 0);
-meltCoreMesh.geometry.translate(-24.5, 15.2, 0);
-meltZoneGroup.position.set(24.5, -15.2, 0);
+// 3) Ink-Outlined Branching Feeder Dikes & Volcanic Necks on the Cutaway Face (Phase 8)
+function createCutawayDike(pts2d, halfWidths, zOffset, phaseRange) {
+  const curve = new THREE.SplineCurve(pts2d);
+  const segs = 36;
+  const leftPts = [];
+  const rightPts = [];
 
-// 2) Magma Chamber (Phase 7)
-const chamberGroup = new THREE.Group();
-chamberGroup.position.set(VOLC_X, -3.0, 0);
-diorama.add(chamberGroup);
-
-const chamberGeom = new THREE.ExtrudeGeometry(
-  new THREE.Shape().absellipse(0, 0, 8.2, 4.1, 0, Math.PI * 2, false, 0),
-  { depth: CUT_DEPTH + 0.32, bevelEnabled: false }
-);
-chamberGeom.translate(0, 0, -(CUT_DEPTH + 0.32) / 2);
-const chamberMesh = new THREE.Mesh(
-  chamberGeom,
-  new THREE.MeshStandardMaterial({
-    color: 0xef4444,
-    emissive: new THREE.Color(0xea580c),
-    emissiveIntensity: 1.25,
-    roughness: 0.25
-  })
-);
-chamberGroup.add(chamberMesh);
-registerClickable(chamberMesh, "magma-chamber", "magmaChamber", 0xea580c, 1.25);
-
-// 3) Animated Magma Pathways / Conduits (Phase 8: Melting Zone -> Chamber -> Volcanic Vent)
-const conduitSpecs = [
-  {
-    pts: [
-      new THREE.Vector3(24.5, -14.8, 24.22),
-      new THREE.Vector3(28.5, -10.4, 24.22),
-      new THREE.Vector3(31.5, -6.5, 24.22),
-      new THREE.Vector3(VOLC_X, -3.0, 24.18)
-    ],
-    radius: 0.72,
-    phaseRange: [6.8, 7.6]
-  },
-  {
-    pts: [
-      new THREE.Vector3(31.0, -13.4, 24.22),
-      new THREE.Vector3(33.5, -9.0, 24.22),
-      new THREE.Vector3(35.0, -5.8, 24.22),
-      new THREE.Vector3(VOLC_X + 0.5, -3.0, 24.18)
-    ],
-    radius: 0.6,
-    phaseRange: [6.9, 7.7]
-  },
-  {
-    pts: [
-      new THREE.Vector3(VOLC_X, -1.2, 24.18),
-      new THREE.Vector3(VOLC_X, 5.2, 21.6),
-      new THREE.Vector3(VOLC_X, 12.2, 17.4),
-      new THREE.Vector3(VOLC_X, 21.2, VOLC_Z)
-    ],
-    radius: 1.1,
-    phaseRange: [7.2, 8.6]
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    const pt = curve.getPoint(t);
+    const tan = curve.getTangent(t).normalize();
+    const nx = -tan.y;
+    const ny = tan.x;
+    const w = THREE.MathUtils.lerp(halfWidths[0], halfWidths[1], t);
+    leftPts.push(new THREE.Vector2(pt.x + nx * w, pt.y + ny * w));
+    rightPts.push(new THREE.Vector2(pt.x - nx * w, pt.y - ny * w));
   }
-];
 
-const conduitTubes = conduitSpecs.map((spec) => {
-  const curve = new THREE.CatmullRomCurve3(spec.pts);
-  const geom = new THREE.TubeGeometry(curve, 44, spec.radius, 12, false);
-  const totalIndices = geom.index ? geom.index.count : geom.attributes.position.count;
+  // Fill triangle strip
+  const fillGeom = new THREE.BufferGeometry();
+  const fillPos = new Float32Array(segs * 6 * 3);
+  let k = 0;
+  const zFill = HALF_Z + zOffset;
+  for (let i = 0; i < segs; i++) {
+    const l0 = leftPts[i], r0 = rightPts[i], l1 = leftPts[i + 1], r1 = rightPts[i + 1];
+    fillPos[k++] = l0.x; fillPos[k++] = l0.y; fillPos[k++] = zFill;
+    fillPos[k++] = r0.x; fillPos[k++] = r0.y; fillPos[k++] = zFill;
+    fillPos[k++] = l1.x; fillPos[k++] = l1.y; fillPos[k++] = zFill;
+    fillPos[k++] = l1.x; fillPos[k++] = l1.y; fillPos[k++] = zFill;
+    fillPos[k++] = r0.x; fillPos[k++] = r0.y; fillPos[k++] = zFill;
+    fillPos[k++] = r1.x; fillPos[k++] = r1.y; fillPos[k++] = zFill;
+  }
+  fillGeom.setAttribute("position", new THREE.BufferAttribute(fillPos, 3));
+  fillGeom.computeVertexNormals();
+
   const mat = new THREE.MeshStandardMaterial({
-    map: magmaFlowTex,
-    color: 0xf97316,
-    emissive: new THREE.Color(0xdc2626),
-    emissiveMap: magmaFlowTex,
-    emissiveIntensity: 1.35,
-    roughness: 0.2
+    color: PALETTE.magmaOuter,
+    roughness: 0.86,
+    emissive: new THREE.Color(PALETTE.magmaOuter),
+    emissiveIntensity: 0.14
   });
-  const mesh = new THREE.Mesh(geom, mat);
+  const mesh = new THREE.Mesh(fillGeom, mat);
   diorama.add(mesh);
-  registerClickable(mesh, "magma-chamber", "magmaChamber", 0xdc2626, 1.35);
-  return { mesh, geom, totalIndices, phaseRange: spec.phaseRange };
-});
+  registerClickable(mesh, "magma-chamber", "magmaChamber", PALETTE.magmaOuter, 0.14);
 
-// Museum Base Plinth
-{
-  const plinth = new THREE.Mesh(
-    new THREE.BoxGeometry(148, 3.0, 52),
-    new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.8 })
+  const zLine = zFill + 0.05;
+  const lineL = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(leftPts.map((p) => new THREE.Vector3(p.x, p.y, zLine))),
+    inkLineMat
   );
-  plinth.position.set(0, -35.5, 0);
-  plinth.receiveShadow = true;
-  scene.add(plinth);
+  const lineR = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(rightPts.map((p) => new THREE.Vector3(p.x, p.y, zLine))),
+    inkLineMat
+  );
+  diorama.add(lineL, lineR);
+
+  return { mesh, lineL, lineR, segs, phaseRange };
 }
 
-// ============================================================================
-// 6. PROFESSIONAL GEOLOGICAL ARROWS & PARTICLES
-// ============================================================================
-const animatedArrows = [];
+const cutawayDikes = [
+  // Root feeder 1: melting zone -> Main Chamber (tucked cleanly behind chamber lip)
+  createCutawayDike(
+    [new THREE.Vector2(20.0, -20.8), new THREE.Vector2(21.4, -15.8), new THREE.Vector2(21.8, -12.0), new THREE.Vector2(VOLC1_X, -9.8)],
+    [1.1, 0.82],
+    0.16,
+    [6.7, 7.5]
+  ),
+  // Small branching root tendril off Root 1
+  createCutawayDike(
+    [new THREE.Vector2(21.5, -15.4), new THREE.Vector2(23.8, -13.6), new THREE.Vector2(25.2, -12.0)],
+    [0.48, 0.12],
+    0.15,
+    [7.0, 7.6]
+  ),
+  // Root feeder 2: melting zone -> Secondary Chamber
+  createCutawayDike(
+    [new THREE.Vector2(27.8, -22.2), new THREE.Vector2(30.0, -17.5), new THREE.Vector2(31.8, -13.8), new THREE.Vector2(32.8, -11.6)],
+    [0.92, 0.68],
+    0.16,
+    [6.85, 7.65]
+  ),
+  // Main Vertical Volcanic Neck: Main Chamber straight up through Front Cutaway Volcano into crater!
+  createCutawayDike(
+    [new THREE.Vector2(VOLC1_X, -3.1), new THREE.Vector2(VOLC1_X + 0.18, 3.0), new THREE.Vector2(VOLC1_X - 0.12, 9.8), new THREE.Vector2(VOLC1_X, 16.5)],
+    [0.86, 0.48],
+    0.18,
+    [7.2, 8.6]
+  ),
+  // Side dikelet off the main volcanic neck inside the cone
+  createCutawayDike(
+    [new THREE.Vector2(VOLC1_X, 7.8), new THREE.Vector2(VOLC1_X - 1.9, 9.6), new THREE.Vector2(VOLC1_X - 3.0, 10.6)],
+    [0.32, 0.08],
+    0.17,
+    [7.7, 8.5]
+  ),
+  // Secondary tapered magma intrusion rising from Chamber 2 into the upper crust (like reference!)
+  createCutawayDike(
+    [new THREE.Vector2(32.8, -6.2), new THREE.Vector2(33.2, -2.5), new THREE.Vector2(33.7, 1.8), new THREE.Vector2(34.0, 4.8)],
+    [0.68, 0.14],
+    0.18,
+    [7.35, 8.4]
+  )
+];
 
-function createArrowMesh(colorHex, scale = 1.0) {
+// ============================================================================
+// 8. VINTAGE TEXTBOOK PROCESS ARROWS, H2O DROPLETS & SMOKE PLUMES
+// ============================================================================
+function createInkArrow(colorHex, scale = 1.0) {
   const g = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({
     color: colorHex,
-    emissive: new THREE.Color(colorHex),
-    emissiveIntensity: 0.45,
-    roughness: 0.3
+    roughness: 0.82,
+    metalness: 0.0
   });
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 2.7, 12), mat);
+  const inkMat = new THREE.MeshBasicMaterial({ color: PALETTE.ink });
+
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 2.5, 10), mat);
   shaft.rotation.z = -Math.PI / 2;
-  const head = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.75, 14), mat);
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.18, 10), inkMat);
+  collar.rotation.z = -Math.PI / 2;
+  collar.position.x = 1.25;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.76, 1.65, 12), mat);
   head.rotation.z = -Math.PI / 2;
-  head.position.x = 1.95;
-  g.add(shaft, head);
+  head.position.x = 1.9;
+
+  g.add(shaft, collar, head);
   g.scale.setScalar(scale);
   return g;
 }
 
-// 1) Plate motion arrows (Oceanic moving right + Continental moving left in Phase 1-2)
 const oceanPlateArrowGroup = [];
 for (let i = 0; i < 3; i++) {
-  const m = createArrowMesh(0x0284c7, 1.05);
+  const m = createInkArrow(PALETTE.arrowOcean, 0.95);
   scene.add(m);
   oceanPlateArrowGroup.push({ mesh: m, offset: i / 3 });
 }
 
 const contPlateArrowGroup = [];
 for (let i = 0; i < 2; i++) {
-  const m = createArrowMesh(0x475569, 1.0);
-  m.rotation.y = Math.PI; // points left (-X)
+  const m = createInkArrow(PALETTE.arrowCont, 0.9);
+  m.rotation.y = Math.PI;
   scene.add(m);
   contPlateArrowGroup.push({ mesh: m, offset: i / 2 });
 }
 
-// 2) Curved Subduction Direction Arrows (dynamically follow current slab curve!)
 const subductionArrows = [];
-for (let i = 0; i < 5; i++) {
-  const m = createArrowMesh(0x0ea5e9, 1.05);
+for (let i = 0; i < 4; i++) {
+  const m = createInkArrow(PALETTE.arrowOcean, 0.92);
   scene.add(m);
-  subductionArrows.push({ mesh: m, offset: i / 5 });
+  subductionArrows.push({ mesh: m, offset: i / 4 });
 }
 
-// 3) Water Transport Arrows (upward from slab into mantle wedge)
 const waterArrows = [];
 [
-  [new THREE.Vector3(10, -18.5, 24.7), new THREE.Vector3(14, -15.2, 24.7), new THREE.Vector3(18, -12.0, 24.7)],
-  [new THREE.Vector3(20, -22.8, 24.7), new THREE.Vector3(22.5, -18.8, 24.7), new THREE.Vector3(25, -15.0, 24.7)]
+  [new THREE.Vector3(6, -18.5, HALF_Z + 0.7), new THREE.Vector3(9.5, -14.8, HALF_Z + 0.7), new THREE.Vector3(12.5, -11.5, HALF_Z + 0.7)],
+  [new THREE.Vector3(14, -22.5, HALF_Z + 0.7), new THREE.Vector3(16.5, -18.5, HALF_Z + 0.7), new THREE.Vector3(18.5, -14.8, HALF_Z + 0.7)]
 ].forEach((pts) => {
   const curve = new THREE.CatmullRomCurve3(pts);
   for (let i = 0; i < 2; i++) {
-    const m = createArrowMesh(0x06b6d4, 0.85);
+    const m = createInkArrow(PALETTE.arrowWater, 0.72);
     scene.add(m);
     waterArrows.push({ mesh: m, curve, offset: i / 2 });
   }
 });
 
-// 4) Magma Ascent Arrows (Melting Zone -> Chamber -> Volcano)
 const magmaArrows = [];
 {
   const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(25, -14.2, 24.72),
-    new THREE.Vector3(31, -8.2, 24.72),
-    new THREE.Vector3(VOLC_X, -2.5, 24.72),
-    new THREE.Vector3(VOLC_X, 7.5, 21.6),
-    new THREE.Vector3(VOLC_X, 18.2, VOLC_Z + 1.4)
+    new THREE.Vector3(19.5, -20.0, HALF_Z + 0.72),
+    new THREE.Vector3(21.8, -13.0, HALF_Z + 0.72),
+    new THREE.Vector3(VOLC1_X, -5.5, HALF_Z + 0.72),
+    new THREE.Vector3(VOLC1_X, 4.5, HALF_Z + 0.72),
+    new THREE.Vector3(VOLC1_X, 13.5, HALF_Z + 0.72)
   ]);
-  for (let i = 0; i < 4; i++) {
-    const m = createArrowMesh(0xea580c, 0.95);
+  for (let i = 0; i < 3; i++) {
+    const m = createInkArrow(PALETTE.arrowMagma, 0.78);
     scene.add(m);
-    magmaArrows.push({ mesh: m, curve, offset: i / 4 });
+    magmaArrows.push({ mesh: m, curve, offset: i / 3 });
   }
 }
 
-// Water H2O particles (Phase 5+)
+// Ink-rimmed H2O droplets rising from the subducting slab into the mantle wedge (Phase 5+)
 const waterParticles = [];
 let waterPointsMesh;
 {
-  const count = 80;
+  const count = 48;
   const geom = new THREE.BufferGeometry();
   const pos = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
     waterParticles.push({
-      x: 6 + Math.random() * 24,
-      y: -18,
-      z: 24.35 + Math.random() * 0.4,
-      speed: 2.1 + Math.random() * 1.8,
+      x: 4 + Math.random() * 20,
+      y: -20,
+      z: HALF_Z + 0.55 + Math.random() * 0.2,
+      speed: 1.8 + Math.random() * 1.4,
       life: Math.random()
     });
   }
@@ -887,7 +1414,7 @@ let waterPointsMesh;
     geom,
     new THREE.PointsMaterial({
       map: waterDotTex,
-      size: 1.5,
+      size: 2.1,
       transparent: true,
       opacity: 0.92,
       depthWrite: false
@@ -896,139 +1423,178 @@ let waterPointsMesh;
   scene.add(waterPointsMesh);
 }
 
-// Magma Pockets / Rising Beads (Phase 7+)
+// Rising warm molten magma pulses tucked neatly inside the cutaway dikes (Phase 7+)
 const magmaBeads = [];
 {
-  const g = new THREE.SphereGeometry(0.75, 12, 12);
-  for (let i = 0; i < 18; i++) {
-    const m = new THREE.Mesh(
-      g,
-      new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: new THREE.Color(0xea580c), emissiveIntensity: 1.6 })
-    );
+  const g = new THREE.SphereGeometry(0.28, 10, 10);
+  const mMat = new THREE.MeshBasicMaterial({ color: 0xeba157 });
+  for (let i = 0; i < 10; i++) {
+    const m = new THREE.Mesh(g, mMat);
     scene.add(m);
-    magmaBeads.push({ mesh: m, t: i / 18, speed: 0.18 + (i % 4) * 0.05 });
+    magmaBeads.push({ mesh: m, t: i / 10, speed: 0.15 + (i % 3) * 0.04, branch: i % 2 });
   }
 }
 
-// Lava & Ash Particles (Phase 10)
+// Subtle warm volcanic embers right at craters (Phase 10)
 const lavaParticles = [];
 let lavaPoints;
 {
-  const count = 90;
+  const count = 44;
   const geom = new THREE.BufferGeometry();
   const pos = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
-    lavaParticles.push({ x: VOLC_X, y: 20, z: VOLC_Z, vx: 0, vy: 0, vz: 0, age: Math.random() * 2, maxAge: 1.4 + Math.random() });
+    lavaParticles.push({
+      volc: i % 2,
+      x: VOLC2_X,
+      y: 20,
+      z: VOLC2_Z,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      age: Math.random() * 1.8,
+      maxAge: 1.2 + Math.random() * 0.9
+    });
   }
   geom.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   lavaPoints = new THREE.Points(
     geom,
-    new THREE.PointsMaterial({ map: lavaDotTex, size: 1.6, transparent: true, opacity: 0.92, depthWrite: false })
+    new THREE.PointsMaterial({ map: lavaDotTex, size: 1.4, transparent: true, opacity: 0.85, depthWrite: false })
   );
   scene.add(lavaPoints);
 }
 
+// Illustrative stippled smoke plumes drifting from BOTH volcano craters (Phase 9-10)
 const smokeSprites = [];
-for (let i = 0; i < 32; i++) {
-  const sp = new THREE.Sprite(
-    new THREE.SpriteMaterial({ map: smokeDotTex, color: 0x94a3b8, transparent: true, opacity: 0, depthWrite: false })
-  );
-  scene.add(sp);
-  smokeSprites.push({
-    sprite: sp,
-    age: (i / 32) * 4.8,
-    maxAge: 4.5 + Math.random() * 1.2,
-    vx: (Math.random() - 0.45) * 1.4,
-    vy: 4.2 + Math.random() * 2.0,
-    vz: (Math.random() - 0.5) * 1.2
-  });
+for (let v = 0; v < 2; v++) {
+  const puffs = v === 0 ? 16 : 22;
+  for (let i = 0; i < puffs; i++) {
+    const sp = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: smokePuffTex,
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false
+      })
+    );
+    scene.add(sp);
+    smokeSprites.push({
+      volc: v,
+      sprite: sp,
+      age: (i / puffs) * 4.2,
+      maxAge: 3.8 + Math.random() * 1.1,
+      vx: 1.6 + Math.random() * 0.9,
+      vy: (v === 0 ? 2.8 : 3.4) + Math.random() * 1.1,
+      vz: -0.6 + (Math.random() - 0.5) * 0.8
+    });
+  }
 }
 
 // ============================================================================
-// 7. UPDATE DYNAMIC GEOLOGY ACROSS PROGRESS (0..10)
+// 9. REBUILD DYNAMIC CUTAWAY GEOLOGY ACROSS PHASES 1–10
 // ============================================================================
 let currentSlabCurve = null;
 
 function rebuildDynamicGeology(p) {
   const prm = getPhaseParams(p);
+  const contLeftX = -10 + prm.plateShiftRight;
 
-  // 1. Slab & Sediment Ribbons
-  const { ptsTop, ptsBot } = computeSlabProfile(p, SLAB_SEGS);
-  updateRibbonMesh(slabRibbon, ptsTop, ptsBot, HALF_Z + 0.14, -(HALF_Z + 0.14));
+  // Update GLSL strata uniforms
+  strataUniforms.uDeepSub.value = prm.deepSub;
+  strataUniforms.uPartialMelt.value = prm.partialMelt;
+  strataUniforms.uVolcGrow.value = prm.volcanoGrow;
+  strataUniforms.uContLeftX.value = contLeftX;
 
-  // Edge outline lines
-  const topLineArr = slabEdgeLineTop.geometry.attributes.position.array;
-  const botLineArr = slabEdgeLineBot.geometry.attributes.position.array;
-  for (let i = 0; i <= SLAB_SEGS; i++) {
-    topLineArr[i * 3] = ptsTop[i].x;
-    topLineArr[i * 3 + 1] = ptsTop[i].y;
-    topLineArr[i * 3 + 2] = HALF_Z + 0.18;
-    botLineArr[i * 3] = ptsBot[i].x;
-    botLineArr[i * 3 + 1] = ptsBot[i].y;
-    botLineArr[i * 3 + 2] = HALF_Z + 0.18;
+  // 1. Oceanic Slab (Upper Basalt Crust + Lower Lithosphere) & Accretionary Sediment
+  const { ptsTop, ptsMid, ptsBot } = computeSlabProfile(p, SLAB_SEGS);
+  updateRibbonMesh(oceanicUpperRibbon, ptsTop, ptsMid, HALF_Z + 0.14, -(HALF_Z + 0.14));
+  updateRibbonMesh(oceanicLowerRibbon, ptsMid, ptsBot, HALF_Z + 0.12, -(HALF_Z + 0.12));
+
+  // Update crisp ink outlines on the oceanic slab
+  setPolylinePoints(slabInkTopFront, ptsTop.map((pt) => new THREE.Vector3(pt.x, pt.y, HALF_Z + 0.2)));
+  setPolylinePoints(slabInkMidFront, ptsMid.map((pt) => new THREE.Vector3(pt.x, pt.y, HALF_Z + 0.19)));
+  setPolylinePoints(slabInkBotFront, ptsBot.map((pt) => new THREE.Vector3(pt.x, pt.y, HALF_Z + 0.19)));
+  setPolylinePoints(slabInkTopBack, ptsTop.map((pt) => new THREE.Vector3(pt.x, pt.y, -(HALF_Z + 0.2))));
+  setPolylinePoints(slabInkBotBack, ptsBot.map((pt) => new THREE.Vector3(pt.x, pt.y, -(HALF_Z + 0.19))));
+
+  // Subtle submerged bathymetric contour ridges along the trench bend
+  const flatEnd = -20 + prm.approach * 10;
+  for (let b = 0; b < seafloorBathLines.length; b++) {
+    const bx = flatEnd - 15 + b * 3.8;
+    const samplePt = ptsTop.find((pt) => pt.x >= bx) || ptsTop[ptsTop.length - 1];
+    const linePts = [];
+    for (let j = 0; j < 24; j++) {
+      const bz = -HALF_Z + 1.0 + (j / 23) * (CUT_DEPTH - 2.0);
+      const wiggle = Math.sin(bz * 0.22 + b * 1.4) * 0.9;
+      linePts.push(new THREE.Vector3(bx + wiggle, samplePt.y + 0.45, bz));
+    }
+    setPolylinePoints(seafloorBathLines[b], linePts);
   }
-  slabEdgeLineTop.geometry.attributes.position.needsUpdate = true;
-  slabEdgeLineBot.geometry.attributes.position.needsUpdate = true;
 
   currentSlabCurve = new THREE.CatmullRomCurve3(
-    ptsTop.map((pt, i) => new THREE.Vector3((pt.x + ptsBot[i].x) * 0.5, (pt.y + ptsBot[i].y) * 0.5, HALF_Z + 0.35))
+    ptsTop.map((pt, i) => new THREE.Vector3((pt.x + ptsBot[i].x) * 0.5, (pt.y + ptsBot[i].y) * 0.5, HALF_Z + 0.58))
   );
 
-  // Sediment layer on top of oceanic crust (thickens near trench as accretionary wedge)
+  // Trench Sediment / Accretionary Wedge
   const sedTop = ptsTop.map((pt, i) => {
-    const isNearTrench = pt.x > -18 && pt.x < -2 ? smoothstep(-18, -8, pt.x) * (1 - smoothstep(-6, 4, pt.x)) : 0;
-    const thickness = i > SLAB_SEGS * 0.72 ? 0.35 : 0.75 + isNearTrench * 1.5 * (prm.bend + prm.shallowSub);
-    return new THREE.Vector2(pt.x, pt.y + thickness);
+    const nearTrench = pt.x > -22 && pt.x < -3 ? smoothstep(-22, -13, pt.x) * (1 - smoothstep(-9, 0, pt.x)) : 0;
+    const thick = i > SLAB_SEGS * 0.68 ? 0.18 : 0.45 + nearTrench * 1.65 * (prm.bend + prm.shallowSub * 0.7);
+    return new THREE.Vector2(pt.x, pt.y + thick);
   });
-  updateRibbonMesh(sedimentRibbon, sedTop, ptsTop, HALF_Z + 0.1, -(HALF_Z + 0.1));
+  updateRibbonMesh(sedimentRibbon, sedTop, ptsTop, HALF_Z + 0.08, -(HALF_Z + 0.08));
 
-  // 2. Ocean Water Volume spanning from x = -72 to the moving coastline (including Phase 1 ocean gap)
-  const coastX = 2.0 + prm.plateShiftRight;
-  const waterTop = [];
-  const waterBot = [];
-  for (let i = 0; i <= SLAB_SEGS; i++) {
-    const wx = -72 + (i / SLAB_SEGS) * (coastX + 72);
-    // Find seafloor depth at wx (follows slab top where plate exists, or -4.2 in the Phase 1 inter-plate gap)
-    let floorY = -3.8;
-    const lastFlatPt = ptsTop.find((pt) => pt.x >= wx);
-    if (wx <= ptsTop[SLAB_SEGS].x && lastFlatPt) {
-      floorY = Math.min(lastFlatPt.y + 0.65, 4.1);
-    }
-    waterTop.push(new THREE.Vector2(wx, 4.2));
-    waterBot.push(new THREE.Vector2(wx, Math.min(floorY, 4.1)));
-  }
-  updateRibbonMesh(oceanRibbon, waterTop, waterBot, HALF_Z - 0.1, -(HALF_Z - 0.1));
+  // Helper to sample seafloor top Y at any x <= contLeftX
+  const sampleSeafloorY = (x) => {
+    const found = ptsTop.find((pt) => pt.x >= x);
+    if (x <= ptsTop[SLAB_SEGS].x && found) return found.y;
+    return -3.8;
+  };
 
-  // 3. Dynamic Continental Terrain + Integrated Volcano Deformation
+  // 2. Dynamic Matte Continental Terrain + Cartographic Atlas Biome Coloring
   const tPos = terrainGeom.attributes.position;
   const tCol = terrainGeom.attributes.color;
-  const colSand = new THREE.Color(0xd6c7a1);
-  const colPlain = new THREE.Color(0x6b9061);
-  const colHill = new THREE.Color(0x8a7d6d);
-  const colVolc = new THREE.Color(0x695a52);
-  const colCrater = new THREE.Color(0xea580c);
+  const colShelf = new THREE.Color(PALETTE.shelfSub);
+  const colForest = new THREE.Color(PALETTE.forestDeep);
+  const colForestMid = new THREE.Color(PALETTE.forestMid);
+  const colBuff = new THREE.Color(PALETTE.ridgeBuff);
+  const colOchre = new THREE.Color(PALETTE.ridgeOchre);
+  const colVolc = new THREE.Color(PALETTE.volcAsh);
+  const colVolcDark = new THREE.Color(PALETTE.volcDark);
+  const colCrater = new THREE.Color(PALETTE.magmaOuter);
   const tmpC = new THREE.Color();
 
+  const contSpan = X_MAX - contLeftX;
   for (let i = 0; i < tPos.count; i++) {
-    const rawX = i % (CONT_COLS + 1);
-    const rawZ = Math.floor(i / (CONT_COLS + 1));
-    const lx = -4 + (rawX / CONT_COLS) * 78 + prm.plateShiftRight;
-    const lz = -HALF_Z + (rawZ / CONT_ROWS) * CUT_DEPTH;
+    const ix = i % (CONT_COLS + 1);
+    const iz = Math.floor(i / (CONT_COLS + 1));
+    const lx = contLeftX + (ix / CONT_COLS) * contSpan;
+    const lz = -HALF_Z + (iz / CONT_ROWS) * CUT_DEPTH;
     const y = getContinentalY(lx, lz, p);
 
-    tPos.setXYZ(i, Math.min(lx, 74), y + 0.03, lz);
+    tPos.setXYZ(i, lx, y + 0.02, lz);
 
-    const distVolc = Math.hypot(lx - VOLC_X, lz - VOLC_Z);
-    if (prm.volcanoGrow > 0.6 && distVolc < 2.0) {
-      tmpC.copy(colVolc).lerp(colCrater, smoothstep(8.4, 9.2, p));
-    } else if (prm.volcanoGrow > 0.15 && distVolc < 11.5 && y > 9.0) {
-      tmpC.copy(colHill).lerp(colVolc, prm.volcanoGrow * 0.85);
-    } else if (lx < 4.5 + prm.plateShiftRight && y < 4.6) {
-      tmpC.copy(colSand);
-    } else if (y < 7.6) {
-      tmpC.copy(colPlain);
+    const dV1 = Math.hypot(lx - VOLC1_X, lz - VOLC1_Z);
+    const dV2 = Math.hypot(lx - VOLC2_X, lz - VOLC2_Z);
+    // Organic forest treeline threshold with cartographic edge irregularity
+    const treeNoise = Math.sin(lx * 0.34 + lz * 0.28) * 0.45 + Math.cos(lx * 0.65 - lz * 0.44) * 0.22;
+    const treeLineY = 6.7 + treeNoise;
+
+    if (y < WATER_Y - 0.15) {
+      tmpC.copy(colShelf).lerp(colForest, smoothstep(WATER_Y - 2.6, WATER_Y - 0.15, y) * 0.35);
+    } else if (prm.volcanoGrow > 0.55 && (dV1 < 1.55 || dV2 < 1.85)) {
+      tmpC.copy(colVolcDark).lerp(colCrater, smoothstep(8.5, 9.4, p) * 0.72);
+    } else if (prm.volcanoGrow > 0.15 && ((dV1 < 10.5 && y > 8.5) || (dV2 < 12.5 && y > 9.0))) {
+      const coneFade = smoothstep(8.2, 15.5, y) * prm.volcanoGrow;
+      tmpC.copy(colBuff).lerp(colVolc, coneFade * 0.78).lerp(colVolcDark, smoothstep(13.5, 20.5, y) * 0.45);
+    } else if (y < treeLineY) {
+      // Deep muted vintage forest green coastal & inland lowland belts!
+      const fMix = smoothstep(WATER_Y, treeLineY, y);
+      tmpC.copy(colForest).lerp(colForestMid, fMix * 0.45);
     } else {
-      tmpC.copy(colPlain).lerp(colHill, smoothstep(7.2, 11.5, y));
+      // Warm cartographic parchment-buff highland ridges!
+      const hMix = smoothstep(treeLineY, treeLineY + 0.55, y);
+      const peakMix = smoothstep(8.5, 13.5, y);
+      tmpC.copy(colForestMid).lerp(colBuff, hMix).lerp(colOchre, peakMix * 0.55);
     }
     tCol.setXYZ(i, tmpC.r, tmpC.g, tmpC.b);
   }
@@ -1036,68 +1602,158 @@ function rebuildDynamicGeology(p) {
   tCol.needsUpdate = true;
   terrainGeom.computeVertexNormals();
 
-  // Matching Continental Cutaway Wall
-  const contTop = [];
-  const contBot = [];
-  for (let i = 0; i <= CONT_COLS; i++) {
-    const cx = -4 + (i / CONT_COLS) * 78 + prm.plateShiftRight;
-    const clampedX = Math.min(cx, 74);
-    contTop.push(new THREE.Vector2(clampedX, getContinentalY(clampedX, HALF_Z, p)));
-    contBot.push(new THREE.Vector2(clampedX, getContinentalMohoY(clampedX, p)));
+  // 3. Unified Seamless Geological Cutaway Block Walls (Front, Back, Right, Left)
+  const frontTopPts = [];
+  const backTopPts = [];
+  for (let i = 0; i <= WALL_X_SEGS; i++) {
+    const x = X_MIN + (i / WALL_X_SEGS) * BLOCK_W;
+    const yf = x >= contLeftX ? getContinentalY(x, HALF_Z, p) : sampleSeafloorY(x);
+    const yb = x >= contLeftX ? getContinentalY(x, -HALF_Z, p) : sampleSeafloorY(x);
+    frontTopPts.push(new THREE.Vector3(x, yf, HALF_Z));
+    backTopPts.push(new THREE.Vector3(x, yb, -HALF_Z));
   }
-  updateRibbonMesh(contRibbon, contTop, contBot, HALF_Z, -HALF_Z);
+  updateCurtainMesh(frontWall, frontTopPts, Y_BOT, false);
+  updateCurtainMesh(backWall, backTopPts, Y_BOT, true);
 
-  // Crater lava pool follows rising volcano summit height
-  const summitY = getContinentalY(VOLC_X, VOLC_Z, p);
-  craterPoolMesh.visible = prm.volcanoGrow > 0.55;
-  craterPoolMesh.position.set(VOLC_X, summitY + 0.25, VOLC_Z);
-  craterPoolMesh.scale.setScalar(smoothstep(8.4, 9.2, p));
-
-  // 4. Dynamic Mantle Wedge & Temperature Gradient Colors
-  const mPos = mantleFrontGeom.attributes.position;
-  const mCol = mantleFrontGeom.attributes.color;
-  const coolMantle = new THREE.Color(0x5b7349);
-  const warmMantle = new THREE.Color(0xb8762c);
-  const hotAstheno = new THREE.Color(0xd95326);
-  const cTmp = new THREE.Color();
-
-  for (let i = 0; i < mPos.count; i++) {
-    const mx = mPos.getX(i);
-    const my = mPos.getY(i);
-    // Vertical thermal gradient (-1 -> -17.5)
-    const depthNorm = THREE.MathUtils.clamp((-1.0 - my) / 16.5, 0, 1);
-    cTmp.copy(coolMantle).lerp(hotAstheno, depthNorm * 0.85);
-
-    // Mantle wedge heating above the deep slab (Phase 4+)
-    if (prm.deepSub > 0.01 && mx > 4 && mx < 42 && my < -5 && my > -21) {
-      const wedgeDist = Math.hypot((mx - 23) / 16, (my + 13.5) / 7.5);
-      if (wedgeDist < 1.0) {
-        const heat = (1 - wedgeDist) * (0.45 * prm.deepSub + 0.45 * prm.partialMelt);
-        cTmp.lerp(warmMantle, THREE.MathUtils.clamp(heat, 0, 0.92));
-      }
-    }
-    mCol.setXYZ(i, cTmp.r, cTmp.g, cTmp.b);
+  const rightTopPts = [];
+  const leftTopPts = [];
+  for (let j = 0; j <= WALL_Z_SEGS; j++) {
+    const z = -HALF_Z + (j / WALL_Z_SEGS) * CUT_DEPTH;
+    rightTopPts.push(new THREE.Vector3(X_MAX, getContinentalY(X_MAX, z, p), z));
+    leftTopPts.push(new THREE.Vector3(X_MIN, sampleSeafloorY(X_MIN), z));
   }
-  mCol.needsUpdate = true;
+  updateCurtainMesh(rightWall, rightTopPts, Y_BOT, true);
+  updateCurtainMesh(leftWall, leftTopPts, Y_BOT, false);
 
-  // 5. Partial Melting Zone (Phase 6)
+  // Update outer Ligne Claire ink outlines hugging the terrain & cutaway block corners
+  setPolylinePoints(inkFrontTopRim, frontTopPts.map((v) => new THREE.Vector3(v.x, v.y + 0.06, HALF_Z + 0.06)));
+  setPolylinePoints(inkBackTopRim, backTopPts.map((v) => new THREE.Vector3(v.x, v.y + 0.06, -HALF_Z - 0.06)));
+  setPolylinePoints(inkRightTopRim, rightTopPts.map((v) => new THREE.Vector3(X_MAX + 0.06, v.y + 0.06, v.z)));
+  setPolylinePoints(inkLeftTopRim, leftTopPts.map((v) => new THREE.Vector3(X_MIN - 0.06, v.y + 0.06, v.z)));
+
+  const boxArr = inkBlockBoxLines.geometry.attributes.position.array;
+  const yfL = frontTopPts[0].y;
+  const yfR = frontTopPts[WALL_X_SEGS].y;
+  const ybL = backTopPts[0].y;
+  const ybR = backTopPts[WALL_X_SEGS].y;
+  const eps = 0.08;
+  const segsBox = [
+    // 4 vertical block corner ink lines
+    [X_MIN - eps, Y_BOT, HALF_Z + eps], [X_MIN - eps, yfL, HALF_Z + eps],
+    [X_MAX + eps, Y_BOT, HALF_Z + eps], [X_MAX + eps, yfR, HALF_Z + eps],
+    [X_MAX + eps, Y_BOT, -HALF_Z - eps], [X_MAX + eps, ybR, -HALF_Z - eps],
+    [X_MIN - eps, Y_BOT, -HALF_Z - eps], [X_MIN - eps, ybL, -HALF_Z - eps],
+    // 4 bottom block perimeter ink lines
+    [X_MIN - eps, Y_BOT, HALF_Z + eps], [X_MAX + eps, Y_BOT, HALF_Z + eps],
+    [X_MAX + eps, Y_BOT, HALF_Z + eps], [X_MAX + eps, Y_BOT, -HALF_Z - eps],
+    [X_MAX + eps, Y_BOT, -HALF_Z - eps], [X_MIN - eps, Y_BOT, -HALF_Z - eps],
+    [X_MIN - eps, Y_BOT, -HALF_Z - eps], [X_MIN - eps, Y_BOT, HALF_Z + eps]
+  ];
+  for (let i = 0; i < segsBox.length; i++) {
+    boxArr[i * 3] = segsBox[i][0];
+    boxArr[i * 3 + 1] = segsBox[i][1];
+    boxArr[i * 3 + 2] = segsBox[i][2];
+  }
+  inkBlockBoxLines.geometry.attributes.position.needsUpdate = true;
+
+  // 4. Translucent Ocean Water Volume + Crisp Water Box Ink Outlines
+  const coastX = 4.5 + prm.plateShiftRight;
+  const waterTop = [];
+  const waterBot = [];
+  for (let i = 0; i <= SLAB_SEGS; i++) {
+    const wx = X_MIN + (i / SLAB_SEGS) * (coastX - X_MIN);
+    let floorY = wx < contLeftX ? sampleSeafloorY(wx) + 0.35 : getContinentalY(wx, HALF_Z, p) - 0.1;
+    floorY = Math.min(floorY, WATER_Y - 0.04);
+    waterTop.push(new THREE.Vector2(wx, WATER_Y));
+    waterBot.push(new THREE.Vector2(wx, floorY));
+  }
+  updateRibbonMesh(oceanRibbon, waterTop, waterBot, HALF_Z - 0.04, -(HALF_Z - 0.04));
+
+  // Position & shade ocean top surface (deep Prussian teal -> lighter shallow coastal blue)
+  const oPos = oceanSurfGeom.attributes.position;
+  const oCol = oceanSurfGeom.attributes.color;
+  const cDeep = new THREE.Color(PALETTE.oceanWaterTop);
+  const cShallow = new THREE.Color(PALETTE.oceanWaterShallow);
+  const waterW = coastX - X_MIN;
+  for (let i = 0; i < oPos.count; i++) {
+    const ix = i % 65;
+    const iz = Math.floor(i / 65);
+    const ox = X_MIN + (ix / 64) * waterW;
+    const oz = -(HALF_Z - 0.06) + (iz / 28) * (CUT_DEPTH - 0.12);
+    oPos.setXYZ(i, ox, WATER_Y, oz);
+
+    const shallowT = smoothstep(coastX - 16, coastX - 1, ox);
+    tmpC.copy(cDeep).lerp(cShallow, shallowT * 0.78);
+    oCol.setXYZ(i, tmpC.r, tmpC.g, tmpC.b);
+  }
+  oPos.needsUpdate = true;
+  oCol.needsUpdate = true;
+  oceanSurfGeom.computeVertexNormals();
+
+  // Crisp ink frame around the translucent water box
+  setPolylinePoints(waterInkTopRect, [
+    new THREE.Vector3(X_MIN, WATER_Y + 0.04, HALF_Z),
+    new THREE.Vector3(coastX, WATER_Y + 0.04, HALF_Z),
+    new THREE.Vector3(coastX, WATER_Y + 0.04, -HALF_Z),
+    new THREE.Vector3(X_MIN, WATER_Y + 0.04, -HALF_Z),
+    new THREE.Vector3(X_MIN, WATER_Y + 0.04, HALF_Z)
+  ]);
+  const wArr = waterInkCorners.geometry.attributes.position.array;
+  const seaL = sampleSeafloorY(X_MIN);
+  const wSegs = [
+    [X_MIN, seaL, HALF_Z], [X_MIN, WATER_Y + 0.04, HALF_Z],
+    [X_MIN, seaL, -HALF_Z], [X_MIN, WATER_Y + 0.04, -HALF_Z],
+    [X_MIN, WATER_Y + 0.04, HALF_Z], [X_MIN, WATER_Y + 0.04, -HALF_Z],
+    [coastX, Math.min(getContinentalY(coastX, HALF_Z, p), WATER_Y), HALF_Z], [coastX, WATER_Y + 0.04, HALF_Z]
+  ];
+  for (let i = 0; i < wSegs.length; i++) {
+    wArr[i * 3] = wSegs[i][0];
+    wArr[i * 3 + 1] = wSegs[i][1];
+    wArr[i * 3 + 2] = wSegs[i][2];
+  }
+  waterInkCorners.geometry.attributes.position.needsUpdate = true;
+
+  // 5. Crater Lava Pools for both volcanoes
+  const s1Y = getContinentalY(VOLC1_X, VOLC1_Z - 0.6, p);
+  const s2Y = getContinentalY(VOLC2_X, VOLC2_Z, p);
+  const showCrater = prm.volcanoGrow > 0.55;
+  const cScale = smoothstep(8.4, 9.25, p);
+  craterPool1.visible = showCrater;
+  craterPool1.position.set(VOLC1_X, s1Y + 0.22, VOLC1_Z - 0.4);
+  craterPool1.scale.setScalar(cScale);
+  craterPool2.visible = showCrater;
+  craterPool2.position.set(VOLC2_X, s2Y + 0.28, VOLC2_Z);
+  craterPool2.scale.setScalar(cScale);
+
+  // 6. Partial Melting Zone (Phase 6)
   meltZoneGroup.visible = prm.partialMelt > 0.02;
-  meltZoneGroup.scale.setScalar(0.15 + prm.partialMelt * 0.85);
+  meltZoneGroup.scale.setScalar(0.14 + prm.partialMelt * 0.86);
 
-  // 6. Magma Chamber (Phase 7)
-  chamberGroup.visible = prm.magmaForm > 0.02;
-  chamberGroup.scale.setScalar(0.12 + prm.magmaForm * 0.88);
+  // 7. Twin Bulbous Magma Chambers (Phase 7)
+  chamber1Group.visible = prm.magmaForm > 0.02;
+  chamber1Group.scale.setScalar(0.12 + prm.magmaForm * 0.88);
+  const c2Grow = smoothstep(6.2, 7.2, p);
+  chamber2Group.visible = c2Grow > 0.02;
+  chamber2Group.scale.setScalar(0.12 + c2Grow * 0.88);
 
-  // 7. Magma Migration Conduits growing upward (Phase 8)
-  conduitTubes.forEach((ct) => {
-    const grow = smoothstep(ct.phaseRange[0], ct.phaseRange[1], p);
-    ct.mesh.visible = grow > 0.02;
-    ct.geom.setDrawRange(0, Math.floor(ct.totalIndices * grow));
+  // 8. Branching Magma Dikes & Volcanic Necks (Phase 8)
+  cutawayDikes.forEach((dike) => {
+    const grow = smoothstep(dike.phaseRange[0], dike.phaseRange[1], p);
+    const vis = grow > 0.02;
+    dike.mesh.visible = vis;
+    dike.lineL.visible = vis;
+    dike.lineR.visible = vis;
+    if (vis) {
+      const segsVisible = Math.max(1, Math.floor(dike.segs * grow));
+      dike.mesh.geometry.setDrawRange(0, segsVisible * 6);
+      dike.lineL.geometry.setDrawRange(0, segsVisible + 1);
+      dike.lineR.geometry.setDrawRange(0, segsVisible + 1);
+    }
   });
 }
 
 // ============================================================================
-// 8. CLICK-TO-EXPLAIN RAYCASTING & LABELS
+// 10. CLICK-TO-EXPLAIN RAYCASTING & LABELS
 // ============================================================================
 const raycaster = new THREE.Raycaster();
 const pointerNDC = new THREE.Vector2();
@@ -1105,16 +1761,25 @@ let pointerDown = { x: 0, y: 0 };
 
 function resolveHitFeatureId(hit) {
   if (!hit) return null;
+  const pt = hit.point;
   if (hit.object.userData.isTerrainWithVolcano) {
     const prm = getPhaseParams(simState.progress);
-    const pt = hit.point;
-    if (prm.volcanoGrow > 0.3 && Math.hypot(pt.x - VOLC_X, pt.z - VOLC_Z) < 13 && pt.y > 8) {
+    const nearV1 = Math.hypot(pt.x - VOLC1_X, pt.z - VOLC1_Z) < 11 && pt.y > 7.5;
+    const nearV2 = Math.hypot(pt.x - VOLC2_X, pt.z - VOLC2_Z) < 14 && pt.y > 8.0;
+    if (prm.volcanoGrow > 0.3 && (nearV1 || nearV2)) {
       return "volcano";
     }
     return "continental-plate";
   }
-  if (hit.object === slabRibbon.mesh) {
-    return hit.point.x > -8 ? "subduction-zone" : "oceanic-plate";
+  if (hit.object.userData.isSlab) {
+    return pt.x > -10 ? "subduction-zone" : "oceanic-plate";
+  }
+  if (hit.object.userData.isCutawayWall) {
+    if (pt.y < -5.5 && pt.y > -18.5 && pt.x > 2 && pt.x < 42) {
+      return "mantle-wedge";
+    }
+    if (pt.y >= -5.5) return "continental-plate";
+    return null;
   }
   return hit.object.userData.featureId || null;
 }
@@ -1177,7 +1842,7 @@ btnCloseFeature.addEventListener("click", () => {
   featurePanel.classList.add("hidden");
 });
 
-// Clickable 3D Labels
+// Clickable Vintage Atlas 3D Labels
 const labelElements = LABELS_DATA.map((lbl) => {
   const el = document.createElement("div");
   el.className = "geo-label";
@@ -1193,7 +1858,7 @@ const labelElements = LABELS_DATA.map((lbl) => {
 });
 
 // ============================================================================
-// 9. TIMELINE SLIDER & 10-PHASE UI CONTROLS
+// 11. TIMELINE SLIDER & 10-PHASE CONTROLS
 // ============================================================================
 function buildPhaseTicks() {
   phaseTicksEl.innerHTML = "";
@@ -1221,7 +1886,6 @@ function syncPhaseUI() {
 
   [...phaseTicksEl.children].forEach((el, i) => el.classList.toggle("active", i === idx));
 
-  // Highlight causal chain bar
   chainNodes.forEach((node) => {
     const nodePhase = Number(node.dataset.phase);
     node.classList.toggle("current", idx >= nodePhase && idx <= nodePhase + 1);
@@ -1243,6 +1907,11 @@ timelineSlider.addEventListener("input", () => {
 });
 
 function setPlayState(playing) {
+  if (playing && simState.progress >= 9.3) {
+    simState.progress = 0.0;
+    timelineSlider.value = "0.00";
+    syncPhaseUI();
+  }
   simState.isPlaying = playing;
   btnPlay.classList.toggle("primary", playing);
   btnPause.classList.toggle("primary", !playing);
@@ -1281,7 +1950,7 @@ window.addEventListener("keydown", (e) => {
 });
 
 // ============================================================================
-// 10. ANIMATION & RENDER LOOP
+// 12. ANIMATION & RENDER LOOP
 // ============================================================================
 const projVec = new THREE.Vector3();
 const UNIT_X = new THREE.Vector3(1, 0, 0);
@@ -1303,43 +1972,39 @@ function updateRuntimeAnimations(dt) {
     simState.lastBuiltProgress = simState.progress;
   }
 
-  // Animated oceanic flow stripes & magma stream flow
-  oceanicFlowTex.offset.x -= dt * (0.28 + 0.32 * prm.approach);
-  magmaFlowTex.offset.x -= dt * 0.7;
-
-  // 1) Plate motion arrows (Phase 1-2)
-  const showConvergeArrows = p < 2.2;
+  // 1) Convergence Arrows (Phase 1-2)
+  const showConverge = p < 2.1;
   oceanPlateArrowGroup.forEach((a) => {
-    a.mesh.visible = showConvergeArrows;
-    if (!showConvergeArrows) return;
-    a.offset = (a.offset + dt * 0.28) % 1;
-    a.mesh.position.set(-56 + a.offset * 34, 0.8, HALF_Z + 0.4);
+    a.mesh.visible = showConverge;
+    if (!showConverge) return;
+    a.offset = (a.offset + dt * 0.25) % 1;
+    a.mesh.position.set(-54 + a.offset * 30, 0.2, HALF_Z + 0.75);
   });
   contPlateArrowGroup.forEach((a) => {
     a.mesh.visible = p < 1.8;
     if (!a.mesh.visible) return;
-    a.offset = (a.offset + dt * 0.28) % 1;
-    a.mesh.position.set(42 - a.offset * 24 + prm.plateShiftRight, 6.2, HALF_Z + 0.4);
+    a.offset = (a.offset + dt * 0.25) % 1;
+    a.mesh.position.set(38 - a.offset * 22 + prm.plateShiftRight, 5.2, HALF_Z + 0.75);
   });
 
-  // 2) Curved Subduction Arrows along live slab curve (Phase 2+)
+  // 2) Subduction Arrows along the live diving slab (Phase 2+)
   const showSubArrows = p >= 1.2 && currentSlabCurve;
   subductionArrows.forEach((a) => {
     a.mesh.visible = showSubArrows;
     if (!showSubArrows) return;
-    a.offset = (a.offset + dt * 0.14) % 1;
+    a.offset = (a.offset + dt * 0.11) % 1;
     const pos = currentSlabCurve.getPointAt(a.offset);
     const tan = currentSlabCurve.getTangentAt(a.offset).normalize();
     a.mesh.position.copy(pos);
     a.mesh.quaternion.setFromUnitVectors(UNIT_X, tan);
   });
 
-  // 3) Water Release Arrows & H2O particles (Phase 5+)
+  // 3) Water Release Arrows & H2O Droplets (Phase 5+)
   const showWater = prm.waterRelease > 0.1;
   waterArrows.forEach((a) => {
     a.mesh.visible = showWater;
     if (!showWater) return;
-    a.offset = (a.offset + dt * 0.34) % 1;
+    a.offset = (a.offset + dt * 0.28) % 1;
     const pos = a.curve.getPointAt(a.offset);
     const tan = a.curve.getTangentAt(a.offset).normalize();
     a.mesh.position.copy(pos);
@@ -1351,32 +2016,32 @@ function updateRuntimeAnimations(dt) {
     const wPos = waterPointsMesh.geometry.attributes.position;
     for (let i = 0; i < waterParticles.length; i++) {
       const wp = waterParticles[i];
-      wp.life += dt * 0.45;
+      wp.life += dt * 0.42;
       if (wp.life >= 1) {
         wp.life = 0;
-        wp.x = 6 + Math.random() * 24;
-        wp.y = -8.5 - (wp.x + 12) * 0.56;
+        wp.x = 3 + Math.random() * 19;
+        wp.y = -9.5 - (wp.x + 8) * 0.62;
       }
       wp.y += wp.speed * dt;
-      wp.x += Math.sin(t * 2.5 + i) * 0.4 * dt;
+      wp.x += Math.sin(t * 2.2 + i) * 0.35 * dt;
       wPos.setXYZ(i, wp.x, wp.y, wp.z);
     }
     wPos.needsUpdate = true;
   }
 
-  // 4) Pulsing Partial Melting Zone (Phase 6+)
+  // 4) Gentle warm vintage pulse on Partial Melting Zone & Magma Chambers
   if (prm.partialMelt > 0.02) {
-    const pulse = 0.5 + 0.5 * Math.sin(t * 3.4);
-    meltOuterMesh.material.emissiveIntensity = 0.8 + pulse * 0.45;
-    meltCoreMesh.material.emissiveIntensity = 1.15 + pulse * 0.6;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 2.6);
+    meltOuter.mat.emissiveIntensity = 0.12 + pulse * 0.12;
+    meltInner.mat.emissiveIntensity = 0.22 + pulse * 0.18;
   }
 
-  // 5) Magma Ascent Arrows & Beads (Phase 7-8+)
+  // 5) Magma Ascent Arrows & Rising Globules (Phase 7-8+)
   const showMagmaFlow = prm.magmaRise > 0.08;
   magmaArrows.forEach((a) => {
     a.mesh.visible = showMagmaFlow;
     if (!showMagmaFlow) return;
-    a.offset = (a.offset + dt * 0.24) % 1;
+    a.offset = (a.offset + dt * 0.19) % 1;
     const pos = a.curve.getPointAt(a.offset);
     const tan = a.curve.getTangentAt(a.offset).normalize();
     a.mesh.position.copy(pos);
@@ -1389,15 +2054,25 @@ function updateRuntimeAnimations(dt) {
     b.t = (b.t + dt * b.speed) % 1;
     const maxClimb = 0.35 + prm.magmaRise * 0.65;
     const frac = b.t * maxClimb;
-    b.mesh.position.set(
-      THREE.MathUtils.lerp(25.5, VOLC_X, Math.min(frac * 1.8, 1)),
-      THREE.MathUtils.lerp(-14.5, 20.5, frac),
-      frac < 0.35 ? 24.3 : THREE.MathUtils.lerp(24.3, VOLC_Z, (frac - 0.35) / 0.65)
-    );
+    if (b.branch === 0) {
+      b.mesh.position.set(
+        THREE.MathUtils.lerp(20.6, VOLC1_X, Math.min(frac * 2.5, 1)),
+        THREE.MathUtils.lerp(-20.0, 15.6, frac),
+        HALF_Z + 0.24
+      );
+    } else {
+      b.mesh.position.set(
+        THREE.MathUtils.lerp(28.5, 33.7, frac),
+        THREE.MathUtils.lerp(-21.5, 3.6, frac),
+        HALF_Z + 0.24
+      );
+    }
   });
 
-  // 6) Active Volcano Lava & Ash Plume (Phase 9-10)
-  const summitY = getContinentalY(VOLC_X, VOLC_Z, p);
+  // 6) Active Volcano Embers & Illustrative Stippled Smoke Plumes (Phase 9-10)
+  const s1Y = getContinentalY(VOLC1_X, VOLC1_Z - 0.6, p);
+  const s2Y = getContinentalY(VOLC2_X, VOLC2_Z, p);
+
   lavaPoints.visible = prm.activeErupt > 0.1;
   if (lavaPoints.visible) {
     const lPos = lavaPoints.geometry.attributes.position;
@@ -1406,16 +2081,17 @@ function updateRuntimeAnimations(dt) {
       lp.age += dt;
       if (lp.age >= lp.maxAge) {
         lp.age = 0;
-        lp.x = VOLC_X + (Math.random() - 0.5) * 1.4;
-        lp.y = summitY + 0.3;
-        lp.z = VOLC_Z + (Math.random() - 0.5) * 1.4;
+        const isV1 = lp.volc === 0;
+        lp.x = (isV1 ? VOLC1_X : VOLC2_X) + (Math.random() - 0.5) * 1.1;
+        lp.y = (isV1 ? s1Y : s2Y) + 0.3;
+        lp.z = (isV1 ? VOLC1_Z - 0.5 : VOLC2_Z) + (Math.random() - 0.5) * 1.1;
         const ang = Math.random() * Math.PI * 2;
-        const spd = 1.4 + Math.random() * 4.2;
+        const spd = 0.8 + Math.random() * 2.2;
         lp.vx = Math.cos(ang) * spd;
         lp.vz = Math.sin(ang) * spd;
-        lp.vy = 9.0 + Math.random() * 8.0 * prm.activeErupt;
+        lp.vy = 4.5 + Math.random() * 4.5 * prm.activeErupt;
       }
-      lp.vy -= 14.0 * dt;
+      lp.vy -= 9.5 * dt;
       lp.x += lp.vx * dt;
       lp.y += lp.vy * dt;
       lp.z += lp.vz * dt;
@@ -1432,24 +2108,30 @@ function updateRuntimeAnimations(dt) {
     s.age += dt;
     if (s.age >= s.maxAge) s.age = 0;
     const f = s.age / s.maxAge;
+    const isV1 = s.volc === 0;
+    const baseX = isV1 ? VOLC1_X : VOLC2_X;
+    const baseY = isV1 ? s1Y + 0.5 : s2Y + 0.6;
+    const baseZ = isV1 ? VOLC1_Z - 0.4 : VOLC2_Z;
+
     s.sprite.position.set(
-      VOLC_X + s.vx * s.age * 1.5 + f * 3.5,
-      summitY + 0.5 + s.vy * s.age,
-      VOLC_Z + s.vz * s.age * 1.3
+      baseX + s.vx * s.age * (0.9 + f * 0.7),
+      baseY + s.vy * s.age * (1.0 - f * 0.25),
+      baseZ + s.vz * s.age
     );
-    s.sprite.scale.setScalar(2.4 + f * 11.0);
-    s.sprite.material.opacity = Math.sin(f * Math.PI) * (0.25 + 0.35 * prm.activeErupt);
+    const scaleBase = isV1 ? 2.2 : 2.8;
+    const scaleGrow = isV1 ? 6.8 : 9.4;
+    s.sprite.scale.setScalar(scaleBase + f * scaleGrow);
+    s.sprite.material.opacity = Math.sin(f * Math.PI) * (0.45 + 0.35 * prm.activeErupt);
   });
 
-  // Gentle ocean waves
+  // Gentle soft water surface ripple
   const oPos = oceanSurfGeom.attributes.position;
   for (let i = 0; i < oPos.count; i++) {
     const ox = oPos.getX(i);
     const oz = oPos.getZ(i);
-    oPos.setY(i, oceanBaseY[i] + Math.sin(ox * 0.2 - t * 2.0 + oz * 0.08) * 0.2);
+    oPos.setY(i, WATER_Y + Math.sin(ox * 0.16 - t * 1.4 + oz * 0.09) * 0.09);
   }
   oPos.needsUpdate = true;
-  oceanSurfGeom.computeVertexNormals();
 }
 
 function updateHighlightsAndLabels() {
@@ -1462,8 +2144,8 @@ function updateHighlightsAndLabels() {
     entry.meshes.forEach((mesh) => {
       if (!mesh.material || !mesh.material.emissive) return;
       if (isHit) {
-        mesh.material.emissive.setHex(0x38bdf8);
-        mesh.material.emissiveIntensity = Math.max(entry.baseIntensity + 0.35, 0.5);
+        mesh.material.emissive.setHex(0x8a6d3b);
+        mesh.material.emissiveIntensity = Math.max(entry.baseIntensity + 0.22, 0.26);
       } else {
         mesh.material.emissive.copy(entry.baseColor);
         mesh.material.emissiveIntensity = entry.baseIntensity;
@@ -1483,11 +2165,10 @@ function updateHighlightsAndLabels() {
       continue;
     }
 
-    // Dynamic Volcano label height as volcano grows out of terrain
     if (item.data.id === "lbl-volcano") {
-      item.worldPos.set(VOLC_X, getContinentalY(VOLC_X, VOLC_Z, simState.progress) + 3.2, VOLC_Z);
+      item.worldPos.set(VOLC2_X, getContinentalY(VOLC2_X, VOLC2_Z, simState.progress) + 3.8, VOLC2_Z);
     } else if (item.data.id === "lbl-continental") {
-      item.worldPos.set(48 + prm.plateShiftRight, 8.2, HALF_Z + 0.2);
+      item.worldPos.set(44 + prm.plateShiftRight, getContinentalY(44 + prm.plateShiftRight, HALF_Z, simState.progress) + 1.2, HALF_Z + 0.4);
     }
 
     projVec.copy(item.worldPos).project(camera);
@@ -1510,7 +2191,7 @@ function updateHighlightsAndLabels() {
 }
 
 // ============================================================================
-// 11. RESIZE & MAIN LOOP
+// 13. RESIZE & MAIN RENDER LOOP
 // ============================================================================
 window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -1519,8 +2200,9 @@ window.addEventListener("resize", () => {
 });
 
 buildPhaseTicks();
+timelineSlider.value = simState.progress.toFixed(2);
 syncPhaseUI();
-setPlayState(true);
+setPlayState(false);
 rebuildDynamicGeology(simState.progress);
 
 let prevTime = performance.now();
@@ -1533,7 +2215,7 @@ function animate(now) {
   if (camLerpActive) {
     camera.position.lerp(camGoalPos, 1 - Math.exp(-5.0 * dt));
     controls.target.lerp(camGoalTarget, 1 - Math.exp(-5.0 * dt));
-    if (camera.position.distanceTo(camGoalPos) < 0.25) camLerpActive = false;
+    if (camera.position.distanceTo(camGoalPos) < 0.3) camLerpActive = false;
   }
 
   controls.update();

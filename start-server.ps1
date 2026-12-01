@@ -18,6 +18,9 @@ $MimeTypes = @{
   ".ico"  = "image/x-icon"
 }
 
+[System.Net.ServicePointManager]::DefaultConnectionLimit = 16
+$WbCache = @{}
+
 Write-Host "GeoAtlas 3D (Interactieve Aardrijkskunde) draait op http://localhost:$Port/"
 Write-Host "Druk op Ctrl+C om te stoppen."
 
@@ -28,6 +31,44 @@ try {
     $Response = $Context.Response
 
     $RelPath = $Request.Url.AbsolutePath.TrimStart('/')
+    if ($RelPath.StartsWith("api/worldbank/")) {
+      $WbSubPath = $Request.Url.PathAndQuery.Substring("/api/worldbank".Length)
+      $WbUrl = "https://api.worldbank.org/v2$WbSubPath"
+      try {
+        if ($WbCache.ContainsKey($WbUrl)) {
+          $WbBytes = $WbCache[$WbUrl]
+        } else {
+          $HttpReq = [System.Net.HttpWebRequest]::Create($WbUrl)
+          $HttpReq.Method = "GET"
+          $HttpReq.Timeout = 10000
+          $HttpReq.ReadWriteTimeout = 10000
+          $HttpReq.UserAgent = "GeoAtlas3D-Edu/1.0"
+          $HttpResp = $HttpReq.GetResponse()
+          $Stream = $HttpResp.GetResponseStream()
+          $Ms = New-Object System.IO.MemoryStream
+          $Stream.CopyTo($Ms)
+          $WbBytes = $Ms.ToArray()
+          $Ms.Close()
+          $Stream.Close()
+          $HttpResp.Close()
+          if ($WbBytes.Length -gt 20) { $WbCache[$WbUrl] = $WbBytes }
+        }
+        $Response.StatusCode = 200
+        $Response.ContentType = "application/json; charset=utf-8"
+        $Response.AddHeader("Access-Control-Allow-Origin", "*")
+        $Response.AddHeader("Cache-Control", "public, max-age=600")
+        $Response.ContentLength64 = $WbBytes.Length
+        $Response.OutputStream.Write($WbBytes, 0, $WbBytes.Length)
+      } catch {
+        $Response.StatusCode = 502
+        $ErrBuf = [System.Text.Encoding]::UTF8.GetBytes('{"error":"World Bank API timeout or unreachable"}')
+        $Response.ContentType = "application/json; charset=utf-8"
+        $Response.OutputStream.Write($ErrBuf, 0, $ErrBuf.Length)
+      }
+      $Response.Close()
+      continue
+    }
+
     if ([string]::IsNullOrEmpty($RelPath)) { $RelPath = "index.html" }
     $RelPath = [System.Uri]::UnescapeDataString($RelPath).Replace('/', [System.IO.Path]::DirectorySeparatorChar)
     $FullPath = [System.IO.Path]::GetFullPath((Join-Path $Root $RelPath))

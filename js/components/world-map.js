@@ -960,7 +960,7 @@ window.GeoWorldMap = (function () {
 
       drawerEl.innerHTML = `
         <div>
-          <div class="drawer-region-kicker">${continentId === 'all' ? 'Wereldkaart · 8 modellen' : `${matchingModels.length} relevante 3D-modellen`}</div>
+          <div class="drawer-region-kicker">${continentId === 'all' ? `Wereldkaart · ${models.length} modellen` : `${matchingModels.length} relevante 3D-modellen`}</div>
           <h3 class="drawer-region-title">${continent.name}</h3>
           <p class="drawer-region-desc">${continent.description}</p>
         </div>

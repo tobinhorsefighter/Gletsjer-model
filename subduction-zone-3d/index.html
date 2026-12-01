@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Subductiezone — Interactieve 3D Geologische Simulatie</title>
+  <title>Subductiezone — Isometrisch 3D Geologisch Blokdiagram</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script type="importmap">
     {
@@ -18,18 +21,18 @@
   <div id="app">
     <canvas id="scene-canvas"></canvas>
 
-    <!-- 3D Geprojecteerde Labels -->
+    <!-- 3D Geprojecteerde Atlaslabels -->
     <div id="labels-layer"></div>
 
-    <!-- Wetenschappelijke Bovenbalk -->
+    <!-- Cartografische Bovenbalk -->
     <header id="top-bar" class="sci-panel">
       <div class="brand">
         <div class="sci-mark" aria-hidden="true">
           <span></span><span></span><span></span>
         </div>
         <div>
-          <h1>Simulatie van Tektonische Subductie</h1>
-          <p class="subtitle">3D Convergente Plaatgrens &amp; Ontwikkeling van Vulkanische Boog</p>
+          <h1>Subductiezone · Geologisch Blokdiagram</h1>
+          <p class="subtitle">Convergente plaatgrens, diepzeetrog &amp; vulkanische boog</p>
         </div>
       </div>
 
@@ -52,7 +55,7 @@
 
       <div class="top-controls">
         <button id="btn-labels" class="sci-btn active" title="Labels aan/uit zetten (L)">Labels: AAN</button>
-        <button id="btn-reset-cam" class="sci-btn" title="Herstel 45°-helikopteraanzicht (R)">45°-aanzicht</button>
+        <button id="btn-reset-cam" class="sci-btn" title="Herstel isometrisch blokoverzicht (R)">Isometrisch</button>
       </div>
     </header>
 
@@ -70,7 +73,7 @@
 
       <div class="legend-grid">
         <div class="legend-item"><i class="swatch oceanic"></i> Oceanische Plaat</div>
-        <div class="legend-item"><i class="swatch continent"></i> Continentale Plaat</div>
+        <div class="legend-item"><i class="swatch continent"></i> Continentale Korst</div>
         <div class="legend-item"><i class="swatch mantle"></i> Bovenmantel</div>
         <div class="legend-item"><i class="swatch astheno"></i> Asthenosfeer</div>
         <div class="legend-item"><i class="swatch melt"></i> Smelting / Magma</div>
@@ -94,7 +97,7 @@
       Klik om te inspecteren: <strong id="hover-name">Onderdeel</strong>
     </div>
 
-    <!-- Onderste Tijdlijn & Helikoptercamera-bediening -->
+    <!-- Onderste Tijdlijn & Camera-bediening -->
     <footer id="timeline-bar" class="sci-panel">
       <div class="timeline-top-row">
         <div class="timeline-controls">
@@ -111,14 +114,14 @@
         </div>
 
         <div class="camera-presets">
-          <button class="cam-btn active" data-preset="overview">45° Overzicht</button>
+          <button class="cam-btn active" data-preset="overview">Isometrisch</button>
           <button class="cam-btn" data-preset="trench">Diepzeetrog</button>
-          <button class="cam-btn" data-preset="mantle">Ondergronds</button>
-          <button class="cam-btn" data-preset="volcano">Vulkaan</button>
+          <button class="cam-btn" data-preset="mantle">Doorsnede</button>
+          <button class="cam-btn" data-preset="volcano">Vulkaanboog</button>
         </div>
       </div>
       <div class="controls-hint">
-        Helikopter-orbitcamera: Sleep om te draaien • Scroll om te zoomen • Rechtermuisknop om te pannen • Versleep de tijdlijn of klik op een aardlaag voor uitleg
+        Isometrisch blokdiagram: Sleep om te draaien • Scroll om te zoomen • Rechtermuisknop om te pannen • Klik op een aardlaag of vulkaan voor uitleg
       </div>
     </footer>
   </div>

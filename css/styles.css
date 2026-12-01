@@ -2122,3 +2122,456 @@ img {
     transition: none !important;
   }
 }
+
+/* ==========================================================================
+   BEVOLKINGSDATA PAGINA (Live World Bank Open Data)
+   Dezelfde rustige editorial/atlas-stijl als de hoofdpagina
+   ========================================================================== */
+.pop-kpi-strip {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 960px;
+}
+
+.pop-kpi-value {
+  font-family: var(--font-serif);
+  font-size: clamp(1.35rem, 2.1vw, 1.8rem);
+  font-weight: 500;
+  color: var(--ink-ocean);
+  line-height: 1.15;
+  margin-top: 2px;
+}
+
+.pop-kpi-sub {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.7rem;
+}
+
+.pop-indicator-bar {
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+}
+
+.pop-map-frame {
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.pop-map-readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 18px;
+  background: var(--bg-paper);
+  border-bottom: 1px solid var(--border-hairline);
+  min-height: 44px;
+  flex-wrap: wrap;
+}
+
+.pop-readout-country {
+  font-family: var(--font-serif);
+  font-size: 1.04rem;
+  font-weight: 500;
+  color: var(--ink-ocean);
+}
+
+.pop-readout-value {
+  color: var(--green-deep);
+  font-weight: 500;
+}
+
+.pop-choropleth-wrap {
+  aspect-ratio: 2.15 / 1;
+  background-color: #B0D7EC;
+}
+
+.choro-country {
+  stroke: #35586C;
+  stroke-width: 0.45;
+  cursor: pointer;
+  transition: fill 220ms ease, stroke-width 150ms ease;
+}
+
+.choro-country:hover {
+  stroke: #122634;
+  stroke-width: 1.15;
+}
+
+.choro-country.is-selected {
+  stroke: #122634;
+  stroke-width: 1.45;
+}
+
+.pop-map-legend-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 18px;
+  background: var(--bg-paper);
+  border-top: 1px solid var(--border-hairline);
+  flex-wrap: wrap;
+}
+
+.choro-scale {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.choro-scale-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  color: var(--slate-volcanic);
+}
+
+.choro-swatch {
+  width: 14px;
+  height: 11px;
+  border-radius: 2px;
+  border: 1px solid rgba(18, 38, 52, 0.22);
+}
+
+/* Country Analysis & Historical Chart */
+.pop-quick-picks {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.pop-analysis-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 0.92fr) minmax(0, 1.55fr);
+  gap: 24px;
+  align-items: stretch;
+}
+
+.pop-profile-card,
+.pop-chart-card {
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+}
+
+.pop-profile-card {
+  padding: 20px 22px;
+  gap: 16px;
+}
+
+.pop-select-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.pop-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pop-label {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--slate-muted);
+}
+
+.pop-select {
+  width: 100%;
+  padding: 7px 10px;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  color: var(--ink-ocean);
+  background: var(--bg-paper);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+}
+
+.pop-select:focus {
+  outline: 2px solid var(--green-deep);
+  outline-offset: 1px;
+}
+
+.pop-profile-header {
+  padding-top: 4px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.pop-profile-name {
+  font-family: var(--font-serif);
+  font-size: 1.55rem;
+  font-weight: 500;
+  color: var(--ink-ocean);
+  line-height: 1.2;
+  margin-top: 3px;
+}
+
+.pop-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pop-metric-tile {
+  padding: 10px 12px;
+  background: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+}
+
+.pop-metric-tile-label {
+  display: block;
+  font-size: 0.73rem;
+  color: var(--slate-muted);
+}
+
+.pop-metric-tile-val {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.96rem;
+  font-weight: 500;
+  color: var(--ink-ocean);
+}
+
+.pop-metric-tile-year {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.68rem;
+  color: var(--slate-muted);
+}
+
+.pop-dtm-note {
+  margin-top: auto;
+}
+
+/* Chart Card */
+.pop-chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--bg-paper);
+  flex-wrap: wrap;
+}
+
+.pop-chart-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pop-chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.76rem;
+  color: var(--slate-volcanic);
+  padding: 8px 0;
+}
+
+.chart-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chart-legend-line {
+  width: 16px;
+  height: 2.5px;
+  display: inline-block;
+}
+
+.pop-chart-stage {
+  flex: 1;
+  padding: 18px 18px 10px;
+  min-height: 330px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.pop-loading-note {
+  font-size: 0.88rem;
+  color: var(--slate-muted);
+}
+
+.pop-chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.pop-chart-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--border-hairline);
+  background: var(--bg-paper);
+  flex-wrap: wrap;
+}
+
+/* Searchable & Sortable Country Table */
+.pop-table-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.pop-search-wrap {
+  flex: 1;
+  min-width: 240px;
+  max-width: 360px;
+}
+
+.pop-search-input {
+  width: 100%;
+  padding: 8px 12px;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  color: var(--ink-ocean);
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+}
+
+.pop-search-input:focus {
+  outline: 2px solid var(--green-deep);
+  outline-offset: 1px;
+}
+
+.pop-table-wrap {
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card);
+  overflow-x: auto;
+}
+
+.pop-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.87rem;
+}
+
+.pop-table th {
+  text-align: left;
+  padding: 11px 14px;
+  background: var(--bg-paper);
+  border-bottom: 1px solid var(--border-strong);
+  font-weight: 500;
+  color: var(--slate-volcanic);
+  white-space: nowrap;
+}
+
+.pop-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-hairline);
+  color: var(--ink-ocean);
+  vertical-align: middle;
+}
+
+.pop-table th.num,
+.pop-table td.num {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 0.81rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pop-table th.col-rank,
+.pop-table td.col-rank {
+  width: 44px;
+  color: var(--slate-muted);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+}
+
+.pop-table tbody tr {
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.pop-table tbody tr:hover {
+  background: var(--bg-paper);
+}
+
+.pop-table tbody tr.is-active-row {
+  background: var(--green-tint);
+}
+
+.pop-table-country-name {
+  font-weight: 500;
+  color: var(--ink-ocean);
+}
+
+.pop-table-region {
+  font-size: 0.8rem;
+  color: var(--slate-muted);
+}
+
+.pop-table-loading {
+  text-align: center;
+  padding: 36px 16px !important;
+  color: var(--slate-muted) !important;
+}
+
+.sort-btn {
+  font-size: inherit;
+  font-weight: 500;
+  color: var(--slate-volcanic);
+}
+
+.sort-btn:hover,
+.sort-btn.is-active {
+  color: var(--ink-ocean);
+}
+
+.growth-pos {
+  color: var(--green-deep);
+}
+
+.growth-neg {
+  color: #9A3426;
+}
+
+@media (max-width: 1060px) {
+  .pop-analysis-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pop-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .pop-kpi-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .pop-select-row {
+    grid-template-columns: 1fr;
+  }
+}

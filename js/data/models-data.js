@@ -7,16 +7,16 @@ window.GEO_ATLAS_DATA = {
     {
       id: 'all',
       name: 'Wereldwijd overzicht',
-      subtitle: 'Alle acht interactieve 3D-modellen',
+      subtitle: 'Alle zes interactieve 3D-modellen',
       viewBox: [0, 0, 1000, 500],
       description: 'Selecteer een continent op de kaart om direct naar de bijbehorende geologische en klimatologische 3D-modellen in te zoomen.'
     },
     {
       id: 'europa',
       name: 'Europa',
-      subtitle: 'Alpen, Zuid-Limburg, Dinarische Karst & Rijn-Maasdelta',
+      subtitle: 'Alpen, Mid-Atlantische Rug & Rijn-Maasdelta',
       viewBox: [425, 45, 200, 155],
-      description: 'Europa biedt op korte afstand een rijke afwisseling van jonge plooiingsgebergten, kalksteenplateaus, glaciale dalen en rivierdelta’s.'
+      description: 'Europa biedt op korte afstand een rijke afwisseling van jonge plooiingsgebergten, glaciale dalen, vulkanisme en rivierdelta’s.'
     },
     {
       id: 'zuid-amerika',
@@ -42,9 +42,9 @@ window.GEO_ATLAS_DATA = {
     {
       id: 'azie',
       name: 'Azië',
-      subtitle: 'Ring van Vuur, stratovulkanen, karsttorens & Himalaya',
+      subtitle: 'Ring van Vuur, stratovulkanen, rivierdelta’s & Himalaya',
       viewBox: [570, 45, 360, 245],
-      description: 'Thuisbasis van actieve eilandbogen zoals Japan en Indonesië, grootschalige rivierdelta’s en het Zuid-Chinese karstlandschap.'
+      description: 'Thuisbasis van actieve eilandbogen zoals Japan en Indonesië, grootschalige rivierdelta’s en het hoogste plooiingsgebergte op aarde.'
     },
     {
       id: 'oceanie',
@@ -70,7 +70,7 @@ window.GEO_ATLAS_DATA = {
       continents: ['zuid-amerika', 'azie', 'noord-amerika', 'oceanie'],
       mapPin: { x: 282, y: 318, label: 'Peru-Chilitrog' },
       previewImage: 'assets/previews/subductiezones.jpg',
-      cardLayout: 'featured',
+      cardLayout: 'standard',
       directSimUrl: 'subduction-zone-3d/index.html',
       externalAppUrl: 'subduction-zone-3d/index.html',
       externalAppLabel: 'Open in nieuw tabblad',
@@ -610,7 +610,7 @@ window.GEO_ATLAS_DATA = {
       continents: ['europa', 'noord-amerika', 'afrika', 'azie', 'zuid-amerika'],
       mapPin: { x: 484, y: 112, label: 'Rijn-Maasdelta', dx: -8, dy: -5, anchor: 'end' },
       previewImage: 'assets/previews/riviersystemen.jpg',
-      cardLayout: 'tall',
+      cardLayout: 'standard',
       overview: [
         'Een rivier is een dynamisch transportsysteem van water en verweringsmateriaal dat onder invloed van de zwaartekracht van hoog naar laag stroomt. Het evenwicht tussen erosie, transport en sedimentatie verandert voortdurend langs de rivierloop.',
         'Waar het verhang groot is (bovenloop), schuurt het water een diep V-dal uit. In het vlakke laagland neemt de stroomsnelheid af, gaat de rivier breed slingeren (meanderen) en zet fijn slib af tot vruchtbare riviervlakten en een delta aan de kust.'
@@ -789,7 +789,7 @@ window.GEO_ATLAS_DATA = {
       continents: ['europa', 'noord-amerika', 'zuid-amerika', 'azie'],
       mapPin: { x: 506, y: 136, label: 'Alpen · Aletsch', dx: -8, dy: 12, anchor: 'end' },
       previewImage: 'assets/previews/gletsjers.jpg',
-      cardLayout: 'featured',
+      cardLayout: 'standard',
       directSimUrl: 'gletsjer-simulatie-3d/index.html',
       externalAppUrl: 'gletsjer-simulatie-3d/index.html',
       externalAppLabel: 'Open in nieuw tabblad',
@@ -958,366 +958,8 @@ window.GEO_ATLAS_DATA = {
     },
 
     {
-      id: 'karstlandschappen',
-      plate: 'Plaat 06',
-      title: 'Karstlandschappen',
-      subtitle: 'Chemische verwering, dolines & druipsteengrotten',
-      shortDesc: 'Kijk onder een kalksteenplateau en zie hoe zwak zuur regenwater scheuren oplost tot dolines, ondergrondse rivieren en grottenstelsels.',
-      difficulty: 'Bovenbouw',
-      theme: 'Exogene krachten',
-      region: 'Dinarische Karst (Slovenië) & Guilin',
-      coordinates: '45°46′N 14°12′O',
-      scale: '1 : 15.000',
-      continents: ['europa', 'azie', 'noord-amerika'],
-      mapPin: { x: 528, y: 141, label: 'Kras / Slovenië', dx: 8, dy: 10, anchor: 'start' },
-      previewImage: 'assets/previews/karstlandschappen.jpg',
-      cardLayout: 'standard',
-      overview: [
-        'Karst ontstaat in dikke pakketten goed oplosbaar gesteente, vooral kalksteen (calciumcarbonaat, CaCO₃). Regenwater neemt uit de lucht en de bodem CO₂ op, waardoor zwak koolzuur (H₂CO₃) ontstaat dat kalk langzaam oplost.',
-        'Water zakt via verticale spleten (diaklazen) weg in de ondergrond. Daardoor ontbreken oppervlakterivieren vaak op een karstplateau en ontwikkelt zich een spectaculair ondergronds stelsel van gangen, grotten, druipstenen en plotseling opduikende karstbronnen.'
-      ],
-      caseStudy: 'Het Sloveense Kras-plateau (Postojna en Škocjan) gaf zijn naam aan alle karstverschijnselen wereldwijd. Ook de Belgische Ardennen (Grotten van Han) kennen duidelijke karst.',
-      learningGoals: [
-        'De chemische verweringsreactie van kalksteen door koolzuurhoudend water in eigen woorden uitleggen.',
-        'Oppervlaktevormen (dolines, poljes, verdwijngaten) verbinden met ondergrondse holten.',
-        'Het verschil tussen stalactieten, stalagmieten en druipsteenzuilen verklaren via neerslag van kalk.',
-        'Begrijpen waarom karstgebieden vaak droog aan het oppervlak zijn ondanks hoge neerslag.'
-      ],
-      glossary: [
-        {
-          term: 'Chemische verwering',
-          def: 'Afbraak van gesteente door chemische reacties, zoals het oplossen van kalksteen door koolzuur.',
-          focusLocationId: 'kar-doline'
-        },
-        {
-          term: 'Doline',
-          def: 'Trechter- of komvormige inzinking in het kalksteenplateau door oplossing of instorting van een grotplafond.',
-          focusLocationId: 'kar-doline'
-        },
-        {
-          term: 'Polje',
-          def: 'Grote, vlakke karstvlakte met vruchtbare verweringsklei (terra rossa), omsloten door steile kalkhellingen.',
-          focusLocationId: 'kar-polje'
-        },
-        {
-          term: 'Ponor (verdwijngat)',
-          def: 'Opening waar een oppervlaktebeek plotseling de kalkstenen ondergrond in verdwijnt.',
-          focusLocationId: 'kar-polje'
-        },
-        {
-          term: 'Stalactiet & stalagmiet',
-          def: 'Druipsteenvormen die ontstaan wanneer CO₂ ontwijkt uit druppelend water en calciumcarbonaat weer neerslaat.',
-          focusLocationId: 'kar-grot'
-        },
-        {
-          term: 'Karstbron (vauclusebron)',
-          def: 'Krachtige bron aan de voet van het kalkmassief waar een ondergrondse rivier weer aan de dag treedt.',
-          focusLocationId: 'kar-bron'
-        }
-      ],
-      locations: [
-        {
-          id: 'kar-doline',
-          index: '01',
-          name: 'Oplossings- en instortingsdoline',
-          position: [-1.7, 1.55, 0.3],
-          cameraPos: [-5.0, 4.4, 4.4],
-          cameraTarget: [-1.6, 1.1, 0.2],
-          summary: 'Trechtervormige kuil op het plateau waar regenwater geconcentreerd de bodem inzakt.',
-          details: 'Op kruispunten van verticale rotsspleten lost het kalksteen het snelst op. Wanneer een onderliggende grot te groot wordt, kan het plafond instorten tot een steilwandige instortingsdoline.',
-          metrics: [
-            { label: 'Diameter', value: '10 – 200 m' },
-            { label: 'Reactie', value: 'CaCO₃ + H₂O + CO₂' },
-            { label: 'Bodemvulling', value: 'Terra rossa (klei)' }
-          ]
-        },
-        {
-          id: 'kar-polje',
-          index: '02',
-          name: 'Polje & verdwijngat (ponor)',
-          position: [1.5, 1.35, -0.8],
-          cameraPos: [4.8, 4.2, -3.6],
-          cameraTarget: [1.3, 1.0, -0.6],
-          summary: 'Uitgestrekte vlakke depressie waar een beek via een ponor ondergronds verdwijnt.',
-          details: 'Een polje ontstaat vaak door het samengroeien van meerdere dolines en tektonische breuken. De onoplosbare rode kleiresten op de bodem maken landbouw mogelijk in een verder rotsachtig gebied.',
-          metrics: [
-            { label: 'Breedte', value: '0,5 – 10 km' },
-            { label: 'Afwatering', value: 'Onderaards via ponor' },
-            { label: 'Seizoenseffect', value: 'Periodiek onder water' }
-          ]
-        },
-        {
-          id: 'kar-grot',
-          index: '03',
-          name: 'Druipsteengrot (stalactieten)',
-          position: [-0.2, -0.35, 1.55],
-          cameraPos: [0.4, 0.2, 6.4],
-          cameraTarget: [-0.2, -0.35, 0.5],
-          summary: 'Uitgeholde kalksteenkamer met aangroeiende calcietpegels aan plafond en vloer.',
-          details: 'Wanneer kalkverzadigd water een met lucht gevulde grot binnendruppelt, ontwijkt CO₂. Daardoor slaat opgeloste kalk neer: druppel voor druppel groeien stalactieten (boven) en stalagmieten (onder).',
-          metrics: [
-            { label: 'Groeisnelheid', value: '0,1 – 1 mm / jaar' },
-            { label: 'Mineraal', value: 'Calciet (CaCO₃)' },
-            { label: 'Temperatuur', value: 'Constant 9 – 12 °C' }
-          ]
-        },
-        {
-          id: 'kar-rivier',
-          index: '04',
-          name: 'Ondergrondse karstrivier',
-          position: [0.8, -1.15, 1.4],
-          cameraPos: [2.6, -0.5, 6.8],
-          cameraTarget: [0.8, -1.0, 0.3],
-          summary: 'Volledige waterloop die door onderaardse tunnels boven een ondoorlatende kleilaag stroomt.',
-          details: 'Op de grens tussen het doorlatende kalksteen en een ondoorlatende ondergrond (schalie of klei) bundelt het grondwater zich tot een snelstromende grot-rivier.',
-          metrics: [
-            { label: 'Niveau', value: 'Grondwaterspiegel' },
-            { label: 'Erosie', value: 'Chemisch & mechanisch' },
-            { label: 'Basislaag', value: 'Ondoorlatend gesteente' }
-          ]
-        },
-        {
-          id: 'kar-bron',
-          index: '05',
-          name: 'Karstbron aan de dalvoet',
-          position: [3.2, -0.95, 0.6],
-          cameraPos: [6.8, 1.4, 4.4],
-          cameraTarget: [2.6, -0.8, 0.4],
-          summary: 'Krachtige bron waar het ondergrondse rivierwater plotseling weer aan het oppervlak komt.',
-          details: 'Waar het dal dieper ligt dan de kalksteenbasis, stroomt het verzamelde grotwater met groot debiet uit de rotswand en vormt direct een volwaardige rivier.',
-          metrics: [
-            { label: 'Waterkwaliteit', value: 'Kalkrijk & helder' },
-            { label: 'Debiet', value: 'Sterk wisselend na regen' },
-            { label: 'Voorbeeld', value: 'Fontaine-de-Vaucluse' }
-          ]
-        }
-      ],
-      timeline: [
-        {
-          step: 1,
-          period: 'Fase I · Spleetvorming',
-          title: 'Infiltratie langs verticale diaklazen',
-          description: 'Koolzuurhoudend regenwater dringt binnen via fijne breukjes en laagvlakken in het nog vlakke kalksteenplateau.',
-          stateValue: 0.15,
-          cameraPos: [-4.6, 4.4, 5.2],
-          cameraTarget: [0.0, 0.8, 0.0],
-          focusLocationId: 'kar-doline'
-        },
-        {
-          step: 2,
-          period: 'Fase II · Oplossing',
-          title: 'Vorming van dolines en gangen',
-          description: 'De spleten verwijden zich tot trechtervormige dolines aan het oppervlak en verbonden watergangen op grondwaterniveau.',
-          stateValue: 0.5,
-          cameraPos: [0.6, 1.8, 7.2],
-          cameraTarget: [0.0, 0.0, 0.0],
-          focusLocationId: 'kar-rivier'
-        },
-        {
-          step: 3,
-          period: 'Fase III · Volgroeide karst',
-          title: 'Drooggevallen grotten & druipsteen',
-          description: 'Wanneer de rivier zich dieper insnijdt, vallen hogere grotten droog. In deze luchtholten beginnen stalactieten en stalagmieten aan te groeien.',
-          stateValue: 0.82,
-          cameraPos: [0.8, 0.5, 6.6],
-          cameraTarget: [0.0, -0.3, 0.4],
-          focusLocationId: 'kar-grot'
-        },
-        {
-          step: 4,
-          period: 'Fase IV · Laat stadium',
-          title: 'Instorting, polje & krachtige karstbron',
-          description: 'Grotplafonds storten deels in tot steile dalen en brede poljes; bijna alle afwatering verloopt via de ondergrondse rivier richting de karstbron.',
-          stateValue: 1.0,
-          cameraPos: [6.2, 2.8, 5.4],
-          cameraTarget: [0.8, -0.2, 0.0],
-          focusLocationId: 'kar-bron'
-        }
-      ]
-    },
-
-    {
-      id: 'zuid-limburg',
-      plate: 'Plaat 07',
-      title: 'Zuid-Limburgse geologie',
-      subtitle: 'Krijtlagen, Maasterrassen, lössdek & holle wegen',
-      shortDesc: 'Ontdek waarom Zuid-Limburg als enige regio van Nederland een heuvelland is: van tropische Krijtzee en steenkool tot Maasterrassen en löss.',
-      difficulty: 'Verdieping',
-      theme: 'Geologie van Nederland',
-      region: 'Zuid-Limburg · Sint-Pietersberg & Geuldal',
-      coordinates: '50°50′N 5°41′O',
-      scale: '1 : 50.000',
-      continents: ['europa'],
-      mapPin: { x: 499, y: 121, label: 'Zuid-Limburg', dx: 8, dy: -6, anchor: 'start' },
-      previewImage: 'assets/previews/zuid-limburg.jpg',
-      cardLayout: 'tall',
-      overview: [
-        'In tegenstelling tot het vlakke, jonge Holocene West-Nederland komen in Zuid-Limburg zeer oude gesteentelagen dicht aan het oppervlak. Door tektonische opheffing van de Ardennen werd dit gebied langzaam omhoog gedrukt.',
-        'De Maas en zijrivieren zoals de Geul sneden zich tijdens het Pleistoceen telkens opnieuw in het stijgende landschap in. Dat schiep een trappenlandschap van rivierterassen, later afgedekt door een vruchtbare deken van door wind aangevoerde löss. Diep onder het landschap rusten Krijtkalksteen (mergel) en steenkoollagen uit het Carboon.'
-      ],
-      caseStudy: 'In de Sint-Pietersberg bij Maastricht en het Geuldal bij Valkenburg zijn de gele kalksteenlagen (Maastrichtien, circa 66 miljoen jaar oud), vuursteenbanden en diepe holle wegen direct in het veld te bestuderen.',
-      learningGoals: [
-        'De geologische opbouw van Zuid-Limburg van oud naar jong (Carboon, Krijt, Maasgrind, löss) ordenen.',
-        'Het ontstaan van rivierterrassen verklaren door het samenspel van tektonische opheffing en ijstijden.',
-        'Uitleggen hoe löss tijdens de laatste ijstijd (Weichselien) werd afgezet en waarom het gevoelig is voor bodemerosie.',
-        'Het landschap van plateaus, hellingbossen, holle wegen en mergelgroeven koppelen aan de ondergrond.'
-      ],
-      glossary: [
-        {
-          term: 'Maastrichtse kalksteen (mergel)',
-          def: 'Zachte, lichtgele kalksteen uit het Laat-Krijt (≈ 66 mln jaar geleden), gevormd uit schelpen in een warme zee.',
-          focusLocationId: 'zl-krijt'
-        },
-        {
-          term: 'Maasterrassen',
-          def: 'Trapsgewijs gelegen oude rivierbeddingen met grind, ontstaan door opheffing van het gebied en herhaalde insnijding.',
-          focusLocationId: 'zl-terras'
-        },
-        {
-          term: 'Löss',
-          def: 'Zeer fijn, vruchtbaar silt dat tijdens koude, droge ijstijden door de wind over de plateaus werd afgezet.',
-          focusLocationId: 'zl-loss'
-        },
-        {
-          term: 'Holle weg',
-          def: 'Diep uitgesleten landweg in een lösshelling door eeuwenlang verkeer en afstromend regenwater.',
-          focusLocationId: 'zl-holleweg'
-        },
-        {
-          term: 'Carboon & steenkool',
-          def: 'Diepe, 300 miljoen jaar oude aardlagen met ingekoolde moerasbossen die vroeger in Zuid-Limburg werden gewonnen.',
-          focusLocationId: 'zl-carboon'
-        },
-        {
-          term: 'Tektonische opheffing',
-          def: 'Langzame opwaartse beweging van het Ardennen-Rijnmassief, waardoor rivieren zich diep kunnen insnijden.',
-          focusLocationId: 'zl-terras'
-        }
-      ],
-      locations: [
-        {
-          id: 'zl-carboon',
-          index: '01',
-          name: 'Carboon-ondergrond & steenkool',
-          position: [-0.8, -1.65, 1.8],
-          cameraPos: [-1.0, -0.5, 7.2],
-          cameraTarget: [-0.6, -1.4, 0.5],
-          summary: 'Oude gesteentelagen met dunne zwarte steenkoollagen uit tropische moerasbossen.',
-          details: 'Ongeveer 310 miljoen jaar geleden lag Nederland nabij de evenaar. Afgestorven plantenresten in uitgestrekte moerassen werden onder hoge druk en temperatuur omgezet in steenkool en schalie.',
-          metrics: [
-            { label: 'Ouderdom', value: '≈ 310 miljoen jaar' },
-            { label: 'Gesteente', value: 'Schalie, zandsteen & kool' },
-            { label: 'Voormalig gebruik', value: 'Limburgse mijnbouw' }
-          ]
-        },
-        {
-          id: 'zl-krijt',
-          index: '02',
-          name: 'Krijtkalksteen (mergel) & groeven',
-          position: [0.6, -0.65, 1.75],
-          cameraPos: [2.2, 0.3, 6.8],
-          cameraTarget: [0.5, -0.6, 0.5],
-          summary: 'Dikke lichtgele kalkpakketten afgezet in een subtropische Krijtzee vol fossielen.',
-          details: 'Het zachte Limburgse kalksteen (in de volksmond mergel) bestaat uit miljarden kalkskeletjes van zeedieren, onderbroken door donkere vuursteenlagen. Mensen hakten hier eeuwenlang bouwblokken uit, wat uitgestrekte gangenstelsels opleverde.',
-          metrics: [
-            { label: 'Tijdvak', value: 'Laat-Krijt (66 mln jr)' },
-            { label: 'Fossiel', value: 'Mosasaurus & zee-egels' },
-            { label: 'Kenmerk', value: 'Kalksteen + vuursteen' }
-          ]
-        },
-        {
-          id: 'zl-terras',
-          index: '03',
-          name: 'Grindlagen & Maasterrassen',
-          position: [-1.8, 0.55, 0.8],
-          cameraPos: [-5.6, 3.0, 5.2],
-          cameraTarget: [-1.4, 0.4, 0.3],
-          summary: 'Trapsgewijze dalwanden met grof Maasgrind uit de Ardennen en Vogezen.',
-          details: 'In koude perioden legde de vlechtende Maas dikke grindpakketten neer; in warmere fasen en door doorgaande bodemstijging sneed de rivier zich weer in. Zo bleven oude rivierbodems hoog op de hellingen liggen.',
-          metrics: [
-            { label: 'Tijdvak', value: 'Pleistoceen' },
-            { label: 'Sediment', value: 'Ardennen-grind & zand' },
-            { label: 'Hoogteverschil', value: 'Tot 120 m boven Maas' }
-          ]
-        },
-        {
-          id: 'zl-loss',
-          index: '04',
-          name: 'Plateau met vruchtbaar lössdek',
-          position: [2.1, 1.35, -0.5],
-          cameraPos: [5.8, 3.8, 4.2],
-          cameraTarget: [1.6, 1.0, -0.2],
-          summary: 'Door poolwinden aangevoerde fijne siltlaag op de hogere plateaus.',
-          details: 'Tijdens de laatste ijstijd waaide fijn stof uit de droge Noordzeebodem en riviervlakten naar het zuiden en bleef liggen op de Zuid-Limburgse heuvels. Löss houdt water uitstekend vast en is zeer geschikt voor akkerbouw en fruitteelt.',
-          metrics: [
-            { label: 'Afzetting', value: 'Eolisch (wind, Weichselien)' },
-            { label: 'Korrelgrootte', value: 'Silt (2 – 63 µm)' },
-            { label: 'Risico', value: 'Modderstromen bij zware regen' }
-          ]
-        },
-        {
-          id: 'zl-holleweg',
-          index: '05',
-          name: 'Maasdal & holle weg',
-          position: [-2.7, 0.15, -0.5],
-          cameraPos: [-6.4, 2.8, -3.4],
-          cameraTarget: [-2.2, 0.1, -0.3],
-          summary: 'Het actieve rivierdal beneden en steil uitgesleten landwegen op de dalflank.',
-          details: 'Waar karrensporen de beschermende grasmat op een lösshelling openbraken, spoelde afstromend regenwater de weg meters diep uit. De begroeide steilwanden vormen vandaag unieke ecologische corridors.',
-          metrics: [
-            { label: 'Diepte holle weg', value: '3 – 10 m uitgesleten' },
-            { label: 'Riviersysteem', value: 'Maas & Geul' },
-            { label: 'Landschapstype', value: 'Plateau- en dallandschap' }
-          ]
-        }
-      ],
-      timeline: [
-        {
-          step: 1,
-          period: '310 – 66 mln jaar geleden',
-          title: 'Carboon-moerassen & warme Krijtzee',
-          description: 'Diep onder de huidige bodem worden eerst Carboonlagen met steenkool gevormd, later bedekt door dikke kalklagen van een subtropische Krijtzee.',
-          stateValue: 0.15,
-          cameraPos: [1.4, 0.8, 7.6],
-          cameraTarget: [0.0, -0.8, 0.4],
-          focusLocationId: 'zl-krijt'
-        },
-        {
-          step: 2,
-          period: '2,5 – 0,2 mln jaar · Pleistoceen',
-          title: 'Opheffing & vorming van Maasterrassen',
-          description: 'De Ardennen en Zuid-Limburg komen langzaam omhoog. De Maas snijdt zich stapsgewijs steeds dieper in en laat grindterrassen achter op de hellingen.',
-          stateValue: 0.55,
-          cameraPos: [-5.6, 3.2, 5.4],
-          cameraTarget: [-1.0, 0.4, 0.2],
-          focusLocationId: 'zl-terras'
-        },
-        {
-          step: 3,
-          period: '70.000 – 12.000 jaar · Weichselien',
-          title: 'Afzetting van het lössdek',
-          description: 'Koude poolwinden blazen een metersdikke, gelige laag vruchtbare löss over de grindplateaus en zachte hellingen.',
-          stateValue: 0.82,
-          cameraPos: [5.6, 3.8, 4.6],
-          cameraTarget: [1.2, 0.9, 0.0],
-          focusLocationId: 'zl-loss'
-        },
-        {
-          step: 4,
-          period: 'Holoceen · Heden',
-          title: 'Cultuurlandschap met holle wegen & groeven',
-          description: 'Menselijk landgebruik, akkerbouw op de plateaus, mergelwinning en uitgesleten holle wegen geven het huidige Zuid-Limburgse heuvelland zijn unieke karakter.',
-          stateValue: 1.0,
-          cameraPos: [-5.8, 3.4, 5.0],
-          cameraTarget: [0.0, 0.3, 0.0],
-          focusLocationId: 'zl-holleweg'
-        }
-      ]
-    },
-
-    {
       id: 'klimaatzones',
-      plate: 'Plaat 08',
+      plate: 'Plaat 06',
       title: 'Klimaatzones',
       subtitle: 'Zonnestand, atmosferische circulatie & Köppen-gordels',
       shortDesc: 'Draai de 3D-aardbol en zie hoe breedteligging, Hadley-cellen en de ITCZ de verdeling van regenwouden, woestijnen en poolgebieden sturen.',
@@ -1495,3 +1137,4 @@ window.GEO_ATLAS_DATA = {
     }
   ]
 };
+

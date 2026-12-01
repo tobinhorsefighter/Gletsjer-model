@@ -215,14 +215,14 @@ export const FEATURES = [
 ];
 
 export const LABELS_DATA = [
-  { id: "lbl-oceanic", text: "Oceanische Plaat", position: [-46, 0.4, 24.4], featureId: "oceanic-plate", minProgress: 0 },
-  { id: "lbl-continental", text: "Continentale Plaat", position: [48, 8.2, 24.4], featureId: "continental-plate", minProgress: 0 },
-  { id: "lbl-trench", text: "Diepzeetrog", position: [-12, -4.6, 24.4], featureId: "trench", minProgress: 1.4 },
-  { id: "lbl-subduction", text: "Subductiezone", position: [3, -13.2, 24.4], featureId: "subduction-zone", minProgress: 2.3 },
-  { id: "lbl-mantle", text: "Bovenmantel", position: [-44, -12.5, 24.4], featureId: null, minProgress: 0 },
-  { id: "lbl-astheno", text: "Asthenosfeer", position: [-18, -26.5, 24.4], featureId: null, minProgress: 0 },
-  { id: "lbl-wedge", text: "Mantelwig", position: [19, -10.5, 24.4], featureId: "mantle-wedge", minProgress: 3.3 },
-  { id: "lbl-melting", text: "Gedeeltelijke Smeltzone", position: [25, -16.5, 24.4], featureId: "partial-melting-zone", minProgress: 5.2 },
-  { id: "lbl-chamber", text: "Magmakamer", position: [34, -2.5, 24.4], featureId: "magma-chamber", minProgress: 6.2 },
-  { id: "lbl-volcano", text: "Vulkaan", position: [34, 23.0, 14.5], featureId: "volcano", minProgress: 8.2 }
+  { id: "lbl-oceanic", text: "Oceanische Plaat", position: [-40, -1.6, 34.6], featureId: "oceanic-plate", minProgress: 0 },
+  { id: "lbl-continental", text: "Continentale Plaat", position: [44, 6.2, 34.6], featureId: "continental-plate", minProgress: 0 },
+  { id: "lbl-trench", text: "Diepzeetrog", position: [-14, -4.4, 34.6], featureId: "trench", minProgress: 1.4 },
+  { id: "lbl-subduction", text: "Subductiezone", position: [-1, -13.2, 34.6], featureId: "subduction-zone", minProgress: 2.3 },
+  { id: "lbl-mantle", text: "Bovenmantel", position: [-42, -13.0, 34.6], featureId: null, minProgress: 0 },
+  { id: "lbl-astheno", text: "Asthenosfeer", position: [-28, -24.5, 34.6], featureId: null, minProgress: 0 },
+  { id: "lbl-wedge", text: "Mantelwig", position: [14, -12.2, 34.6], featureId: "mantle-wedge", minProgress: 3.3 },
+  { id: "lbl-melting", text: "Gedeeltelijke Smeltzone", position: [21, -20.0, 34.6], featureId: "partial-melting-zone", minProgress: 5.2 },
+  { id: "lbl-chamber", text: "Magmakamer", position: [22, -6.5, 34.6], featureId: "magma-chamber", minProgress: 6.2 },
+  { id: "lbl-volcano", text: "Vulkanische Boog", position: [32, 24.0, -14.0], featureId: "volcano", minProgress: 8.2 }
 ];

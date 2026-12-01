@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wereldbevolking in Cijfers — Live World Bank Data · Meneer Sijs</title>
+  <meta name="description" content="Verken live demografische gegevens van de wereld rechtstreeks uit de World Bank Open Data database: bevolkingsgroei, demografische transitie, levensverwachting en verstedelijking." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- =====================================================================
+       Bovenste navigatiebalk — identieke atlasheader
+       ===================================================================== -->
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="brand-mark" aria-label="Terug naar de 3D-atlas">
+        <svg class="brand-emblem" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.35" />
+          <ellipse cx="12" cy="12" rx="4.5" ry="9.5" stroke="currentColor" stroke-width="1.15" />
+          <line x1="2.5" y1="12" x2="21.5" y2="12" stroke="currentColor" stroke-width="1.15" />
+          <path d="M4.2 7.5C6.8 8.6 9.3 9.1 12 9.1C14.7 9.1 17.2 8.6 19.8 7.5" stroke="currentColor" stroke-width="1.05" />
+          <path d="M4.2 16.5C6.8 15.4 9.3 14.9 12 14.9C14.7 14.9 17.2 15.4 19.8 16.5" stroke="currentColor" stroke-width="1.05" />
+        </svg>
+        <div class="brand-copy">
+          <span class="brand-name">Meneer Sijs</span>
+          <span class="brand-edition">Digitale Geologie- &amp; Landschapsbibliotheek</span>
+        </div>
+      </a>
+
+      <nav class="site-nav" aria-label="Hoofdnavigatie">
+        <a href="index.html#collectie" class="nav-link">Collectie</a>
+        <a href="index.html#wereldkaart" class="nav-link">Wereldkaart</a>
+        <a href="bevolking.html" class="nav-link is-active" aria-current="page">Bevolkingsdata</a>
+        <a href="index.html#over" class="nav-link">Verantwoording</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="pop-main">
+    <!-- ===================================================================
+         HERO met subtiele reliëfachtergrond en live Wereldbank-kerncijfers
+         =================================================================== -->
+    <section class="hero pop-hero" id="hero-section" aria-labelledby="pop-hero-title">
+      <div class="hero-relief-stage" id="hero-relief-stage" aria-hidden="true">
+        <div class="relief-layer relief-layer-base" data-parallax="0.35"></div>
+        <div class="relief-layer relief-layer-contours" data-parallax="0.75"></div>
+        <div class="relief-layer relief-layer-graticule" data-parallax="0.18"></div>
+      </div>
+
+      <div class="hero-inner">
+        <div class="hero-meta-line">
+          <span class="mono-note">World Bank Open Data API v2</span>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <span class="mono-note" id="wb-sync-status">Gegevens ophalen bij Wereldbank…</span>
+        </div>
+
+        <h1 class="hero-title" id="pop-hero-title">Wereldbevolking in Cijfers</h1>
+        <p class="hero-lead">
+          Onderzoek live bevolkingsgroei, demografische transitie, levensverwachting en verstedelijking per land — rechtstreeks geladen uit de World Bank DataBank.
+        </p>
+
+        <div class="hero-actions">
+          <a href="#thematische-kaart" class="btn-primary">Bekijk thematische kaart</a>
+          <a href="#landenanalyse" class="btn-quiet">Demografische transitie per land</a>
+        </div>
+
+        <!-- 4 Live wereldwijde kerncijfers (rustige redactionele indexbalk) -->
+        <dl class="hero-colophon pop-kpi-strip" aria-label="Wereldwijde bevolkingskerncijfers">
+          <div class="colophon-item">
+            <dt>Wereldbevolking</dt>
+            <dd class="pop-kpi-value" id="kpi-world-pop">—</dd>
+            <span class="mono-note pop-kpi-sub" id="kpi-world-pop-sub">SP.POP.TOTL</span>
+          </div>
+          <div class="colophon-item">
+            <dt>Jaarlijkse groei</dt>
+            <dd class="pop-kpi-value" id="kpi-world-growth">—</dd>
+            <span class="mono-note pop-kpi-sub" id="kpi-world-growth-sub">SP.POP.GROW</span>
+          </div>
+          <div class="colophon-item">
+            <dt>Levensverwachting</dt>
+            <dd class="pop-kpi-value" id="kpi-world-life">—</dd>
+            <span class="mono-note pop-kpi-sub" id="kpi-world-life-sub">SP.DYN.LE00.IN</span>
+          </div>
+          <div class="colophon-item">
+            <dt>Verstedelijking</dt>
+            <dd class="pop-kpi-value" id="kpi-world-urban">—</dd>
+            <span class="mono-note pop-kpi-sub" id="kpi-world-urban-sub">SP.URB.TOTL.IN.ZS</span>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECTIE 1: Live Thematische Wereldkaart (World Bank Choropleth)
+         =================================================================== -->
+    <section class="atlas-section" id="thematische-kaart" aria-labelledby="choropleth-heading">
+      <div class="section-container">
+        <div class="section-header-row">
+          <div class="section-heading-group">
+            <h2 class="section-title" id="choropleth-heading">Thematische bevolkingskaart</h2>
+            <p class="section-subtitle">
+              Kies een demografische indicator om alle landen live in te kleuren op basis van de meest recente World Bank-cijfers. Klik op een land om de historische grafiek te openen.
+            </p>
+          </div>
+          <div class="mono-note" id="choropleth-indicator-code">Indicator: SP.POP.TOTL</div>
+        </div>
+
+        <!-- Indicator-selector -->
+        <div class="filter-bar pop-indicator-bar" role="tablist" aria-label="Kies demografische indicator" id="choropleth-tabs">
+          <button type="button" class="filter-tab is-active" data-indicator="SP.POP.TOTL" role="tab" aria-selected="true">Bevolkingsaantal</button>
+          <button type="button" class="filter-tab" data-indicator="SP.POP.GROW" role="tab" aria-selected="false">Bevolkingsgroei (%)</button>
+          <button type="button" class="filter-tab" data-indicator="SP.DYN.LE00.IN" role="tab" aria-selected="false">Levensverwachting</button>
+          <button type="button" class="filter-tab" data-indicator="SP.DYN.TFRT.IN" role="tab" aria-selected="false">Vruchtbaarheidscijfer</button>
+          <button type="button" class="filter-tab" data-indicator="SP.URB.TOTL.IN.ZS" role="tab" aria-selected="false">Verstedelijking (%)</button>
+          <button type="button" class="filter-tab" data-indicator="EN.POP.DNST" role="tab" aria-selected="false">Bevolkingsdichtheid</button>
+        </div>
+
+        <div class="pop-map-frame">
+          <div class="pop-map-readout" id="choropleth-readout">
+            <span class="pop-readout-country" id="readout-country">Beweeg over een land op de kaart</span>
+            <span class="pop-readout-value mono-note" id="readout-value">Klik op een land voor het volledige demografische profiel</span>
+          </div>
+
+          <div class="map-canvas-wrap pop-choropleth-wrap" id="choropleth-container">
+            <!-- SVG Choropleth map wordt opgebouwd door population.js -->
+          </div>
+
+          <div class="pop-map-legend-bar" id="choropleth-legend">
+            <!-- Dynamische 5-staps kleurenschaal -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECTIE 2: Landenprofiel & Historisch Verloop (1960 – heden)
+         =================================================================== -->
+    <section class="collection-section" id="landenanalyse" aria-labelledby="country-analysis-heading">
+      <div class="section-container">
+        <div class="section-header-row">
+          <div class="section-heading-group">
+            <h2 class="section-title" id="country-analysis-heading">Demografische ontwikkeling per land</h2>
+            <p class="section-subtitle">
+              Bestudeer de lange termijn vanaf 1960, vergelijk twee landen naast elkaar of bekijk direct het geboorte- en sterftecijfer (demografisch transitiemodel).
+            </p>
+          </div>
+        </div>
+
+        <!-- Snelle voorkeurslanden voor in de klas -->
+        <div class="pop-quick-picks" id="quick-country-picks" aria-label="Snelkeuze landen">
+          <span class="control-label">Snelkeuze</span>
+          <button type="button" class="level-chip is-active" data-pick-country="WLD">Wereld</button>
+          <button type="button" class="level-chip" data-pick-country="NLD">Nederland</button>
+          <button type="button" class="level-chip" data-pick-country="IND">India</button>
+          <button type="button" class="level-chip" data-pick-country="CHN">China</button>
+          <button type="button" class="level-chip" data-pick-country="NGA">Nigeria</button>
+          <button type="button" class="level-chip" data-pick-country="USA">Verenigde Staten</button>
+          <button type="button" class="level-chip" data-pick-country="BRA">Brazilië</button>
+          <button type="button" class="level-chip" data-pick-country="JPN">Japan</button>
+          <button type="button" class="level-chip" data-pick-country="IDN">Indonesië</button>
+        </div>
+
+        <div class="pop-analysis-grid">
+          <!-- Links: Landenselector & 6 kernindicatoren -->
+          <aside class="pop-profile-card">
+            <div class="pop-select-row">
+              <div class="pop-field">
+                <label for="select-primary-country" class="pop-label">Hoofdland</label>
+                <select id="select-primary-country" class="pop-select">
+                  <option value="WLD">Wereld (totaal)</option>
+                </select>
+              </div>
+              <div class="pop-field">
+                <label for="select-compare-country" class="pop-label">Vergelijk met (optioneel)</label>
+                <select id="select-compare-country" class="pop-select">
+                  <option value="">Geen vergelijking</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="pop-profile-header">
+              <span class="mono-note" id="profile-region">Mondiaal gemiddelde</span>
+              <h3 class="pop-profile-name" id="profile-name">Wereld</h3>
+            </div>
+
+            <div class="pop-metrics-grid" id="profile-metrics-grid">
+              <!-- Live 6 demografische indicatoren -->
+            </div>
+
+            <div class="case-study-box pop-dtm-note" id="profile-dtm-note">
+              <div class="case-study-label">Demografische duiding</div>
+              <p class="case-study-text" id="profile-dtm-text">Gegevens worden geladen…</p>
+            </div>
+          </aside>
+
+          <!-- Rechts: Interactieve SVG Tijdreeksgrafiek (1960–heden) -->
+          <div class="pop-chart-card">
+            <div class="pop-chart-header">
+              <div class="pop-chart-tabs" id="chart-mode-tabs" role="tablist">
+                <button type="button" class="panel-tab is-active" data-chart-mode="population" role="tab" aria-selected="true">Bevolkingsverloop</button>
+                <button type="button" class="panel-tab" data-chart-mode="dtm" role="tab" aria-selected="false">Geboorte- &amp; sterftecijfer</button>
+                <button type="button" class="panel-tab" data-chart-mode="life" role="tab" aria-selected="false">Levensverwachting</button>
+                <button type="button" class="panel-tab" data-chart-mode="urban" role="tab" aria-selected="false">Verstedelijking</button>
+              </div>
+              <div class="pop-chart-legend" id="chart-series-legend"></div>
+            </div>
+
+            <div class="pop-chart-stage" id="chart-stage">
+              <div class="pop-loading-note">Tijdreeks (1960 – heden) ophalen bij World Bank…</div>
+            </div>
+
+            <div class="pop-chart-footer">
+              <span class="mono-note" id="chart-hover-readout">Beweeg over de grafiek voor exacte jaarcijfers</span>
+              <span class="mono-note" id="chart-source-code">Bron: World Bank Open Data</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECTIE 3: Live Ranglijst & Zoekbare Landentabel
+         =================================================================== -->
+    <section class="atlas-section" id="landentabel" aria-labelledby="table-heading">
+      <div class="section-container">
+        <div class="section-header-row">
+          <div class="section-heading-group">
+            <h2 class="section-title" id="table-heading">Overzicht per land en regio</h2>
+            <p class="section-subtitle">
+              Zoek een land, filter op werelddeel of sorteer op bevolkingsomvang, groei of levensverwachting. Klik op een rij om dat land direct in de grafiek hierboven te openen.
+            </p>
+          </div>
+          <div class="mono-note" id="table-count-label">Laden…</div>
+        </div>
+
+        <div class="pop-table-controls">
+          <div class="pop-search-wrap">
+            <input type="search" id="table-search" class="pop-search-input" placeholder="Zoek op landnaam (bijv. Nederland, India, Brazilië)…" aria-label="Zoek land" />
+          </div>
+
+          <div class="filter-group" id="region-filter-group" role="group" aria-label="Filter op regio">
+            <button type="button" class="level-chip is-active" data-region="all">Alle regio’s</button>
+            <button type="button" class="level-chip" data-region="ECS">Europa &amp; Centraal-Azië</button>
+            <button type="button" class="level-chip" data-region="SSF">Sub-Sahara Afrika</button>
+            <button type="button" class="level-chip" data-region="EAS">Oost-Azië &amp; Pacific</button>
+            <button type="button" class="level-chip" data-region="SAS">Zuid-Azië</button>
+            <button type="button" class="level-chip" data-region="LCN">Latijns-Amerika</button>
+            <button type="button" class="level-chip" data-region="MEA">Midden-Oosten &amp; N-Afrika</button>
+            <button type="button" class="level-chip" data-region="NAC">Noord-Amerika</button>
+          </div>
+        </div>
+
+        <div class="pop-table-wrap">
+          <table class="pop-table" id="countries-table">
+            <thead>
+              <tr>
+                <th class="col-rank">#</th>
+                <th><button type="button" class="sort-btn" data-sort="name">Land</button></th>
+                <th>Regio</th>
+                <th class="num"><button type="button" class="sort-btn is-active" data-sort="pop">Bevolking ↓</button></th>
+                <th class="num"><button type="button" class="sort-btn" data-sort="growth">Groei / jr</button></th>
+                <th class="num"><button type="button" class="sort-btn" data-sort="density">Dichtheid</button></th>
+                <th class="num"><button type="button" class="sort-btn" data-sort="life">Levensverw.</button></th>
+                <th class="num"><button type="button" class="sort-btn" data-sort="urban">Stedelijk</button></th>
+              </tr>
+            </thead>
+            <tbody id="countries-table-body">
+              <tr><td colspan="8" class="pop-table-loading">Live landencijfers ophalen bij World Bank DataBank…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bronvermelding -->
+    <section class="colophon-section" aria-labelledby="pop-source-heading">
+      <div class="section-container colophon-grid">
+        <div>
+          <h2 class="section-title" id="pop-source-heading">Bron &amp; methodiek</h2>
+          <p class="editorial-paragraph">
+            Alle gegevens op deze pagina worden rechtstreeks en live opgehaald uit de officiële <strong>World Bank Open Data API (v2)</strong>. De indicatoren zijn gebaseerd op de World Development Indicators (WDI), samengesteld in samenwerking met de Verenigde Naties (UN Population Division) en nationale bureaus voor de statistiek.
+          </p>
+        </div>
+        <div class="colophon-notes">
+          <div class="note-block">
+            <h3 class="note-heading">Gebruikte World Bank-indicatoren</h3>
+            <p class="mono-note">SP.POP.TOTL · SP.POP.GROW · SP.DYN.CBRT.IN · SP.DYN.CDRT.IN · SP.DYN.LE00.IN · SP.DYN.TFRT.IN · SP.URB.TOTL.IN.ZS · EN.POP.DNST</p>
+          </div>
+          <div class="note-block">
+            <h3 class="note-heading">Toepassing in de les</h3>
+            <p>Combineer het tabblad <em>Geboorte- &amp; sterftecijfer</em> met landen als Nederland, Brazilië en Nigeria om het demografisch transitiemodel met echte, actuele data te illustreren.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <div class="section-container footer-inner">
+        <span>Meneer Sijs · Wereldbevolking in Cijfers</span>
+        <span class="mono-note">Live gekoppeld aan api.worldbank.org/v2</span>
+      </div>
+    </footer>
+  </main>
+
+  <script src="js/data/world-countries-iso.js"></script>
+  <script src="js/components/hero-relief.js"></script>
+  <script src="js/pages/population.js"></script>
+</body>
+</html>
