@@ -1,4 +1,4 @@
-/* All 7 Educational Sections in Dutch: Content, Exact Required Hotspots/Popups, Controls & Camera Presets */
+/* All 8 Educational Sections in Dutch: Content, Exact Required Hotspots/Popups, Controls & Camera Presets */
 window.GlacierSim = window.GlacierSim || {};
 
 (function (GS) {
@@ -111,26 +111,51 @@ window.GlacierSim = window.GlacierSim || {};
         shortTitle: 'Beweging',
         title: 'Gletsjerbeweging & Spleten',
         description:
-          'Zodra het ijs dik genoeg is (circa 30–50 meter), begint de ijsmassa plastisch te vervormen en langzaam dalwaarts te stromen. In het midden en aan de bovenkant stroomt het ijs sneller dan langs de rotswanden, waar wrijving het ijs afremt.',
+          'Zodra het ijs dik genoeg is (circa 30–50 meter), begint de ijsmassa plastisch te vervormen en langzaam dalwaarts te stromen. Volg via de tijdlijn (0–50 jaar) hoe meetpalen en rotsblokken op het ijs verplaatsen: in het midden stroomt het ijs bijna 3× sneller dan langs de rotswanden.',
         cameraPos: [28, 64, 78],
         cameraTarget: [-8, 16, -6],
         legend: [
-          { color: '#38bdf8', label: 'Stroomrichting (snelst in het midden)' },
-          { color: '#fb923c', label: 'Meetpalen — tonen parabolische ijsvervorming' },
+          { color: '#f8fafc', label: 'Startlijn (t = 0 jr) — vaste referentie op de rotswand' },
+          { color: '#fb923c', label: 'Meetpalen & sporen — parabolische vervorming over tijd' },
+          { color: '#38bdf8', label: 'Stroompijlen, rotsblokken & 10-jaarslijnen' },
           { color: '#1d4ed8', label: 'Gletsjerspleten (trekspanning over rotsdrempel)' }
         ],
         hotspots: [
           {
+            id: 'meetpalen',
+            label: 'Meetpalen (tijdmeting)',
+            popup:
+              'Deze rij meetpalen start op t = 0 jaar in een rechte lijn. Naarmate de jaren verstrijken, buigt de rij steeds verder krom omdat het ijs in het midden sneller stroomt dan langs de randen.',
+            details:
+              'Langs de dalwanden en bodem remt wrijving het ijs af (~28 m/jaar). In het midden stroomt het ijs veel vrijer (~85 m/jaar), waardoor een kenmerkende parabolische boog ontstaat.',
+            getPos: () => {
+              const yrs = GS.AppState ? GS.AppState.movementYears : 0;
+              const z = GS.Glacier ? GS.Glacier.getStakePositionZ(0, yrs) : -26;
+              const cx = T.valleyCenterX(z);
+              const prof = GS.Glacier
+                ? GS.Glacier.sampleGlacierProfile(cx, z, {
+                    erosionT: 0.65,
+                    formationT: 1.0,
+                    lengthT: 0.96,
+                    crevasseAmt: 1.0,
+                    flowPhase: yrs * 0.34
+                  })
+                : null;
+              const y = prof ? prof.topY + 4.4 : T.getTerrainHeight(cx, z, 0.65) + 15.0;
+              return { x: cx, y, z };
+            }
+          },
+          {
             id: 'gletsjer',
             label: 'Gletsjer',
             popup:
-              'Een gletsjer stroomt langzaam naar beneden onder invloed van de zwaartekracht.',
+              'Een gletsjer stroomt langzaam naar beneden onder invloed van de zwaartekracht en werkt als een trage lopende band voor ijs en rotsblokken.',
             details:
               'Een Alpiene gletsjer beweegt gemiddeld 10 tot 200 meter per jaar door interne ijsvervorming (kruip) én door glijden over een dun laagje smeltwater aan de bodem.',
             getPos: () => {
-              const z = 8;
-              const cx = T.valleyCenterX(z);
-              return { x: cx, y: T.getTerrainHeight(cx, z, 0.6) + 12.2, z };
+              const z = 25;
+              const cx = T.valleyCenterX(z) + 5.0;
+              return { x: cx, y: T.getTerrainHeight(cx, z, 0.65) + 10.5, z };
             }
           },
           {
@@ -142,8 +167,8 @@ window.GlacierSim = window.GlacierSim || {};
               'Gletsjerspleten (crevasses) worden zelden dieper dan 30–50 meter, omdat het ijs daaronder door de hoge druk plastisch blijft vervormen.',
             getPos: () => {
               const z = -6;
-              const cx = T.valleyCenterX(z) - 2.0;
-              return { x: cx, y: T.getTerrainHeight(cx, z, 0.6) + 14.5, z };
+              const cx = T.valleyCenterX(z) - 6.5;
+              return { x: cx, y: T.getTerrainHeight(cx, z, 0.65) + 13.5, z };
             }
           }
         ]
@@ -320,11 +345,73 @@ window.GlacierSim = window.GlacierSim || {};
       },
 
       // =========================================================
-      // SECTION 7: GLACIER RETREAT & CLIMATE TIMELINE
+      // SECTION 7: INFLUENCE OF THE SEASONS (SEIZOENEN)
+      // =========================================================
+      {
+        id: 'seasons',
+        num: 7,
+        shortTitle: 'Seizoenen',
+        title: 'Invloed van de seizoenen',
+        description:
+          'Een Alpiene gletsjer verandert het hele jaar door. In de winter valt er veel sneeuw en zakt de sneeuwgrens tot in het dal (accumulatie). In de zomer stijgt de sneeuwgrens, smelt het onderste sneeuwdek weg (ablatie), zwelt de gletsjerrivier sterk aan en glijdt het ijs sneller door basaal smeltwater.',
+        cameraPos: [26, 62, 108],
+        cameraTarget: [-6, 13, 6],
+        legend: [
+          { color: '#f8fafc', label: 'Wintersneeuw & accumulatiezone (groei)' },
+          { color: '#38bdf8', label: 'Seizoens-sneeuwgrens (evenwichtslijn op het ijs)' },
+          { color: '#64a3c9', label: 'Blootliggend zomerijs (ablatiezone)' },
+          { color: '#5eead4', label: 'Smeltwaterdebiet (winter ~3 m³/s → zomer ~48 m³/s)' }
+        ],
+        hotspots: [
+          {
+            id: 'accumulatiezone',
+            label: 'Accumulatiezone',
+            popup:
+              'In de winter en hoog boven de sneeuwgrens valt meer sneeuw dan er smelt. Deze jaarlijkse sneeuwlagen voeden de gletsjer.',
+            details:
+              'Zonder voldoende winterse sneeuwval raakt de massabalans van de gletsjer negatief en kan het ijsverlies van de zomer niet worden aangevuld.',
+            getPos: () => {
+              const z = -44;
+              const cx = T.valleyCenterX(z);
+              return { x: cx, y: T.getTerrainHeight(cx, z, 1.0) + 15.0, z };
+            }
+          },
+          {
+            id: 'seizoens-sneeuwgrens',
+            label: 'Sneeuwgrens (seizoen)',
+            popup:
+              'De tijdelijke sneeuwgrens schuift in de zomer ver bergopwaarts: het witte wintersneeuwdek smelt weg waardoor donkerder, sneller smeltend gletsjerijs bloot komt te liggen.',
+            details:
+              'Omdat kaal gletsjerijs minder zonlicht weerkaatst (lagere albedo) dan verse witte sneeuw, versnelt het smelten zodra het sneeuwdek verdwenen is. Smeltwater onder het ijs versnelt bovendien het bodemglijden.',
+            getPos: () => {
+              const s = GS.AppState ? GS.AppState.seasonState : null;
+              const z = s ? Math.max(-36, Math.min(24, s.snowlineZ)) : -6;
+              const cx = T.valleyCenterX(z) - 2.0;
+              return { x: cx, y: T.getTerrainHeight(cx, z, 1.0) + 13.5, z };
+            }
+          },
+          {
+            id: 'seizoens-debiet',
+            label: 'Seizoensdebiet',
+            popup:
+              'Een gletsjerrivier heeft een sterk seizoensritme: in de winter is de afvoer minimaal door vorst, terwijl de rivier in juli en augustus op haar breedst en krachtigst is.',
+            details:
+              'Dit typische gletsjerregime (hoogwater in de zomer) is cruciaal voor Europese rivieren zoals de Rijn en de Rhône tijdens droge zomermaanden.',
+            getPos: () => {
+              const z = 54;
+              const cx = T.valleyCenterX(z) + 3.0;
+              return { x: cx, y: T.getTerrainHeight(cx, z, 1.0) + 3.2, z };
+            }
+          }
+        ]
+      },
+
+      // =========================================================
+      // SECTION 8: GLACIER RETREAT & CLIMATE TIMELINE
       // =========================================================
       {
         id: 'retreat',
-        num: 7,
+        num: 8,
         shortTitle: 'Terugtrekking',
         title: 'Terugtrekking & Toekomst',
         description:

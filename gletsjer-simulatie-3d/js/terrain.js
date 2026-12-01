@@ -4,9 +4,36 @@ window.GlacierSim = window.GlacierSim || {};
 (function (GS) {
   const WORLD_W = 148;
   const WORLD_L = 176;
-  const SEG_X = 140;
-  const SEG_Z = 164;
+  const SEG_X = 112;
+  const SEG_Z = 132;
   const BASE_Y = -16;
+
+  // Fast bilinear height grid cache populated by the active TerrainSystem
+  let activeHeightGrid = null;
+  let activeHeightErosion = -999;
+
+  function sampleCachedHeight(x, z, erosionT) {
+    if (activeHeightGrid && Math.abs((erosionT === undefined ? 0 : erosionT) - activeHeightErosion) < 0.01) {
+      const gx = ((x + WORLD_W * 0.5) / WORLD_W) * SEG_X;
+      const gz = ((z + WORLD_L * 0.5) / WORLD_L) * SEG_Z;
+      if (gx >= 0 && gx < SEG_X && gz >= 0 && gz < SEG_Z) {
+        const ix = gx | 0;
+        const iz = gz | 0;
+        const fx = gx - ix;
+        const fz = gz - iz;
+        const stride = SEG_X + 1;
+        const i00 = iz * stride + ix;
+        const h00 = activeHeightGrid[i00];
+        const h10 = activeHeightGrid[i00 + 1];
+        const h01 = activeHeightGrid[i00 + stride];
+        const h11 = activeHeightGrid[i00 + stride + 1];
+        const h0 = h00 + (h10 - h00) * fx;
+        const h1 = h01 + (h11 - h01) * fx;
+        return h0 + (h1 - h0) * fz;
+      }
+    }
+    return getTerrainHeight(x, z, erosionT);
+  }
 
   function clamp(v, min, max) {
     return v < min ? min : v > max ? max : v;
@@ -132,11 +159,10 @@ window.GlacierSim = window.GlacierSim || {};
   }
 
   // Compute realistic Alpine vertex color based on elevation, slope, erosion state & snowline
-  function computeVertexColor(x, y, z, slope, erosionT, snowlineY, glacierPresent, outColor) {
+  function computeVertexColor(x, y, z, slope, erosionT, snowlineY, glacierPresent, outColor, precomputedNoise) {
     const cx = valleyCenterX(z);
     const dx = Math.abs(x - cx);
-    const N = GS.Noise;
-    const n = N.fbm(x * 0.06, z * 0.06, 3) * 0.5 + 0.5;
+    const n = precomputedNoise !== undefined ? precomputedNoise : GS.Noise.fbm(x * 0.06, z * 0.06, 3) * 0.5 + 0.5;
 
     // Color palette
     const colSnow = { r: 0.94, g: 0.97, b: 1.00 };
@@ -391,54 +417,98 @@ window.GlacierSim = window.GlacierSim || {};
     vDalRiver.mesh.visible = false;
     group.add(vDalRiver.mesh);
 
+    // Precompute static per-vertex color noise once (never changes across erosion or snowline)
+    const vertCount = posAttr.count;
+    const cachedNoise = new Float32Array(vertCount);
+    const cachedY = new Float32Array(vertCount);
+    const cachedSlope = new Float32Array(vertCount);
+    const strideX = SEG_X + 1;
+    const stepX = WORLD_W / SEG_X;
+    const stepZ = WORLD_L / SEG_Z;
+
+    for (let i = 0; i < vertCount; i++) {
+      cachedNoise[i] = GS.Noise.fbm(posAttr.getX(i) * 0.06, posAttr.getZ(i) * 0.06, 3) * 0.5 + 0.5;
+    }
+
     // Helper to update a terrain geometry & its 4 skirt walls
     const tmpColor = new THREE.Color();
-    function rebuildGeometry(targetGeo, targetSkirtGeos, erosionT, snowlineY, glacierPresent, updateCrossWall) {
+    function rebuildGeometry(targetGeo, targetSkirtGeos, erosionT, snowlineY, glacierPresent, updateCrossWall, cacheMainGrid) {
       const pos = targetGeo.attributes.position;
       const col = targetGeo.attributes.color;
+      const count = pos.count;
+      const heights = cacheMainGrid ? cachedY : new Float32Array(count);
 
-      for (let i = 0; i < pos.count; i++) {
-        const x = pos.getX(i);
-        const z = pos.getZ(i);
-        const y = getTerrainHeight(x, z, erosionT);
+      // Pass 1: compute heights once per vertex (eliminates 4x redundant getTerrainHeight calls in slope!)
+      for (let i = 0; i < count; i++) {
+        const y = getTerrainHeight(pos.getX(i), pos.getZ(i), erosionT);
+        heights[i] = y;
         pos.setY(i, y);
+      }
 
-        const slope = getTerrainSlope(x, z, erosionT);
-        computeVertexColor(x, y, z, slope, erosionT, snowlineY, glacierPresent, tmpColor);
-        col.setXYZ(i, tmpColor.r, tmpColor.g, tmpColor.b);
+      // Pass 2: fast grid finite-difference slope + vertex colors using cachedNoise
+      for (let iz = 0; iz <= SEG_Z; iz++) {
+        const izPrev = iz > 0 ? iz - 1 : 0;
+        const izNext = iz < SEG_Z ? iz + 1 : SEG_Z;
+        const dzSpan = (izNext - izPrev) * stepZ;
+        for (let ix = 0; ix <= SEG_X; ix++) {
+          const ixPrev = ix > 0 ? ix - 1 : 0;
+          const ixNext = ix < SEG_X ? ix + 1 : SEG_X;
+          const dxSpan = (ixNext - ixPrev) * stepX;
+
+          const idx = iz * strideX + ix;
+          const gx = (heights[iz * strideX + ixNext] - heights[iz * strideX + ixPrev]) / dxSpan;
+          const gz = (heights[izNext * strideX + ix] - heights[izPrev * strideX + ix]) / dzSpan;
+          const slope = 1.0 - 1.0 / Math.sqrt(gx * gx + 1.0 + gz * gz);
+          if (cacheMainGrid) cachedSlope[idx] = slope;
+
+          computeVertexColor(
+            pos.getX(idx),
+            heights[idx],
+            pos.getZ(idx),
+            slope,
+            erosionT,
+            snowlineY,
+            glacierPresent,
+            tmpColor,
+            cachedNoise[idx]
+          );
+          col.setXYZ(idx, tmpColor.r, tmpColor.g, tmpColor.b);
+        }
+      }
+
+      if (cacheMainGrid) {
+        activeHeightGrid = cachedY;
+        activeHeightErosion = erosionT;
       }
 
       pos.needsUpdate = true;
       col.needsUpdate = true;
       targetGeo.computeVertexNormals();
 
-      // Update 4 outer geological skirt walls
+      // Update 4 outer geological skirt walls using already-computed edge heights!
       const halfW = WORLD_W / 2;
       const halfL = WORLD_L / 2;
 
-      // Wall 0: Front (+Z)
+      // Wall 0: Front (+Z, iz = SEG_Z)
       updateWall(targetSkirtGeos[0], SEG_X, (i) => {
-        const t = i / SEG_X;
-        const x = lerp(-halfW, halfW, t);
-        return { x, z: halfL, y: getTerrainHeight(x, halfL, erosionT), u: t * 2 };
+        const idx = SEG_Z * strideX + i;
+        return { x: pos.getX(idx), z: halfL, y: heights[idx], u: (i / SEG_X) * 2 };
       });
-      // Wall 1: Back (-Z)
+      // Wall 1: Back (-Z, iz = 0)
       updateWall(targetSkirtGeos[1], SEG_X, (i) => {
-        const t = i / SEG_X;
-        const x = lerp(halfW, -halfW, t);
-        return { x, z: -halfL, y: getTerrainHeight(x, -halfL, erosionT), u: t * 2 };
+        const ix = SEG_X - i;
+        return { x: pos.getX(ix), z: -halfL, y: heights[ix], u: (i / SEG_X) * 2 };
       });
-      // Wall 2: Left (-X)
+      // Wall 2: Left (-X, ix = 0)
       updateWall(targetSkirtGeos[2], SEG_Z, (i) => {
-        const t = i / SEG_Z;
-        const z = lerp(-halfL, halfL, t);
-        return { x: -halfW, z, y: getTerrainHeight(-halfW, z, erosionT), u: t * 2.4 };
+        const idx = i * strideX;
+        return { x: -halfW, z: pos.getZ(idx), y: heights[idx], u: (i / SEG_Z) * 2.4 };
       });
-      // Wall 3: Right (+X)
+      // Wall 3: Right (+X, ix = SEG_X)
       updateWall(targetSkirtGeos[3], SEG_Z, (i) => {
-        const t = i / SEG_Z;
-        const z = lerp(halfL, -halfL, t);
-        return { x: halfW, z, y: getTerrainHeight(halfW, z, erosionT), u: t * 2.4 };
+        const iz = SEG_Z - i;
+        const idx = iz * strideX + SEG_X;
+        return { x: halfW, z: pos.getZ(idx), y: heights[idx], u: (i / SEG_Z) * 2.4 };
       });
 
       if (updateCrossWall) {
@@ -446,9 +516,30 @@ window.GlacierSim = window.GlacierSim || {};
         updateWall(crossWallGeo, SEG_Z, (i) => {
           const t = i / SEG_Z;
           const z = lerp(-halfL, halfL, t);
-          return { x: 0.2, z, y: getTerrainHeight(0.2, z, erosionT), u: t * 2.5 };
+          return { x: 0.2, z, y: sampleCachedHeight(0.2, z, erosionT), u: t * 2.5 };
         });
       }
+    }
+
+    // Ultra-fast color-only snowline pass when erosionT hasn't changed (Seasons & Retreat timelines!)
+    function updateColorsOnly(erosionT, snowlineY, glacierPresent) {
+      const pos = geo.attributes.position;
+      const col = geo.attributes.color;
+      for (let i = 0; i < vertCount; i++) {
+        computeVertexColor(
+          pos.getX(i),
+          cachedY[i],
+          pos.getZ(i),
+          cachedSlope[i],
+          erosionT,
+          snowlineY,
+          glacierPresent,
+          tmpColor,
+          cachedNoise[i]
+        );
+        col.setXYZ(i, tmpColor.r, tmpColor.g, tmpColor.b);
+      }
+      col.needsUpdate = true;
     }
 
     function updateWall(wallGeo, segs, sampleFn) {
@@ -471,7 +562,7 @@ window.GlacierSim = window.GlacierSim || {};
     }
 
     // Pre-build static V-dal twin once for instant zero-cost split-screen rendering!
-    rebuildGeometry(vDalGeo, vDalSkirtGeos, 0.0, 42.0, false, false);
+    rebuildGeometry(vDalGeo, vDalSkirtGeos, 0.0, 42.0, false, false, false);
 
     // Current state cache to avoid unnecessary per-frame vertex rebuilds
     let currentErosion = -1;
@@ -480,18 +571,24 @@ window.GlacierSim = window.GlacierSim || {};
     let crossSectionActive = false;
 
     function updateTerrain(erosionT, snowlineY, glacierPresent, force) {
-      if (
-        !force &&
-        Math.abs(erosionT - currentErosion) < 0.004 &&
-        Math.abs(snowlineY - currentSnowline) < 0.15 &&
-        glacierPresent === currentGlacierPresent
-      ) {
+      const erosionChanged = Math.abs(erosionT - currentErosion) >= 0.004;
+      const snowChanged = Math.abs(snowlineY - currentSnowline) >= 0.25;
+      const glacChanged = glacierPresent !== currentGlacierPresent;
+
+      if (!force && !erosionChanged && !snowChanged && !glacChanged) {
         return;
       }
+
+      const needFullGeom = erosionChanged || currentErosion < 0;
       currentErosion = erosionT;
       currentSnowline = snowlineY;
       currentGlacierPresent = glacierPresent;
-      rebuildGeometry(geo, skirtGeos, erosionT, snowlineY, glacierPresent, true);
+
+      if (needFullGeom) {
+        rebuildGeometry(geo, skirtGeos, erosionT, snowlineY, glacierPresent, true, true);
+      } else {
+        updateColorsOnly(erosionT, snowlineY, glacierPresent);
+      }
     }
 
     function setCrossSection(enabled) {
@@ -546,6 +643,7 @@ window.GlacierSim = window.GlacierSim || {};
     valleyCenterX,
     valleyFloorY,
     getTerrainHeight,
+    sampleCachedHeight,
     getTerrainSlope,
     createTerrainSystem
   };

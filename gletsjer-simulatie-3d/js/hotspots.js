@@ -68,7 +68,10 @@ window.GlacierSim = window.GlacierSim || {};
           details: def.details || '',
           getPos: def.getPos,
           focusCam: def.focusCam || null,
-          el: btn
+          el: btn,
+          lastVisible: false,
+          lastX: -9999,
+          lastY: -9999
         };
         hotspots.push(item);
       });
@@ -86,7 +89,10 @@ window.GlacierSim = window.GlacierSim || {};
         const h = hotspots[i];
         const worldPos = h.getPos();
         if (!worldPos) {
-          h.el.style.display = 'none';
+          if (h.lastVisible) {
+            h.el.style.display = 'none';
+            h.lastVisible = false;
+          }
           continue;
         }
         projVec.set(worldPos.x, worldPos.y, worldPos.z);
@@ -94,21 +100,33 @@ window.GlacierSim = window.GlacierSim || {};
 
         // Hide if behind camera
         if (projVec.z > 1.0 || projVec.z < -1.0) {
-          h.el.style.display = 'none';
+          if (h.lastVisible) {
+            h.el.style.display = 'none';
+            h.lastVisible = false;
+          }
           continue;
         }
 
-        const sx = (projVec.x * 0.5 + 0.5) * viewportWidth;
-        const sy = (-projVec.y * 0.5 + 0.5) * viewportHeight;
+        const sx = Math.round(((projVec.x * 0.5 + 0.5) * viewportWidth) * 2) * 0.5;
+        const sy = Math.round(((-projVec.y * 0.5 + 0.5) * viewportHeight) * 2) * 0.5;
 
         if (sx < -40 || sx > viewportWidth + 40 || sy < -40 || sy > viewportHeight + 40) {
-          h.el.style.display = 'none';
+          if (h.lastVisible) {
+            h.el.style.display = 'none';
+            h.lastVisible = false;
+          }
           continue;
         }
 
-        h.el.style.display = 'inline-flex';
-        h.el.style.left = `${sx.toFixed(1)}px`;
-        h.el.style.top = `${sy.toFixed(1)}px`;
+        if (!h.lastVisible) {
+          h.el.style.display = 'inline-flex';
+          h.lastVisible = true;
+        }
+        if (sx !== h.lastX || sy !== h.lastY) {
+          h.el.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, -50%)`;
+          h.lastX = sx;
+          h.lastY = sy;
+        }
       }
     }
 

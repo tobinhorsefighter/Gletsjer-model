@@ -26,7 +26,7 @@ window.GlacierSim = window.GlacierSim || {};
       antialias: true,
       powerPreference: 'high-performance'
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -88,8 +88,8 @@ window.GlacierSim = window.GlacierSim || {};
     const sunLight = new THREE.DirectionalLight(0xfff7e6, 1.38);
     sunLight.position.set(82, 108, 72);
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.width = 2048;
-    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.mapSize.width = 1024;
+    sunLight.shadow.mapSize.height = 1024;
     sunLight.shadow.camera.near = 20;
     sunLight.shadow.camera.far = 310;
     const d = 105;
@@ -112,10 +112,11 @@ window.GlacierSim = window.GlacierSim || {};
     const erosionSys = GS.Erosion.createErosionSystem(scene, textures, glacierSys);
     const moraineSys = GS.Moraines.createMoraineSystem(scene, textures, terrainSys);
     const meltwaterSys = GS.Meltwater.createMeltwaterSystem(scene, textures);
+    const seasonSys = GS.Seasons.createSeasonSystem(scene, glacierSys);
     const retreatSys = GS.Retreat.createRetreatSystem(scene, textures);
 
     // --- 3D SNOWFALL PARTICLE SYSTEM (Section 2 Heavy Snowfall + Alpine Flurries) ---
-    const snowCount = 2200;
+    const snowCount = 1350;
     const snowGeo = new THREE.BufferGeometry();
     const snowPositions = new Float32Array(snowCount * 3);
     const snowSpeeds = new Float32Array(snowCount);
@@ -130,7 +131,7 @@ window.GlacierSim = window.GlacierSim || {};
     snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
     const snowMat = new THREE.PointsMaterial({
       map: textures.snowParticleMap,
-      size: 1.45,
+      size: 1.65,
       transparent: true,
       opacity: 0.85,
       depthWrite: false,
@@ -151,8 +152,12 @@ window.GlacierSim = window.GlacierSim || {};
       formationAutoPlay: true,
       firnCutaway: true,
 
-      // Section 3: Glacier Movement
+      // Section 3: Glacier Movement (0..50 jaar tijdsverloop)
       showFlowArrows: true,
+      movementYears: 0,
+      movementAutoPlay: true,
+      movementLoop: true,
+      movementLoopHold: 0,
 
       // Section 4: Glacial Erosion & Split-Screen
       erosionProgress: 1.0,
@@ -166,7 +171,12 @@ window.GlacierSim = window.GlacierSim || {};
       // Section 6: Meltwater Cutaway
       meltwaterCutaway: true,
 
-      // Section 7: Climate Retreat Timeline (1850..2100)
+      // Section 7: Influence of the Seasons (0..12 months)
+      seasonMonth: 0.5,
+      seasonAutoPlay: true,
+      seasonState: GS.Seasons.evaluateSeasonState(0.5),
+
+      // Section 8: Climate Retreat Timeline (1850..2100)
       retreatYear: 1850,
       retreatScenario: 'high', // 'moderate' | 'high'
       retreatAutoPlay: true,
@@ -217,6 +227,15 @@ window.GlacierSim = window.GlacierSim || {};
     });
 
     // --- DYNAMIC SECTION METRICS & CONTROLS RENDERING ---
+    let lastMetricsHtml = '';
+    const _retreatColTopA = new THREE.Color(0x164b8a);
+    const _retreatColTopB = new THREE.Color(0x285685);
+    const _retreatColHorA = new THREE.Color(0xc5dff5);
+    const _retreatColHorB = new THREE.Color(0xe8d9c2);
+    const _retreatColSunA = new THREE.Color(0xfff7e6);
+    const _retreatColSunB = new THREE.Color(0xffe0b2);
+    const _scratchCol = new THREE.Color();
+
     function updateMetricsDOM() {
       const sec = sections[appState.currentSectionIndex];
       let cards = [];
@@ -244,11 +263,17 @@ window.GlacierSim = window.GlacierSim || {};
           { label: 'IJs/sneeuwdikte', value: `${thick} m`, cls: '' }
         ];
       } else if (sec.id === 'movement') {
+        const yrs = appState.movementYears;
+        const centerSpeed = GS.Glacier ? GS.Glacier.SPEED_CENTER_M_YR : 85;
+        const edgeSpeed = GS.Glacier ? GS.Glacier.SPEED_EDGE_M_YR : 28;
+        const centerDist = Math.round(yrs * centerSpeed);
+        const edgeDist = Math.round(yrs * edgeSpeed);
+        const diffDist = Math.max(0, centerDist - edgeDist);
         cards = [
-          { label: 'Snelheid midden', value: '85 m / jaar', cls: 'accent' },
-          { label: 'Snelheid rand', value: '28 m / jaar', cls: '' },
-          { label: 'Spleetdiepte', value: 'tot 42 m', cls: 'warm' },
-          { label: 'Drijvende kracht', value: 'Zwaartekracht', cls: '' }
+          { label: 'Verstreken tijd', value: `${yrs.toFixed(1).replace('.', ',')} jaar`, cls: 'accent' },
+          { label: 'Afstand midden', value: `${centerDist.toLocaleString('nl-NL')} m`, cls: 'accent' },
+          { label: 'Afstand rand', value: `${edgeDist.toLocaleString('nl-NL')} m`, cls: 'warm' },
+          { label: 'Voorsprong midden', value: `+${diffDist.toLocaleString('nl-NL')} m`, cls: 'success' }
         ];
       } else if (sec.id === 'erosion') {
         const pct = Math.round(appState.erosionProgress * 100);
@@ -273,6 +298,17 @@ window.GlacierSim = window.GlacierSim || {};
           { label: 'Rivierpatroon', value: 'Vlechtend', cls: 'success' },
           { label: 'Debiet zomer', value: '42 m³/s', cls: '' }
         ];
+      } else if (sec.id === 'seasons') {
+        const s = appState.seasonState;
+        const tempStr = `${s.tempC >= 0 ? '+' : ''}${s.tempC.toFixed(1).replace('.', ',')} °C`;
+        const tempCls = s.tempC > 3.0 ? 'warm' : s.tempC < -3.0 ? 'accent' : '';
+        const balCls = s.balanceVal > 0.6 ? 'accent' : s.balanceVal < -0.6 ? 'danger' : 'success';
+        cards = [
+          { label: 'Temp. (2.500 m)', value: tempStr, cls: tempCls },
+          { label: 'Sneeuwgrens', value: `${s.snowlineMeters.toLocaleString('nl-NL')} m`, cls: 'accent' },
+          { label: 'Smeltwaterdebiet', value: `${s.dischargeM3s} m³/s`, cls: s.dischargeM3s > 28 ? 'success' : '' },
+          { label: 'Massabalans', value: s.balanceLabel, cls: balCls }
+        ];
       } else if (sec.id === 'retreat') {
         const c = appState.retreatClimate;
         const tempCls = c.tempC > 2.2 ? 'danger' : c.tempC > 1.0 ? 'warm' : 'accent';
@@ -285,7 +321,7 @@ window.GlacierSim = window.GlacierSim || {};
         ];
       }
 
-      secMetrics.innerHTML = cards
+      const html = cards
         .map(
           (c) => `
         <div class="metric-card">
@@ -294,6 +330,17 @@ window.GlacierSim = window.GlacierSim || {};
         </div>`
         )
         .join('');
+      if (html !== lastMetricsHtml) {
+        lastMetricsHtml = html;
+        secMetrics.innerHTML = html;
+      }
+    }
+
+    function getMovementPhaseLabel(yrs) {
+      if (yrs < 1.0) return 'Start (t = 0 jr): meetpalen staan in een rechte lijn';
+      if (yrs < 15.0) return 'Begin van stroming: midden loopt al merkbaar vooruit';
+      if (yrs < 35.0) return 'Parabolische vervorming over de gletsjerspleten';
+      return 'Na decennia: midden ~3× verder verplaatst dan de rand';
     }
 
     function renderSectionControls() {
@@ -329,14 +376,64 @@ window.GlacierSim = window.GlacierSim || {};
           syncSceneToState(true);
         });
       } else if (sec.id === 'movement') {
+        const yrs = appState.movementYears;
         secControls.innerHTML = `
           <div class="control-box">
-            <label class="checkbox-row">
-              <span>Stroompijlen &amp; vervormingspalen tonen</span>
+            <div class="control-row">
+              <span class="control-label">Tijdsverloop ijsbeweging</span>
+              <span id="val-movement-years" class="control-val">${yrs.toFixed(1).replace('.', ',')} jaar</span>
+            </div>
+            <input id="slider-movement-years" class="sim-slider" type="range" min="0" max="50" step="0.2" value="${yrs}" />
+            <div class="slider-ticks"><span>0 jr</span><span>10 jr</span><span>25 jr</span><span>50 jr</span></div>
+            <div id="movement-phase-lbl" style="font-size:11.5px;color:#cbd5e1;text-align:center;padding:2px 0;">${getMovementPhaseLabel(yrs)}</div>
+            <div class="toggle-btn-group">
+              <button id="btn-movement-replay" class="seg-btn active">↺ Opnieuw (0 jr)</button>
+              <button id="btn-movement-loop" class="seg-btn ${appState.movementLoop ? 'active' : ''}">Herhalen: ${appState.movementLoop ? 'Aan' : 'Uit'}</button>
+            </div>
+            <label class="checkbox-row" style="margin-top:2px;">
+              <span>Meetpalen, sporen &amp; stroompijlen</span>
               <input id="chk-arrows" type="checkbox" ${appState.showFlowArrows ? 'checked' : ''} />
             </label>
           </div>
         `;
+        const sl = document.getElementById('slider-movement-years');
+        const vl = document.getElementById('val-movement-years');
+        const pl = document.getElementById('movement-phase-lbl');
+        sl.addEventListener('input', () => {
+          appState.movementAutoPlay = false;
+          appState.movementLoopHold = 0;
+          appState.movementYears = parseFloat(sl.value);
+          if (vl) vl.textContent = `${appState.movementYears.toFixed(1).replace('.', ',')} jaar`;
+          if (pl) pl.textContent = getMovementPhaseLabel(appState.movementYears);
+          syncSceneToState(false);
+        });
+        document.getElementById('btn-movement-replay').addEventListener('click', () => {
+          appState.movementYears = 0;
+          appState.movementAutoPlay = true;
+          appState.movementLoopHold = 0;
+          if (!appState.isPlaying) {
+            appState.isPlaying = true;
+            iconPause.classList.remove('hidden');
+            iconPlay.classList.add('hidden');
+            lblPlayPause.textContent = 'Pauze';
+            btnPlayPause.classList.remove('active');
+          }
+          if (sl) sl.value = '0';
+          if (vl) vl.textContent = '0,0 jaar';
+          if (pl) pl.textContent = getMovementPhaseLabel(0);
+          syncSceneToState(false);
+        });
+        document.getElementById('btn-movement-loop').addEventListener('click', () => {
+          appState.movementLoop = !appState.movementLoop;
+          if (appState.movementLoop && !appState.movementAutoPlay) {
+            appState.movementAutoPlay = true;
+            if (appState.movementYears >= 50) {
+              appState.movementYears = 0;
+            }
+          }
+          renderSectionControls();
+          syncSceneToState(false);
+        });
         const chk = document.getElementById('chk-arrows');
         chk.addEventListener('change', () => {
           appState.showFlowArrows = chk.checked;
@@ -425,6 +522,67 @@ window.GlacierSim = window.GlacierSim || {};
           const tY = GS.Terrain.getTerrainHeight(tCx, 22, 1.0) + 2.4;
           camCtrl.flyTo([cx + 1.0, y, z], [tCx, tY, 22], 1.15);
         });
+      } else if (sec.id === 'seasons') {
+        const s = appState.seasonState;
+        secControls.innerHTML = `
+          <div class="control-box">
+            <div class="control-row">
+              <span class="control-label">Jaarcyclus (seizoenen)</span>
+              <span id="val-season-month" class="control-val">${s.monthName} &middot; ${s.seasonName}</span>
+            </div>
+            <input id="slider-season-month" class="sim-slider" type="range" min="0" max="11.9" step="0.05" value="${appState.seasonMonth.toFixed(2)}" />
+            <div class="slider-ticks"><span>Winter</span><span>Lente</span><span>Zomer</span><span>Herfst</span></div>
+            <div id="season-phase-lbl" style="font-size:11.5px;color:#cbd5e1;text-align:center;padding:2px 0;">${s.phaseLabel} (ijsgang ~${s.iceSpeedMYr} m/jr)</div>
+            <div class="toggle-btn-group">
+              <button type="button" class="seg-btn season-pick-btn ${s.seasonId === 'winter' ? 'active' : ''}" data-season-month="0.5" data-season-id="winter">Winter (Jan)</button>
+              <button type="button" class="seg-btn season-pick-btn ${s.seasonId === 'spring' ? 'active' : ''}" data-season-month="3.5" data-season-id="spring">Lente (Apr)</button>
+              <button type="button" class="seg-btn season-pick-btn ${s.seasonId === 'summer' ? 'active-warm' : ''}" data-season-month="6.5" data-season-id="summer">Zomer (Jul)</button>
+              <button type="button" class="seg-btn season-pick-btn ${s.seasonId === 'autumn' ? 'active-warm' : ''}" data-season-month="9.5" data-season-id="autumn">Herfst (Okt)</button>
+            </div>
+            <label class="checkbox-row" style="margin-top:2px;">
+              <span>Jaarcyclus automatisch afspelen</span>
+              <input id="chk-season-auto" type="checkbox" ${appState.seasonAutoPlay ? 'checked' : ''} />
+            </label>
+          </div>
+        `;
+        const sl = document.getElementById('slider-season-month');
+        const vl = document.getElementById('val-season-month');
+        const pl = document.getElementById('season-phase-lbl');
+        const chkAuto = document.getElementById('chk-season-auto');
+        function refreshSeasonButtons() {
+          const curId = appState.seasonState.seasonId;
+          secControls.querySelectorAll('.season-pick-btn').forEach((b) => {
+            const id = b.dataset.seasonId;
+            b.classList.toggle('active', id === curId && (id === 'winter' || id === 'spring'));
+            b.classList.toggle('active-warm', id === curId && (id === 'summer' || id === 'autumn'));
+          });
+        }
+        sl.addEventListener('input', () => {
+          appState.seasonAutoPlay = false;
+          if (chkAuto) chkAuto.checked = false;
+          appState.seasonMonth = parseFloat(sl.value);
+          syncSceneToState(false);
+          const st = appState.seasonState;
+          if (vl) vl.textContent = `${st.monthName} · ${st.seasonName}`;
+          if (pl) pl.textContent = `${st.phaseLabel} (ijsgang ~${st.iceSpeedMYr} m/jr)`;
+          refreshSeasonButtons();
+        });
+        secControls.querySelectorAll('.season-pick-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            appState.seasonAutoPlay = false;
+            if (chkAuto) chkAuto.checked = false;
+            appState.seasonMonth = parseFloat(btn.dataset.seasonMonth);
+            syncSceneToState(true);
+            const st = appState.seasonState;
+            if (sl) sl.value = String(appState.seasonMonth);
+            if (vl) vl.textContent = `${st.monthName} · ${st.seasonName}`;
+            if (pl) pl.textContent = `${st.phaseLabel} (ijsgang ~${st.iceSpeedMYr} m/jr)`;
+            refreshSeasonButtons();
+          });
+        });
+        chkAuto.addEventListener('change', () => {
+          appState.seasonAutoPlay = chkAuto.checked;
+        });
       } else if (sec.id === 'retreat') {
         const c = appState.retreatClimate;
         secControls.innerHTML = `
@@ -496,8 +654,19 @@ window.GlacierSim = window.GlacierSim || {};
       let skyHor = 0xc5dff5;
       let fogCol = 0xbad5ec;
       let sunWarmth = 0xfff7e6;
+      let sunPos = [82, 108, 72];
       let snowVisible = false;
       let snowOpacity = 0.0;
+
+      // Reset seasonal & lake clipping overrides for non-matching sections
+      seasonSys.setVisible(false);
+      meltwaterSys.setFlowIntensity(1.0);
+      meltwaterSys.setLakeClipZ(null);
+      glacierSys.configure({
+        seasonSnowlineZ: null,
+        seasonSnowCover: null,
+        flowSpeedMult: 1.0
+      });
 
       // Cross-section clipping
       terrainSys.setCrossSection(appState.crossSectionActive);
@@ -516,6 +685,7 @@ window.GlacierSim = window.GlacierSim || {};
         terrainSys.setPreGlacialRiverVisible(true);
         glacierSys.configure({
           visible: false,
+          timeDrivenFlow: false,
           crossSectionActive: appState.crossSectionActive,
           firnCutawayActive: false,
           meltwaterCutawayActive: false
@@ -537,6 +707,7 @@ window.GlacierSim = window.GlacierSim || {};
           lengthT: lenT,
           crevasseAmt: 0.15,
           tunnelOpen: false,
+          timeDrivenFlow: false,
           crossSectionActive: appState.crossSectionActive,
           firnCutawayActive: appState.firnCutaway,
           meltwaterCutawayActive: false,
@@ -562,6 +733,8 @@ window.GlacierSim = window.GlacierSim || {};
           lengthT: 0.96,
           crevasseAmt: 1.0,
           tunnelOpen: false,
+          timeDrivenFlow: true,
+          movementYears: appState.movementYears,
           crossSectionActive: appState.crossSectionActive,
           firnCutawayActive: false,
           meltwaterCutawayActive: false,
@@ -585,6 +758,7 @@ window.GlacierSim = window.GlacierSim || {};
           lengthT: 0.96,
           crevasseAmt: 0.65,
           tunnelOpen: false,
+          timeDrivenFlow: false,
           crossSectionActive: appState.crossSectionActive,
           firnCutawayActive: false,
           meltwaterCutawayActive: false,
@@ -605,6 +779,7 @@ window.GlacierSim = window.GlacierSim || {};
           lengthT: 0.98,
           crevasseAmt: 0.5,
           tunnelOpen: true,
+          timeDrivenFlow: false,
           crossSectionActive: appState.crossSectionActive,
           firnCutawayActive: false,
           meltwaterCutawayActive: false,
@@ -626,6 +801,7 @@ window.GlacierSim = window.GlacierSim || {};
           lengthT: 0.99,
           crevasseAmt: 0.45,
           tunnelOpen: true,
+          timeDrivenFlow: false,
           crossSectionActive: appState.crossSectionActive,
           firnCutawayActive: false,
           meltwaterCutawayActive: appState.meltwaterCutaway,
@@ -637,6 +813,44 @@ window.GlacierSim = window.GlacierSim || {};
         meltwaterSys.setVisible(true);
         meltwaterSys.setTunnelVisible(true, appState.meltwaterCutaway);
         retreatSys.setVisible(false);
+      } else if (sec.id === 'seasons') {
+        const s = GS.Seasons.evaluateSeasonState(appState.seasonMonth);
+        appState.seasonState = s;
+        terrainSys.updateTerrain(1.0, s.snowlineY, true, forceRebuild);
+        terrainSys.setPreGlacialRiverVisible(false);
+        glacierSys.configure({
+          visible: true,
+          erosionT: 1.0,
+          formationT: s.formationT,
+          lengthT: 0.98,
+          crevasseAmt: s.crevasseAmt,
+          tunnelOpen: true,
+          timeDrivenFlow: false,
+          seasonSnowlineZ: s.snowlineZ,
+          seasonSnowCover: s.snowCover,
+          flowSpeedMult: s.flowSpeedMult,
+          crossSectionActive: appState.crossSectionActive,
+          firnCutawayActive: false,
+          meltwaterCutawayActive: false,
+          semiTransparent: false,
+          showArrows: false
+        });
+        erosionSys.setVisible(false);
+        moraineSys.setVisible(true);
+        meltwaterSys.setVisible(true);
+        meltwaterSys.setTunnelVisible(true, false);
+        meltwaterSys.setFlowIntensity(s.meltFlow);
+        retreatSys.setVisible(false);
+        seasonSys.setVisible(true);
+        seasonSys.updateSeasonVisuals(s);
+
+        skyTop = s.skyTop;
+        skyHor = s.skyHor;
+        fogCol = s.fogCol;
+        sunWarmth = s.sunWarmth;
+        sunPos = s.sunPos;
+        snowVisible = s.snowfallOpacity > 0.05;
+        snowOpacity = s.snowfallOpacity;
       } else if (sec.id === 'retreat') {
         const c = GS.Retreat.evaluateClimateState(appState.retreatYear, appState.retreatScenario);
         appState.retreatClimate = c;
@@ -649,6 +863,7 @@ window.GlacierSim = window.GlacierSim || {};
           lengthT: c.lengthT,
           crevasseAmt: 0.5 * c.lengthT,
           tunnelOpen: c.lengthT > 0.88,
+          timeDrivenFlow: false,
           crossSectionActive: appState.crossSectionActive,
           firnCutawayActive: false,
           meltwaterCutawayActive: false,
@@ -659,24 +874,24 @@ window.GlacierSim = window.GlacierSim || {};
         moraineSys.setVisible(true);
         meltwaterSys.setVisible(true);
         meltwaterSys.setTunnelVisible(c.lengthT > 0.88);
+        // Clip the river stream inside the proglacial lake so it flows cleanly out of the eindmorene breach!
+        meltwaterSys.setLakeClipZ(c.lakeFill > 0.05 ? 39.2 : null);
         retreatSys.setVisible(true);
         retreatSys.updateLake(c);
 
-        // Subtle warming atmosphere shift as climate heats up
+        // Subtle warming atmosphere shift as climate heats up (zero per-frame Color allocations)
         const warmT = clamp(c.tempC / 3.8, 0, 1);
-        const colTop = new THREE.Color(0x164b8a).lerp(new THREE.Color(0x285685), warmT);
-        const colHor = new THREE.Color(0xc5dff5).lerp(new THREE.Color(0xe8d9c2), warmT * 0.7);
-        const colSun = new THREE.Color(0xfff7e6).lerp(new THREE.Color(0xffe0b2), warmT * 0.75);
-        skyTop = colTop.getHex();
-        skyHor = colHor.getHex();
-        fogCol = colHor.getHex();
-        sunWarmth = colSun.getHex();
+        skyTop = _scratchCol.copy(_retreatColTopA).lerp(_retreatColTopB, warmT).getHex();
+        skyHor = _scratchCol.copy(_retreatColHorA).lerp(_retreatColHorB, warmT * 0.7).getHex();
+        fogCol = skyHor;
+        sunWarmth = _scratchCol.copy(_retreatColSunA).lerp(_retreatColSunB, warmT * 0.75).getHex();
       }
 
       skyUniforms.topColor.value.setHex(skyTop);
       skyUniforms.horizonColor.value.setHex(skyHor);
       scene.fog.color.setHex(fogCol);
       sunLight.color.setHex(sunWarmth);
+      sunLight.position.set(sunPos[0], sunPos[1], sunPos[2]);
       snowPoints.visible = snowVisible;
       snowMat.opacity = snowOpacity;
 
@@ -693,6 +908,14 @@ window.GlacierSim = window.GlacierSim || {};
       if (sec.id === 'formation') {
         appState.formationProgress = 0.14;
         appState.formationAutoPlay = true;
+      } else if (sec.id === 'movement') {
+        appState.movementYears = 0;
+        appState.movementAutoPlay = true;
+        appState.movementLoopHold = 0;
+      } else if (sec.id === 'seasons') {
+        appState.seasonMonth = 0.5;
+        appState.seasonAutoPlay = true;
+        appState.seasonState = GS.Seasons.evaluateSeasonState(0.5);
       } else if (sec.id === 'retreat') {
         appState.retreatYear = 1850;
         appState.retreatAutoPlay = true;
@@ -868,7 +1091,49 @@ window.GlacierSim = window.GlacierSim || {};
         syncSceneToState(false);
       }
 
-      // Auto-animate Section 7 (Climate change timeline 1850 -> 2100)
+      // Auto-animate Section 3 (Glacier Movement over 0..50 jaar)
+      if (appState.isPlaying && sec.id === 'movement' && appState.movementAutoPlay) {
+        if (appState.movementYears >= 50.0) {
+          if (appState.movementLoop) {
+            appState.movementLoopHold += dt;
+            if (appState.movementLoopHold >= 1.8) {
+              appState.movementYears = 0;
+              appState.movementLoopHold = 0;
+            }
+          } else {
+            appState.movementAutoPlay = false;
+          }
+        } else {
+          appState.movementYears = Math.min(50.0, appState.movementYears + dt * 3.1);
+        }
+        const sl = document.getElementById('slider-movement-years');
+        const vl = document.getElementById('val-movement-years');
+        const pl = document.getElementById('movement-phase-lbl');
+        if (sl) sl.value = String(appState.movementYears);
+        if (vl) vl.textContent = `${appState.movementYears.toFixed(1).replace('.', ',')} jaar`;
+        if (pl) pl.textContent = getMovementPhaseLabel(appState.movementYears);
+        syncSceneToState(false);
+      }
+
+      // Auto-animate Section 7 (Seasonal annual cycle: Winter -> Lente -> Zomer -> Herfst)
+      if (appState.isPlaying && sec.id === 'seasons' && appState.seasonAutoPlay) {
+        appState.seasonMonth = (appState.seasonMonth + dt * 0.92) % 12.0;
+        syncSceneToState(false);
+        const st = appState.seasonState;
+        const sl = document.getElementById('slider-season-month');
+        const vl = document.getElementById('val-season-month');
+        const pl = document.getElementById('season-phase-lbl');
+        if (sl) sl.value = String(appState.seasonMonth.toFixed(2));
+        if (vl) vl.textContent = `${st.monthName} · ${st.seasonName}`;
+        if (pl) pl.textContent = `${st.phaseLabel} (ijsgang ~${st.iceSpeedMYr} m/jr)`;
+        secControls.querySelectorAll('.season-pick-btn').forEach((b) => {
+          const id = b.dataset.seasonId;
+          b.classList.toggle('active', id === st.seasonId && (id === 'winter' || id === 'spring'));
+          b.classList.toggle('active-warm', id === st.seasonId && (id === 'summer' || id === 'autumn'));
+        });
+      }
+
+      // Auto-animate Section 8 (Climate change timeline 1850 -> 2100)
       if (appState.isPlaying && sec.id === 'retreat' && appState.retreatAutoPlay) {
         appState.retreatYear += dt * 14.0;
         if (appState.retreatYear >= 2100) {

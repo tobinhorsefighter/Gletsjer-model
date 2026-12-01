@@ -599,7 +599,10 @@ input[type="range"].sim-slider::-webkit-slider-thumb:hover {
 
 .hotspot-marker {
   position: absolute;
-  transform: translate(-50%, -50%);
+  left: 0;
+  top: 0;
+  will-change: transform;
+  transform: translate3d(-9999px, -9999px, 0) translate(-50%, -50%);
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
@@ -607,8 +610,8 @@ input[type="range"].sim-slider::-webkit-slider-thumb:hover {
   padding: 5px 11px 5px 7px;
   border-radius: 999px;
   background: rgba(9, 16, 28, 0.84);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(125, 211, 252, 0.55);
   color: #f8fafc;
   font-family: var(--font-sans);
@@ -616,13 +619,13 @@ input[type="range"].sim-slider::-webkit-slider-thumb:hover {
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 6px 20px rgba(2, 6, 18, 0.55), 0 0 0 0 rgba(56, 189, 248, 0.5);
-  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, opacity 0.25s ease;
+  transition: scale 0.18s ease, border-color 0.18s ease, background 0.18s ease, opacity 0.25s ease;
   white-space: nowrap;
 }
 
 .hotspot-marker:hover,
 .hotspot-marker.selected {
-  transform: translate(-50%, -50%) scale(1.07);
+  scale: 1.07;
   background: rgba(14, 116, 144, 0.92);
   border-color: #e0f2fe;
   z-index: 22;
@@ -1031,7 +1034,7 @@ input[type="range"].sim-slider::-webkit-slider-thumb:hover {
     <aside id="info-panel" class="glass-panel">
       <div class="panel-header">
         <div>
-          <span id="section-badge" class="section-badge">Sectie 1 / 7</span>
+          <span id="section-badge" class="section-badge">Sectie 1 / 8</span>
           <h2 id="section-title">Pre-glaciaal landschap</h2>
         </div>
         <button id="btn-collapse-panel" class="mini-btn" title="Paneel inklappen/uitklappen" aria-label="Paneel inklappen">
@@ -1229,6 +1232,7 @@ window.GlacierSim = window.GlacierSim || {};
   GS.Noise = createNoise(42079);
   GS.createNoise = createNoise;
 })(window.GlacierSim);
+
 
 /* === js\textures.js === */
 /* Procedural High-Resolution PBR Textures for Alpine Rock, Snow, Firn, Glacier Ice, Moraine & Strata */
@@ -1582,6 +1586,7 @@ window.GlacierSim = window.GlacierSim || {};
   };
 })(window.GlacierSim);
 
+
 /* === js\terrain.js === */
 /* Procedural Alpine Mountain Terrain Engine: V-dal <-> U-dal Morph, Firnbekken Cirque, Strata Plinth & Cross-Section */
 window.GlacierSim = window.GlacierSim || {};
@@ -1589,9 +1594,36 @@ window.GlacierSim = window.GlacierSim || {};
 (function (GS) {
   const WORLD_W = 148;
   const WORLD_L = 176;
-  const SEG_X = 140;
-  const SEG_Z = 164;
+  const SEG_X = 112;
+  const SEG_Z = 132;
   const BASE_Y = -16;
+
+  // Fast bilinear height grid cache populated by the active TerrainSystem
+  let activeHeightGrid = null;
+  let activeHeightErosion = -999;
+
+  function sampleCachedHeight(x, z, erosionT) {
+    if (activeHeightGrid && Math.abs((erosionT === undefined ? 0 : erosionT) - activeHeightErosion) < 0.01) {
+      const gx = ((x + WORLD_W * 0.5) / WORLD_W) * SEG_X;
+      const gz = ((z + WORLD_L * 0.5) / WORLD_L) * SEG_Z;
+      if (gx >= 0 && gx < SEG_X && gz >= 0 && gz < SEG_Z) {
+        const ix = gx | 0;
+        const iz = gz | 0;
+        const fx = gx - ix;
+        const fz = gz - iz;
+        const stride = SEG_X + 1;
+        const i00 = iz * stride + ix;
+        const h00 = activeHeightGrid[i00];
+        const h10 = activeHeightGrid[i00 + 1];
+        const h01 = activeHeightGrid[i00 + stride];
+        const h11 = activeHeightGrid[i00 + stride + 1];
+        const h0 = h00 + (h10 - h00) * fx;
+        const h1 = h01 + (h11 - h01) * fx;
+        return h0 + (h1 - h0) * fz;
+      }
+    }
+    return getTerrainHeight(x, z, erosionT);
+  }
 
   function clamp(v, min, max) {
     return v < min ? min : v > max ? max : v;
@@ -1717,11 +1749,10 @@ window.GlacierSim = window.GlacierSim || {};
   }
 
   // Compute realistic Alpine vertex color based on elevation, slope, erosion state & snowline
-  function computeVertexColor(x, y, z, slope, erosionT, snowlineY, glacierPresent, outColor) {
+  function computeVertexColor(x, y, z, slope, erosionT, snowlineY, glacierPresent, outColor, precomputedNoise) {
     const cx = valleyCenterX(z);
     const dx = Math.abs(x - cx);
-    const N = GS.Noise;
-    const n = N.fbm(x * 0.06, z * 0.06, 3) * 0.5 + 0.5;
+    const n = precomputedNoise !== undefined ? precomputedNoise : GS.Noise.fbm(x * 0.06, z * 0.06, 3) * 0.5 + 0.5;
 
     // Color palette
     const colSnow = { r: 0.94, g: 0.97, b: 1.00 };
@@ -1976,54 +2007,98 @@ window.GlacierSim = window.GlacierSim || {};
     vDalRiver.mesh.visible = false;
     group.add(vDalRiver.mesh);
 
+    // Precompute static per-vertex color noise once (never changes across erosion or snowline)
+    const vertCount = posAttr.count;
+    const cachedNoise = new Float32Array(vertCount);
+    const cachedY = new Float32Array(vertCount);
+    const cachedSlope = new Float32Array(vertCount);
+    const strideX = SEG_X + 1;
+    const stepX = WORLD_W / SEG_X;
+    const stepZ = WORLD_L / SEG_Z;
+
+    for (let i = 0; i < vertCount; i++) {
+      cachedNoise[i] = GS.Noise.fbm(posAttr.getX(i) * 0.06, posAttr.getZ(i) * 0.06, 3) * 0.5 + 0.5;
+    }
+
     // Helper to update a terrain geometry & its 4 skirt walls
     const tmpColor = new THREE.Color();
-    function rebuildGeometry(targetGeo, targetSkirtGeos, erosionT, snowlineY, glacierPresent, updateCrossWall) {
+    function rebuildGeometry(targetGeo, targetSkirtGeos, erosionT, snowlineY, glacierPresent, updateCrossWall, cacheMainGrid) {
       const pos = targetGeo.attributes.position;
       const col = targetGeo.attributes.color;
+      const count = pos.count;
+      const heights = cacheMainGrid ? cachedY : new Float32Array(count);
 
-      for (let i = 0; i < pos.count; i++) {
-        const x = pos.getX(i);
-        const z = pos.getZ(i);
-        const y = getTerrainHeight(x, z, erosionT);
+      // Pass 1: compute heights once per vertex (eliminates 4x redundant getTerrainHeight calls in slope!)
+      for (let i = 0; i < count; i++) {
+        const y = getTerrainHeight(pos.getX(i), pos.getZ(i), erosionT);
+        heights[i] = y;
         pos.setY(i, y);
+      }
 
-        const slope = getTerrainSlope(x, z, erosionT);
-        computeVertexColor(x, y, z, slope, erosionT, snowlineY, glacierPresent, tmpColor);
-        col.setXYZ(i, tmpColor.r, tmpColor.g, tmpColor.b);
+      // Pass 2: fast grid finite-difference slope + vertex colors using cachedNoise
+      for (let iz = 0; iz <= SEG_Z; iz++) {
+        const izPrev = iz > 0 ? iz - 1 : 0;
+        const izNext = iz < SEG_Z ? iz + 1 : SEG_Z;
+        const dzSpan = (izNext - izPrev) * stepZ;
+        for (let ix = 0; ix <= SEG_X; ix++) {
+          const ixPrev = ix > 0 ? ix - 1 : 0;
+          const ixNext = ix < SEG_X ? ix + 1 : SEG_X;
+          const dxSpan = (ixNext - ixPrev) * stepX;
+
+          const idx = iz * strideX + ix;
+          const gx = (heights[iz * strideX + ixNext] - heights[iz * strideX + ixPrev]) / dxSpan;
+          const gz = (heights[izNext * strideX + ix] - heights[izPrev * strideX + ix]) / dzSpan;
+          const slope = 1.0 - 1.0 / Math.sqrt(gx * gx + 1.0 + gz * gz);
+          if (cacheMainGrid) cachedSlope[idx] = slope;
+
+          computeVertexColor(
+            pos.getX(idx),
+            heights[idx],
+            pos.getZ(idx),
+            slope,
+            erosionT,
+            snowlineY,
+            glacierPresent,
+            tmpColor,
+            cachedNoise[idx]
+          );
+          col.setXYZ(idx, tmpColor.r, tmpColor.g, tmpColor.b);
+        }
+      }
+
+      if (cacheMainGrid) {
+        activeHeightGrid = cachedY;
+        activeHeightErosion = erosionT;
       }
 
       pos.needsUpdate = true;
       col.needsUpdate = true;
       targetGeo.computeVertexNormals();
 
-      // Update 4 outer geological skirt walls
+      // Update 4 outer geological skirt walls using already-computed edge heights!
       const halfW = WORLD_W / 2;
       const halfL = WORLD_L / 2;
 
-      // Wall 0: Front (+Z)
+      // Wall 0: Front (+Z, iz = SEG_Z)
       updateWall(targetSkirtGeos[0], SEG_X, (i) => {
-        const t = i / SEG_X;
-        const x = lerp(-halfW, halfW, t);
-        return { x, z: halfL, y: getTerrainHeight(x, halfL, erosionT), u: t * 2 };
+        const idx = SEG_Z * strideX + i;
+        return { x: pos.getX(idx), z: halfL, y: heights[idx], u: (i / SEG_X) * 2 };
       });
-      // Wall 1: Back (-Z)
+      // Wall 1: Back (-Z, iz = 0)
       updateWall(targetSkirtGeos[1], SEG_X, (i) => {
-        const t = i / SEG_X;
-        const x = lerp(halfW, -halfW, t);
-        return { x, z: -halfL, y: getTerrainHeight(x, -halfL, erosionT), u: t * 2 };
+        const ix = SEG_X - i;
+        return { x: pos.getX(ix), z: -halfL, y: heights[ix], u: (i / SEG_X) * 2 };
       });
-      // Wall 2: Left (-X)
+      // Wall 2: Left (-X, ix = 0)
       updateWall(targetSkirtGeos[2], SEG_Z, (i) => {
-        const t = i / SEG_Z;
-        const z = lerp(-halfL, halfL, t);
-        return { x: -halfW, z, y: getTerrainHeight(-halfW, z, erosionT), u: t * 2.4 };
+        const idx = i * strideX;
+        return { x: -halfW, z: pos.getZ(idx), y: heights[idx], u: (i / SEG_Z) * 2.4 };
       });
-      // Wall 3: Right (+X)
+      // Wall 3: Right (+X, ix = SEG_X)
       updateWall(targetSkirtGeos[3], SEG_Z, (i) => {
-        const t = i / SEG_Z;
-        const z = lerp(halfL, -halfL, t);
-        return { x: halfW, z, y: getTerrainHeight(halfW, z, erosionT), u: t * 2.4 };
+        const iz = SEG_Z - i;
+        const idx = iz * strideX + SEG_X;
+        return { x: halfW, z: pos.getZ(idx), y: heights[idx], u: (i / SEG_Z) * 2.4 };
       });
 
       if (updateCrossWall) {
@@ -2031,9 +2106,30 @@ window.GlacierSim = window.GlacierSim || {};
         updateWall(crossWallGeo, SEG_Z, (i) => {
           const t = i / SEG_Z;
           const z = lerp(-halfL, halfL, t);
-          return { x: 0.2, z, y: getTerrainHeight(0.2, z, erosionT), u: t * 2.5 };
+          return { x: 0.2, z, y: sampleCachedHeight(0.2, z, erosionT), u: t * 2.5 };
         });
       }
+    }
+
+    // Ultra-fast color-only snowline pass when erosionT hasn't changed (Seasons & Retreat timelines!)
+    function updateColorsOnly(erosionT, snowlineY, glacierPresent) {
+      const pos = geo.attributes.position;
+      const col = geo.attributes.color;
+      for (let i = 0; i < vertCount; i++) {
+        computeVertexColor(
+          pos.getX(i),
+          cachedY[i],
+          pos.getZ(i),
+          cachedSlope[i],
+          erosionT,
+          snowlineY,
+          glacierPresent,
+          tmpColor,
+          cachedNoise[i]
+        );
+        col.setXYZ(i, tmpColor.r, tmpColor.g, tmpColor.b);
+      }
+      col.needsUpdate = true;
     }
 
     function updateWall(wallGeo, segs, sampleFn) {
@@ -2056,7 +2152,7 @@ window.GlacierSim = window.GlacierSim || {};
     }
 
     // Pre-build static V-dal twin once for instant zero-cost split-screen rendering!
-    rebuildGeometry(vDalGeo, vDalSkirtGeos, 0.0, 42.0, false, false);
+    rebuildGeometry(vDalGeo, vDalSkirtGeos, 0.0, 42.0, false, false, false);
 
     // Current state cache to avoid unnecessary per-frame vertex rebuilds
     let currentErosion = -1;
@@ -2065,18 +2161,24 @@ window.GlacierSim = window.GlacierSim || {};
     let crossSectionActive = false;
 
     function updateTerrain(erosionT, snowlineY, glacierPresent, force) {
-      if (
-        !force &&
-        Math.abs(erosionT - currentErosion) < 0.004 &&
-        Math.abs(snowlineY - currentSnowline) < 0.15 &&
-        glacierPresent === currentGlacierPresent
-      ) {
+      const erosionChanged = Math.abs(erosionT - currentErosion) >= 0.004;
+      const snowChanged = Math.abs(snowlineY - currentSnowline) >= 0.25;
+      const glacChanged = glacierPresent !== currentGlacierPresent;
+
+      if (!force && !erosionChanged && !snowChanged && !glacChanged) {
         return;
       }
+
+      const needFullGeom = erosionChanged || currentErosion < 0;
       currentErosion = erosionT;
       currentSnowline = snowlineY;
       currentGlacierPresent = glacierPresent;
-      rebuildGeometry(geo, skirtGeos, erosionT, snowlineY, glacierPresent, true);
+
+      if (needFullGeom) {
+        rebuildGeometry(geo, skirtGeos, erosionT, snowlineY, glacierPresent, true, true);
+      } else {
+        updateColorsOnly(erosionT, snowlineY, glacierPresent);
+      }
     }
 
     function setCrossSection(enabled) {
@@ -2131,10 +2233,12 @@ window.GlacierSim = window.GlacierSim || {};
     valleyCenterX,
     valleyFloorY,
     getTerrainHeight,
+    sampleCachedHeight,
     getTerrainSlope,
     createTerrainSystem
   };
 })(window.GlacierSim);
+
 
 /* === js\glacier.js === */
 /* 3D Mountain Glacier System: Firnbekken Strata, Ice Deformation, Crevasses, Flow Arrows & Cutaways */
@@ -2152,6 +2256,35 @@ window.GlacierSim = window.GlacierSim || {};
 
   function lerp(a, b, t) {
     return a + (b - a) * t;
+  }
+
+  // Time-based glacier flow kinematics (Section 3: Beweging over 0..50 jaar)
+  const MOVEMENT_START_Z = -26.0;
+  const MOVEMENT_MAX_YEARS = 50.0;
+  const SPEED_CENTER_M_YR = 85.0; // m/jaar in midden
+  const SPEED_EDGE_M_YR = 28.0;   // m/jaar bij rand (|u| = 0.80)
+  const METERS_TO_WORLD = 0.0108; // 4250 m -> ~45.9 world units
+
+  function getFlowSpeedMetersPerYear(u) {
+    const uNorm = clamp(Math.abs(u) / 0.8, 0, 1);
+    return SPEED_EDGE_M_YR + (SPEED_CENTER_M_YR - SPEED_EDGE_M_YR) * (1.0 - uNorm * uNorm);
+  }
+
+  function getStakePositionZ(u, years) {
+    return MOVEMENT_START_Z + getFlowSpeedMetersPerYear(u) * Math.max(0, years) * METERS_TO_WORLD;
+  }
+
+  function createRibbonGeometry(numPoints) {
+    const geo = new THREE.BufferGeometry();
+    const verts = new Float32Array(numPoints * 2 * 3);
+    const indices = [];
+    for (let i = 0; i < numPoints - 1; i++) {
+      const a = i * 2;
+      indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+    geo.setIndex(indices);
+    return geo;
   }
 
   // Computes glacier half-width and vertical ice thickness at any world (x, z)
@@ -2185,7 +2318,7 @@ window.GlacierSim = window.GlacierSim || {};
     const halfWidth = Math.max(0.5, baseHalfWidth * Math.sqrt(clamp(snoutTaper, 0, 1)) * (0.4 + 0.6 * headTaper));
 
     const normX = absDx / Math.max(0.001, halfWidth);
-    const terrainY = T.getTerrainHeight(x, z, erosionT);
+    const terrainY = T.sampleCachedHeight ? T.sampleCachedHeight(x, z, erosionT) : T.getTerrainHeight(x, z, erosionT);
 
     if (z < headZ || z > snoutZ || normX >= 1.0 || formationT <= 0.01) {
       return { baseY: terrainY, topY: terrainY, thickness: 0, halfWidth, normX, snoutZ };
@@ -2253,9 +2386,9 @@ window.GlacierSim = window.GlacierSim || {};
     const group = new THREE.Group();
     scene.add(group);
 
-    // Grid resolution for high-detail smooth glacier surface + crevasses
-    const SEG_U = 56; // across glacier width (-1..+1)
-    const SEG_V = 96; // along glacier length (headZ..snoutZ)
+    // Grid resolution tuned for smooth glacier surface + crevasses at high FPS
+    const SEG_U = 42; // across glacier width (-1..+1)
+    const SEG_V = 72; // along glacier length (headZ..snoutZ)
 
     // --- 1. MAIN GLACIER TOP SURFACE MESH ---
     const topGeo = new THREE.BufferGeometry();
@@ -2424,41 +2557,202 @@ window.GlacierSim = window.GlacierSim || {};
           mesh,
           laneU: lanes[l].u,
           speed: lanes[l].speed,
+          basePhase: i / count,
           phase: i / count
         });
       }
     }
 
-    // --- 6. DEFORMATION SURVEY STAKES (Shows parabolic faster center ice flow in Section 3) ---
+    // --- 6. TIME-BASED DEFORMATION SURVEY STAKES, BASELINE, TRAILS & DECADE SNAPSHOTS (Section 3) ---
     const stakesGroup = new THREE.Group();
     stakesGroup.visible = false;
     group.add(stakesGroup);
+
+    // 6a. Fixed Start Reference Line (t = 0 jaar) + Bedrock Anchor Beacons on Valley Walls
+    const BASELINE_PTS = 25;
+    const baselineGeo = createRibbonGeometry(BASELINE_PTS);
+    const baselineMat = new THREE.MeshBasicMaterial({
+      color: 0xf8fafc,
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const baselineMesh = new THREE.Mesh(baselineGeo, baselineMat);
+    baselineMesh.frustumCulled = false;
+    stakesGroup.add(baselineMesh);
+
+    const anchorMat = new THREE.MeshStandardMaterial({
+      color: 0xf8fafc,
+      emissive: 0x38bdf8,
+      emissiveIntensity: 0.3,
+      roughness: 0.35
+    });
+    const anchorTopMat = new THREE.MeshStandardMaterial({
+      color: 0xfbbf24,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.55,
+      roughness: 0.3
+    });
+    const anchorBeacons = [-1.07, 1.07].map((sideU) => {
+      const g = new THREE.Group();
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 3.8, 10), anchorMat);
+      post.position.y = 1.9;
+      g.add(post);
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 12), anchorTopMat);
+      beacon.position.y = 3.9;
+      g.add(beacon);
+      stakesGroup.add(g);
+      return { mesh: g, sideU };
+    });
+
+    // 6b. 10-Year Milestone Parabolic Ghost Curves (10 jr, 20 jr, 30 jr, 40 jr)
+    const DECADE_MARKS = [10, 20, 30, 40];
+    const DECADE_PTS = 21;
+    const decadeCurves = DECADE_MARKS.map((yr) => {
+      const geo = createRibbonGeometry(DECADE_PTS);
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0x7dd3fc,
+        transparent: true,
+        opacity: 0.36,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.visible = false;
+      mesh.frustumCulled = false;
+      stakesGroup.add(mesh);
+      return { years: yr, geo, mat, mesh };
+    });
+
+    // 6c. Displacement Trails behind each Survey Stake (from t = 0 to current time)
+    const stakeCount = 11;
+    const TRAIL_PTS = 18;
+    const trailMat = new THREE.MeshBasicMaterial({
+      color: 0xfdba74,
+      transparent: true,
+      opacity: 0.56,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const stakeTrails = [];
+
+    // 6d. Live Survey Stakes + Bold Parabolic Surface Ribbon + Cap Wire
     const stakes = [];
     const stakeMat = new THREE.MeshStandardMaterial({
       color: 0xf97316,
       emissive: 0xc2410c,
-      emissiveIntensity: 0.35,
-      roughness: 0.4
+      emissiveIntensity: 0.42,
+      roughness: 0.38
     });
+    const stakeCapMat = new THREE.MeshStandardMaterial({
+      color: 0xffedd5,
+      emissive: 0xf97316,
+      emissiveIntensity: 0.65,
+      roughness: 0.25
+    });
+
+    const STAKE_RIBBON_PTS = 25;
+    const stakeRibbonGeo = createRibbonGeometry(STAKE_RIBBON_PTS);
+    const stakeRibbonMat = new THREE.MeshBasicMaterial({
+      color: 0xf97316,
+      transparent: true,
+      opacity: 0.9,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const stakeRibbonMesh = new THREE.Mesh(stakeRibbonGeo, stakeRibbonMat);
+    stakeRibbonMesh.frustumCulled = false;
+    stakesGroup.add(stakeRibbonMesh);
+
     const stakeLineGeo = new THREE.BufferGeometry();
-    const stakeCount = 11;
     const stakeLinePos = new Float32Array(stakeCount * 3);
     stakeLineGeo.setAttribute('position', new THREE.BufferAttribute(stakeLinePos, 3));
     const stakeLine = new THREE.Line(
       stakeLineGeo,
-      new THREE.LineBasicMaterial({ color: 0xfb923c, linewidth: 2 })
+      new THREE.LineBasicMaterial({ color: 0xfdba74, linewidth: 2 })
     );
+    stakeLine.frustumCulled = false;
     stakesGroup.add(stakeLine);
 
     for (let i = 0; i < stakeCount; i++) {
-      const u = lerp(-0.78, 0.78, i / (stakeCount - 1));
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 2.8, 8), stakeMat);
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), stakeMat);
-      cap.position.y = 1.4;
+      const u = lerp(-0.8, 0.8, i / (stakeCount - 1));
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 3.0, 8), stakeMat);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 10), stakeCapMat);
+      cap.position.y = 1.55;
       pole.add(cap);
       stakesGroup.add(pole);
       stakes.push({ mesh: pole, u });
+
+      const tGeo = createRibbonGeometry(TRAIL_PTS);
+      const tMesh = new THREE.Mesh(tGeo, trailMat);
+      tMesh.visible = false;
+      tMesh.frustumCulled = false;
+      stakesGroup.add(tMesh);
+      stakeTrails.push({ geo: tGeo, mesh: tMesh, u });
     }
+
+    // --- 7. MOVING SURFACE TRACER BOULDERS ("Lopende band" van gletsjerijs over tijd) ---
+    const bouldersGroup = new THREE.Group();
+    bouldersGroup.visible = false;
+    group.add(bouldersGroup);
+
+    const boulderTrailsGroup = new THREE.Group();
+    boulderTrailsGroup.visible = false;
+    group.add(boulderTrailsGroup);
+
+    const boulderMat = new THREE.MeshStandardMaterial({
+      color: 0x5c5349,
+      roughness: 0.88,
+      metalness: 0.06
+    });
+    const boulderRingMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide
+    });
+    const boulderTrailMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.42,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+
+    const tracerBoulderSpecs = [
+      { startZ: -44.0, u: -0.14, size: 1.05, sx: 1.2, sy: 0.82, sz: 1.0, rot: 0.4 },
+      { startZ: -44.0, u: 0.58,  size: 0.92, sx: 1.0, sy: 0.78, sz: 1.18, rot: 1.3 },
+      { startZ: -35.0, u: 0.16,  size: 1.12, sx: 1.15, sy: 0.85, sz: 0.95, rot: 2.1 },
+      { startZ: -35.0, u: -0.62, size: 0.96, sx: 0.95, sy: 0.8, sz: 1.12, rot: 0.9 },
+      { startZ: -19.0, u: -0.06, size: 1.08, sx: 1.18, sy: 0.84, sz: 1.05, rot: 2.8 },
+      { startZ: -19.0, u: 0.60,  size: 0.90, sx: 1.05, sy: 0.76, sz: 1.15, rot: 1.7 }
+    ];
+
+    const BOULDER_TRAIL_PTS = 16;
+    const tracerBoulders = tracerBoulderSpecs.map((spec) => {
+      const holder = new THREE.Group();
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(spec.size, 0), boulderMat);
+      rock.scale.set(spec.sx, spec.sy, spec.sz);
+      rock.rotation.set(spec.rot, spec.rot * 1.4, spec.rot * 0.6);
+      rock.castShadow = true;
+      rock.receiveShadow = true;
+      holder.add(rock);
+
+      const halo = new THREE.Mesh(new THREE.RingGeometry(spec.size * 1.05, spec.size * 1.35, 18), boulderRingMat);
+      halo.rotation.x = -Math.PI / 2;
+      halo.position.y = -spec.size * 0.35;
+      holder.add(halo);
+      bouldersGroup.add(holder);
+
+      const trailGeo = createRibbonGeometry(BOULDER_TRAIL_PTS);
+      const trailMesh = new THREE.Mesh(trailGeo, boulderTrailMat);
+      trailMesh.visible = false;
+      trailMesh.frustumCulled = false;
+      boulderTrailsGroup.add(trailMesh);
+
+      return { spec, mesh: holder, rock, trailGeo, trailMesh };
+    });
 
     // Clipping planes for Geological Cross-Section OR Section 6 Lower Meltwater Cutaway
     const meltCutPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 2.5);
@@ -2471,6 +2765,11 @@ window.GlacierSim = window.GlacierSim || {};
       lengthT: 1,
       crevasseAmt: 0.3,
       flowPhase: 0,
+      flowSpeedMult: 1.0,
+      movementYears: 0,
+      timeDrivenFlow: false,
+      seasonSnowlineZ: null,
+      seasonSnowCover: null,
       tunnelOpen: false,
       crossSectionActive: false,
       firnCutawayActive: false,
@@ -2540,6 +2839,17 @@ window.GlacierSim = window.GlacierSim || {};
           let g = lerp(0.93, 0.99, inFirn);
           let b = lerp(0.99, 1.00, inFirn);
 
+          // Seasonal snow cover vs exposed bare summer glacier ice below seasonal snowline
+          if (state.seasonSnowlineZ !== null) {
+            const aboveSnowline = 1.0 - smoothstep(state.seasonSnowlineZ - 4.5, state.seasonSnowlineZ + 5.5, z);
+            const winterBlanket = state.seasonSnowCover !== null ? state.seasonSnowCover : 0;
+            const snowFactor = clamp(Math.max(aboveSnowline, winterBlanket * 0.92), 0, 1);
+            // Exposed bare glacier ice (ablation zone in summer) vs fresh winter snow
+            r = lerp(0.66, 0.98, snowFactor);
+            g = lerp(0.82, 0.99, snowFactor);
+            b = lerp(0.94, 1.00, snowFactor);
+          }
+
           // Deep glacial cyan inside crevasses!
           if (crevDip > 0.08) {
             r = lerp(r, 0.16, crevDip * 0.92);
@@ -2548,10 +2858,11 @@ window.GlacierSim = window.GlacierSim || {};
           }
 
           // Subtle moraine dust along edges & ablation zone snout
-          const dust = nearMargin * 0.38 * (1 - inFirn) + nearSnout * 0.16;
-          r = lerp(r, 0.66, dust);
-          g = lerp(g, 0.68, dust);
-          b = lerp(b, 0.72, dust);
+          const seasonDustMult = state.seasonSnowCover !== null ? lerp(1.45, 0.25, state.seasonSnowCover) : 1.0;
+          const dust = (nearMargin * 0.38 * (1 - inFirn) + nearSnout * 0.16) * seasonDustMult;
+          r = lerp(r, 0.66, clamp(dust, 0, 0.72));
+          g = lerp(g, 0.68, clamp(dust, 0, 0.72));
+          b = lerp(b, 0.72, clamp(dust, 0, 0.72));
 
           tmpCol.setRGB(r, g, b);
           col.setXYZ(idx, tmpCol.r, tmpCol.g, tmpCol.b);
@@ -2563,7 +2874,9 @@ window.GlacierSim = window.GlacierSim || {};
       topGeo.computeVertexNormals();
 
       uPos.needsUpdate = true;
-      underGeo.computeVertexNormals();
+      if (state.tunnelOpen || state.crossSectionActive || state.meltwaterCutawayActive) {
+        underGeo.computeVertexNormals();
+      }
 
       // Update Longitudinal Cross-Section Wall (Snow -> Firn -> Ice strata along active clipping plane)
       const showLongCross = state.crossSectionActive || state.meltwaterCutawayActive;
@@ -2621,53 +2934,170 @@ window.GlacierSim = window.GlacierSim || {};
       }
     }
 
+    // Pre-allocated scratch buffers for ribbon updates (zero per-frame allocations)
+    const _ribbonPtsX = new Float32Array(32);
+    const _ribbonPtsY = new Float32Array(32);
+    const _ribbonPtsZ = new Float32Array(32);
+
+    function fillTransverseCurveRibbon(geo, numPts, years, yOffset, halfWidth, uSpan, maxZ) {
+      const T = GS.Terrain;
+      const pos = geo.attributes.position;
+      for (let i = 0; i < numPts; i++) {
+        const u = lerp(-uSpan, uSpan, i / (numPts - 1));
+        const z = Math.min(maxZ, getStakePositionZ(u, years));
+        const cx = T.valleyCenterX(z);
+        const s0 = sampleGlacierProfile(cx, z, state);
+        const x = cx + u * s0.halfWidth;
+        const s = sampleGlacierProfile(x, z, state);
+        _ribbonPtsX[i] = x;
+        _ribbonPtsY[i] = s.topY + yOffset;
+        _ribbonPtsZ[i] = z;
+      }
+      for (let i = 0; i < numPts; i++) {
+        const i0 = Math.max(0, i - 1);
+        const i1 = Math.min(numPts - 1, i + 1);
+        const dx = _ribbonPtsX[i1] - _ribbonPtsX[i0];
+        const dz = _ribbonPtsZ[i1] - _ribbonPtsZ[i0];
+        const len = Math.hypot(dx, dz) || 1;
+        // Perpendicular in XZ plane for uniform ribbon thickness even on steep parabolic flanks
+        const nx = (-dz / len) * halfWidth;
+        const nz = (dx / len) * halfWidth;
+        pos.setXYZ(i * 2, _ribbonPtsX[i] - nx, _ribbonPtsY[i], _ribbonPtsZ[i] - nz);
+        pos.setXYZ(i * 2 + 1, _ribbonPtsX[i] + nx, _ribbonPtsY[i], _ribbonPtsZ[i] + nz);
+      }
+      pos.needsUpdate = true;
+    }
+
+    function fillLongitudinalTrailRibbon(geo, numPts, u, zStart, zEnd, yOffset, halfWidthX) {
+      const T = GS.Terrain;
+      const pos = geo.attributes.position;
+      for (let i = 0; i < numPts; i++) {
+        const t = i / (numPts - 1);
+        const z = lerp(zStart, zEnd, t);
+        const cx = T.valleyCenterX(z);
+        const s0 = sampleGlacierProfile(cx, z, state);
+        const x = cx + u * s0.halfWidth;
+        const s = sampleGlacierProfile(x, z, state);
+        const y = s.topY + yOffset;
+        pos.setXYZ(i * 2, x - halfWidthX, y, z);
+        pos.setXYZ(i * 2 + 1, x + halfWidthX, y, z);
+      }
+      pos.needsUpdate = true;
+    }
+
     function updateFlowVisuals(dt, isPlaying) {
-      arrowsGroup.visible = state.visible && state.showArrows;
-      stakesGroup.visible = state.visible && state.showArrows;
-      if (!arrowsGroup.visible) return;
+      const showOverlay = state.visible && state.showArrows;
+      const showBoulders = state.visible && state.timeDrivenFlow;
+
+      arrowsGroup.visible = showOverlay;
+      stakesGroup.visible = showOverlay;
+      bouldersGroup.visible = showBoulders;
+      boulderTrailsGroup.visible = showBoulders && state.showArrows;
+
+      if (!showOverlay && !showBoulders) return;
 
       const T = GS.Terrain;
       const snoutZ = lerp(-48.0, 34.5, clamp(state.lengthT, 0, 1));
       const startZ = -48;
       const endZ = Math.max(startZ + 12, snoutZ - 4);
+      const years = clamp(state.movementYears || 0, 0, MOVEMENT_MAX_YEARS);
 
-      for (let i = 0; i < flowArrows.length; i++) {
-        const fa = flowArrows[i];
-        if (isPlaying) {
-          fa.phase = (fa.phase + dt * 0.095 * fa.speed) % 1.0;
+      // 1. Animated 3D Flow Arrows
+      if (showOverlay) {
+        for (let i = 0; i < flowArrows.length; i++) {
+          const fa = flowArrows[i];
+          if (state.timeDrivenFlow) {
+            fa.phase = (fa.basePhase + years * 0.042 * fa.speed) % 1.0;
+          } else if (isPlaying) {
+            fa.phase = (fa.phase + dt * 0.095 * fa.speed) % 1.0;
+          }
+          const z = lerp(startZ, endZ, fa.phase);
+          const zAhead = z + 2.2;
+          const cx = T.valleyCenterX(z);
+          const cxAhead = T.valleyCenterX(zAhead);
+          const s = sampleGlacierProfile(cx, z, state);
+          const x = cx + fa.laneU * s.halfWidth;
+          const xAhead = cxAhead + fa.laneU * s.halfWidth;
+          const pHere = sampleGlacierProfile(x, z, state);
+          const pAhead = sampleGlacierProfile(xAhead, zAhead, state);
+
+          fa.mesh.position.set(x, pHere.topY + 1.45, z);
+          fa.mesh.lookAt(xAhead, pAhead.topY + 1.45, zAhead);
         }
-        const z = lerp(startZ, endZ, fa.phase);
-        const zAhead = z + 2.2;
-        const cx = T.valleyCenterX(z);
-        const cxAhead = T.valleyCenterX(zAhead);
-        const s = sampleGlacierProfile(cx, z, state);
-        const x = cx + fa.laneU * s.halfWidth;
-        const xAhead = cxAhead + fa.laneU * s.halfWidth;
-        const pHere = sampleGlacierProfile(x, z, state);
-        const pAhead = sampleGlacierProfile(xAhead, zAhead, state);
 
-        fa.mesh.position.set(x, pHere.topY + 1.35, z);
-        fa.mesh.lookAt(xAhead, pAhead.topY + 1.35, zAhead);
+        // 2. Fixed Start Baseline (t = 0 jaar) & Bedrock Anchor Beacons
+        const maxRibbonZ = snoutZ - 2.0;
+        const baseCx = T.valleyCenterX(MOVEMENT_START_Z);
+        const baseSample = sampleGlacierProfile(baseCx, MOVEMENT_START_Z, state);
+        fillTransverseCurveRibbon(baselineGeo, BASELINE_PTS, 0, 0.44, 0.24, 0.96, maxRibbonZ);
+
+        for (let i = 0; i < anchorBeacons.length; i++) {
+          const ab = anchorBeacons[i];
+          const ax = baseCx + ab.sideU * baseSample.halfWidth;
+          const ay = T.getTerrainHeight(ax, MOVEMENT_START_Z, state.erosionT);
+          ab.mesh.position.set(ax, ay - 0.15, MOVEMENT_START_Z);
+        }
+
+        // 3. 10-Year Milestone Parabolic Ghost Curves (10, 20, 30, 40 jr)
+        for (let i = 0; i < decadeCurves.length; i++) {
+          const dc = decadeCurves[i];
+          if (years >= dc.years) {
+            dc.mesh.visible = true;
+            dc.mat.opacity = 0.36 * clamp((years - dc.years) / 1.5 + 0.35, 0.35, 1.0);
+            fillTransverseCurveRibbon(dc.geo, DECADE_PTS, dc.years, 0.32, 0.14, 0.8, maxRibbonZ);
+          } else {
+            dc.mesh.visible = false;
+          }
+        }
+
+        // 4. Live Survey Stakes, Parabolic Ribbon & Displacement Trails
+        fillTransverseCurveRibbon(stakeRibbonGeo, STAKE_RIBBON_PTS, years, 0.48, 0.24, 0.8, maxRibbonZ);
+
+        const linePos = stakeLineGeo.attributes.position;
+        const showTrails = years > 0.25;
+        for (let i = 0; i < stakes.length; i++) {
+          const st = stakes[i];
+          const z = Math.min(snoutZ - 2.0, getStakePositionZ(st.u, years));
+          const cx = T.valleyCenterX(z);
+          const s0 = sampleGlacierProfile(cx, z, state);
+          const x = cx + st.u * s0.halfWidth;
+          const s = sampleGlacierProfile(x, z, state);
+          st.mesh.position.set(x, s.topY + 1.35, z);
+          linePos.setXYZ(i, x, s.topY + 2.85, z);
+
+          const tr = stakeTrails[i];
+          tr.mesh.visible = showTrails;
+          if (showTrails) {
+            const w = lerp(0.18, 0.12, Math.abs(st.u));
+            fillLongitudinalTrailRibbon(tr.geo, TRAIL_PTS, st.u, MOVEMENT_START_Z, z, 0.36, w);
+          }
+        }
+        linePos.needsUpdate = true;
       }
 
-      // Parabolic deformation line of survey stakes around z = -12 -> +6
-      const cycle = (state.flowPhase * 0.28) % 1.0;
-      const baseZ = -18 + cycle * 14;
-      const linePos = stakeLineGeo.attributes.position;
+      // 5. Moving Surface Tracer Boulders & Their Trails
+      if (showBoulders) {
+        const showBTrails = state.showArrows && years > 0.3;
+        for (let i = 0; i < tracerBoulders.length; i++) {
+          const tb = tracerBoulders[i];
+          const sp = tb.spec;
+          const speed = getFlowSpeedMetersPerYear(sp.u);
+          const zRaw = sp.startZ + speed * years * METERS_TO_WORLD;
+          const z = Math.min(snoutZ - 2.2, zRaw);
+          const cx = T.valleyCenterX(z);
+          const s0 = sampleGlacierProfile(cx, z, state);
+          const x = cx + sp.u * s0.halfWidth;
+          const s = sampleGlacierProfile(x, z, state);
 
-      for (let i = 0; i < stakes.length; i++) {
-        const st = stakes[i];
-        // Parabolic velocity profile: center moves much further downslope than margins!
-        const deformOffset = (1.0 - st.u * st.u) * cycle * 11.5;
-        const z = baseZ + deformOffset;
-        const cx = T.valleyCenterX(z);
-        const s0 = sampleGlacierProfile(cx, z, state);
-        const x = cx + st.u * s0.halfWidth;
-        const s = sampleGlacierProfile(x, z, state);
-        st.mesh.position.set(x, s.topY + 1.1, z);
-        linePos.setXYZ(i, x, s.topY + 2.35, z);
+          tb.mesh.position.set(x, s.topY + sp.size * 0.45, z);
+          tb.rock.rotation.x = sp.rot + years * 0.025;
+
+          tb.trailMesh.visible = showBTrails;
+          if (showBTrails) {
+            fillLongitudinalTrailRibbon(tb.trailGeo, BOULDER_TRAIL_PTS, sp.u, sp.startZ, z, 0.30, 0.13);
+          }
+        }
       }
-      linePos.needsUpdate = true;
     }
 
     function updateMaterials() {
@@ -2690,6 +3120,9 @@ window.GlacierSim = window.GlacierSim || {};
     }
 
     let dirty = true;
+    let lastBuiltFlowPhase = -999;
+    let lastFlowVisualYears = -999;
+    let lastFlowOverlayState = null;
 
     function configure(opts) {
       let changed = false;
@@ -2701,6 +3134,15 @@ window.GlacierSim = window.GlacierSim || {};
           changed = true;
         }
       }
+      if (state.timeDrivenFlow) {
+        const targetPhase = (state.movementYears || 0) * 0.34;
+        if (Math.abs(state.flowPhase - targetPhase) > 0.03) {
+          state.flowPhase = targetPhase;
+          changed = true;
+        }
+        textures.iceMap.offset.y = -((state.movementYears || 0) * 0.032) % 1.0;
+        textures.iceBump.offset.y = -((state.movementYears || 0) * 0.032) % 1.0;
+      }
       if (changed) {
         dirty = true;
         updateMaterials();
@@ -2708,20 +3150,40 @@ window.GlacierSim = window.GlacierSim || {};
     }
 
     function animate(dt, isPlaying) {
-      if (isPlaying && state.visible) {
-        state.flowPhase += dt * 0.45;
-        textures.iceMap.offset.y -= dt * 0.045;
-        textures.iceBump.offset.y -= dt * 0.045;
-        // Rebuild surface smoothly during movement/crevasse animations
-        if (state.crevasseAmt > 0.2 || state.showArrows) {
-          dirty = true;
+      if (state.visible) {
+        if (state.timeDrivenFlow) {
+          const targetPhase = (state.movementYears || 0) * 0.34;
+          if (Math.abs(state.flowPhase - targetPhase) > 0.03) {
+            state.flowPhase = targetPhase;
+            dirty = true;
+          }
+          textures.iceMap.offset.y = -((state.movementYears || 0) * 0.032) % 1.0;
+          textures.iceBump.offset.y = -((state.movementYears || 0) * 0.032) % 1.0;
+        } else if (isPlaying) {
+          const mult = state.flowSpeedMult || 1.0;
+          state.flowPhase += dt * 0.45 * mult;
+          textures.iceMap.offset.y -= dt * 0.045 * mult;
+          textures.iceBump.offset.y -= dt * 0.045 * mult;
+          // Throttle mesh wave rebuilds (~15-20 Hz) while UV scrolling runs at full 60+ FPS
+          if ((state.crevasseAmt > 0.2 || state.showArrows) && Math.abs(state.flowPhase - lastBuiltFlowPhase) >= 0.045) {
+            dirty = true;
+          }
         }
       }
+      let didRebuild = false;
       if (dirty) {
         rebuildGlacierMeshes();
+        lastBuiltFlowPhase = state.flowPhase;
         dirty = false;
+        didRebuild = true;
       }
-      updateFlowVisuals(dt, isPlaying);
+      const overlayKey = `${state.visible}|${state.showArrows}|${state.timeDrivenFlow}`;
+      const yrsChanged = Math.abs((state.movementYears || 0) - lastFlowVisualYears) >= 0.015;
+      if (!state.timeDrivenFlow || didRebuild || yrsChanged || overlayKey !== lastFlowOverlayState) {
+        updateFlowVisuals(dt, isPlaying);
+        lastFlowVisualYears = state.movementYears || 0;
+        lastFlowOverlayState = overlayKey;
+      }
     }
 
     return {
@@ -2735,10 +3197,17 @@ window.GlacierSim = window.GlacierSim || {};
   }
 
   GS.Glacier = {
+    MOVEMENT_START_Z,
+    MOVEMENT_MAX_YEARS,
+    SPEED_CENTER_M_YR,
+    SPEED_EDGE_M_YR,
+    getFlowSpeedMetersPerYear,
+    getStakePositionZ,
     sampleGlacierProfile,
     createGlacierSystem
   };
 })(window.GlacierSim);
+
 
 /* === js\erosion.js === */
 /* Glacial Erosion Visualizer (Section 4): Abrasion Striations, Plucking Rock Blocks & Debris Transport */
@@ -2941,6 +3410,7 @@ window.GlacierSim = window.GlacierSim || {};
 
   GS.Erosion = { createErosionSystem };
 })(window.GlacierSim);
+
 
 /* === js\moraines.js === */
 /* Glacial Moraines System (Section 5 & 7): Zijmorene, Grondmorene, Eindmorene + Instanced Boulders */
@@ -3254,6 +3724,7 @@ window.GlacierSim = window.GlacierSim || {};
   GS.Moraines = { createMoraineSystem };
 })(window.GlacierSim);
 
+
 /* === js\meltwater.js === */
 /* Subglacial Meltwater System (Section 6): Gletsjertunnel, Gletsjerpoort, Braided Gletsjerrivier & Sediment Transport */
 window.GlacierSim = window.GlacierSim || {};
@@ -3540,19 +4011,36 @@ window.GlacierSim = window.GlacierSim || {};
 
     // Animated meltwater flow foam streaks inside the tunnel & river
     const dummy = new THREE.Object3D();
+    let flowIntensity = 1.0;
+    const winterWaterCol = new THREE.Color(0x94b8cc);
+    const summerWaterCol = new THREE.Color(0x5eead4);
+
+    function setFlowIntensity(val) {
+      flowIntensity = clamp(val === undefined ? 1.0 : val, 0.05, 1.0);
+      braidLeft.visible = flowIntensity > 0.28;
+      braidRight.visible = flowIntensity > 0.36;
+      braidMid.visible = flowIntensity > 0.58;
+      sedMesh.visible = flowIntensity > 0.22;
+      meltWaterMat.opacity = lerp(0.42, 0.94, flowIntensity);
+      meltWaterMat.color.copy(winterWaterCol).lerp(summerWaterCol, flowIntensity);
+      meltWaterMat.emissiveIntensity = lerp(0.12, 0.42, flowIntensity);
+    }
 
     function animate(dt, isPlaying) {
       if (!group.visible) return;
+      const speedMult = lerp(0.15, 1.35, flowIntensity);
       if (isPlaying) {
-        waterTex.offset.y -= dt * 1.85;
+        waterTex.offset.y -= dt * 1.85 * speedMult;
       }
 
+      if (!sedMesh.visible) return;
       for (let i = 0; i < sedimentItems.length; i++) {
         const s = sedimentItems[i];
         if (isPlaying) {
-          s.phase = (s.phase + dt * s.speed) % 1.0;
+          s.phase = (s.phase + dt * s.speed * speedMult) % 1.0;
         }
-        const z = lerp(-2.0, 85.5, s.phase);
+        const zMin = lakeClipZ !== null ? lakeClipZ : -2.0;
+        const z = lerp(zMin, 85.5, s.phase);
         const cx = T.valleyCenterX(z);
         let ox = s.jitter * 0.6;
         if (z > 36) {
@@ -3576,6 +4064,8 @@ window.GlacierSim = window.GlacierSim || {};
     }
 
     const tunnelCutPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 2.5);
+    const lakeClipPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -39.5);
+    let lakeClipZ = null;
 
     function setTunnelVisible(showTunnelAndPoort, cutawayActive) {
       tunnelGroup.visible = showTunnelAndPoort;
@@ -3583,16 +4073,273 @@ window.GlacierSim = window.GlacierSim || {};
       tunnelIceMat.clippingPlanes = cutawayActive ? [tunnelCutPlane] : [];
     }
 
+    // Clip meltwater stream cleanly where the proglacial lake fills the basin behind the eindmorene
+    function setLakeClipZ(zLimit) {
+      if (lakeClipZ === zLimit) return;
+      lakeClipZ = zLimit;
+      if (zLimit !== null && zLimit !== undefined) {
+        lakeClipPlane.constant = -zLimit;
+        meltWaterMat.clippingPlanes = [lakeClipPlane];
+      } else {
+        meltWaterMat.clippingPlanes = [];
+      }
+    }
+
     return {
       group,
       setVisible(v) { group.visible = v; },
       setTunnelVisible,
+      setFlowIntensity,
+      setLakeClipZ,
       animate
     };
   }
 
   GS.Meltwater = { createMeltwaterSystem };
 })(window.GlacierSim);
+
+
+/* === js\seasons.js === */
+/* Seasonal Glacier Dynamics (Section 7): Winter Accumulation vs Summer Ablation, Dynamic Snowline & Discharge */
+window.GlacierSim = window.GlacierSim || {};
+
+(function (GS) {
+  function clamp(v, min, max) {
+    return v < min ? min : v > max ? max : v;
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function smoothstep(e0, e1, x) {
+    const t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  const MONTH_NAMES = [
+    'Januari',
+    'Februari',
+    'Maart',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Augustus',
+    'September',
+    'Oktober',
+    'November',
+    'December'
+  ];
+
+  // Reusable scratch colors to avoid per-frame allocations
+  const _colWinterTop = new THREE.Color(0x284361);
+  const _colSummerTop = new THREE.Color(0x14539a);
+  const _colAutumnTop = new THREE.Color(0x2c4e74);
+  const _colWinterHor = new THREE.Color(0xb6c9dc);
+  const _colSummerHor = new THREE.Color(0xcde5fa);
+  const _colAutumnHor = new THREE.Color(0xe6d4bc);
+  const _colWinterSun = new THREE.Color(0xdcebff);
+  const _colSummerSun = new THREE.Color(0xfff5dc);
+  const _colAutumnSun = new THREE.Color(0xffd7a3);
+  const _scratchTop = new THREE.Color();
+  const _scratchHor = new THREE.Color();
+  const _scratchSun = new THREE.Color();
+
+  // Evaluate realistic Alpine seasonal state for monthFloat in [0, 12)
+  // 0.5 = mid-Jan (coldest winter), 3.5 = mid-Apr (spring), 6.5 = mid-Jul (warmest summer), 9.5 = mid-Oct (autumn)
+  function evaluateSeasonState(monthFloat) {
+    const m = ((monthFloat % 12) + 12) % 12;
+    const monthIdx = Math.floor(m) % 12;
+    const monthName = MONTH_NAMES[monthIdx];
+
+    // Smooth annual temperature cycle (0 = diepe winter, 1 = hoogzomer)
+    const warmth = 0.5 - 0.5 * Math.cos(((m - 0.5) / 12) * Math.PI * 2);
+
+    // Autumn warmth factor for golden foliage/light tint around Sep-Nov
+    const autumnFactor = Math.exp(-Math.pow((m - 9.2) / 1.5, 2));
+
+    let seasonId = 'winter';
+    let seasonName = 'Winter';
+    let phaseLabel = 'Sneeuwval voedt het firnbekken en bedekt het dal (ijsmassa neemt toe)';
+
+    if (m >= 2 && m < 5) {
+      seasonId = 'spring';
+      seasonName = 'Lente';
+      phaseLabel = 'Overgang: sneeuwgrens stijgt en de eerste dooi komt op gang';
+    } else if (m >= 5 && m < 8) {
+      seasonId = 'summer';
+      seasonName = 'Zomer';
+      phaseLabel = 'Sterk smelten, hoog debiet en sneller bodemglijden (ijsmassa neemt af)';
+    } else if (m >= 8 && m < 11) {
+      seasonId = 'autumn';
+      seasonName = 'Herfst';
+      phaseLabel = 'Afkoeling: smelten neemt af, eerste verse sneeuw op de toppen';
+    }
+
+    // Physical Alpine glacier metrics
+    const tempC = lerp(-9.5, 7.5, warmth); // Temperatuur op ~2.500 m hoogte
+    const snowlineY = lerp(8.5, 44.5, Math.pow(warmth, 1.05));
+    const snowlineMeters = Math.round(lerp(1350, 3050, warmth) / 50) * 50;
+    const snowCover = clamp(1.0 - Math.pow(warmth, 1.25), 0, 1);
+
+    // Seasonal snowline Z along glacier: reaches snout (+31) in winter, retreats up to Firnbekken (-38) in summer
+    const snowlineZ = lerp(30.5, -38.0, Math.pow(warmth, 1.12));
+
+    // Meltwater discharge lags slightly behind peak insolation (peaks late July / early Aug)
+    const meltWarmth = 0.5 - 0.5 * Math.cos(((m - 0.9) / 12) * Math.PI * 2);
+    const meltFlow = clamp(Math.pow(meltWarmth, 1.7), 0.06, 1.0);
+    const dischargeM3s = Math.round(lerp(3, 48, meltFlow));
+
+    // Basal sliding accelerates in summer when meltwater lubricates the glacier bed
+    const iceSpeedMYr = Math.round(lerp(64, 108, meltFlow));
+    const flowSpeedMult = lerp(0.65, 1.45, meltFlow);
+
+    // Monthly mass balance indicator (+ neemt toe in winter, - neemt af in zomer)
+    const balanceVal = lerp(3.4, -4.2, warmth);
+    const balanceLabel =
+      balanceVal > 0.6 ? 'Neemt toe' : balanceVal < -0.6 ? 'Neemt af' : 'Evenwicht';
+
+    // Crevasse visibility: snow bridges partially mask crevasses in deep winter
+    const crevasseAmt = lerp(0.28, 0.88, warmth);
+
+    // Snowfall intensity: heavy in winter, light flurries in spring/autumn, none in summer
+    const winterCold = smoothstep(0.55, 0.08, warmth);
+    const snowfallOpacity = winterCold > 0.05 ? lerp(0.15, 0.92, winterCold) : 0.0;
+
+    // Slight seasonal snout thickness breathing (winter snow accumulation vs summer thinning)
+    const formationT = lerp(0.92, 1.0, snowCover);
+
+    // Seasonal sky & sun angle (zero per-frame Color allocations)
+    _scratchTop.copy(_colWinterTop).lerp(_colSummerTop, warmth).lerp(_colAutumnTop, autumnFactor * 0.45);
+    _scratchHor.copy(_colWinterHor).lerp(_colSummerHor, warmth).lerp(_colAutumnHor, autumnFactor * 0.6);
+    _scratchSun.copy(_colWinterSun).lerp(_colSummerSun, warmth).lerp(_colAutumnSun, autumnFactor * 0.55);
+
+    const sunPos = [
+      lerp(56, 86, warmth),
+      lerp(62, 128, warmth) - autumnFactor * 18,
+      lerp(96, 56, warmth)
+    ];
+
+    return {
+      monthFloat: m,
+      monthIdx,
+      monthName,
+      seasonId,
+      seasonName,
+      phaseLabel,
+      warmth,
+      tempC,
+      snowlineY,
+      snowlineMeters,
+      snowlineZ,
+      snowCover,
+      meltFlow,
+      dischargeM3s,
+      iceSpeedMYr,
+      flowSpeedMult,
+      balanceVal,
+      balanceLabel,
+      crevasseAmt,
+      snowfallOpacity,
+      formationT,
+      skyTop: _scratchTop.getHex(),
+      skyHor: _scratchHor.getHex(),
+      fogCol: _scratchHor.getHex(),
+      sunWarmth: _scratchSun.getHex(),
+      sunPos
+    };
+  }
+
+  // 3D Seasonal Snowline / Equilibrium Line Ribbon across the glacier surface
+  function createSeasonSystem(scene, glacierSys) {
+    const group = new THREE.Group();
+    group.visible = false;
+    scene.add(group);
+
+    const PTS = 25;
+    const geo = new THREE.BufferGeometry();
+    const verts = new Float32Array(PTS * 2 * 3);
+    const indices = [];
+    for (let i = 0; i < PTS - 1; i++) {
+      const a = i * 2;
+      indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+    geo.setIndex(indices);
+
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.78,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const snowlineRibbon = new THREE.Mesh(geo, mat);
+    snowlineRibbon.frustumCulled = false;
+    group.add(snowlineRibbon);
+
+    // Side snowline boundary beacons on the glacier margins
+    const beaconMat = new THREE.MeshStandardMaterial({
+      color: 0xe0f2fe,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.5,
+      roughness: 0.3
+    });
+    const beacons = [-0.94, 0.94].map((u) => {
+      const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), beaconMat);
+      group.add(m);
+      return { mesh: m, u };
+    });
+
+    function updateSeasonVisuals(seasonState) {
+      if (!group.visible || !seasonState) return;
+      const T = GS.Terrain;
+      const z = seasonState.snowlineZ;
+      const cx = T.valleyCenterX(z);
+      const centerSample = glacierSys.sampleProfile(cx, z);
+      const hw = centerSample.halfWidth;
+
+      // Show snowline ribbon clearly whenever snowline sits on the visible glacier body
+      const showRibbon = z > -50 && z < 28 && seasonState.warmth > 0.12;
+      snowlineRibbon.visible = showRibbon;
+      beacons.forEach((b) => { b.mesh.visible = showRibbon; });
+      if (!showRibbon) return;
+
+      const pos = geo.attributes.position;
+      const halfW = 0.28;
+      for (let i = 0; i < PTS; i++) {
+        const u = lerp(-0.92, 0.92, i / (PTS - 1));
+        const x = cx + u * hw;
+        const s = glacierSys.sampleProfile(x, z);
+        const y = s.topY + 0.42;
+        pos.setXYZ(i * 2, x, y, z - halfW);
+        pos.setXYZ(i * 2 + 1, x, y, z + halfW);
+      }
+      pos.needsUpdate = true;
+
+      for (let i = 0; i < beacons.length; i++) {
+        const b = beacons[i];
+        const bx = cx + b.u * hw;
+        const bs = glacierSys.sampleProfile(bx, z);
+        b.mesh.position.set(bx, bs.topY + 1.35, z);
+      }
+    }
+
+    return {
+      group,
+      setVisible(v) { group.visible = v; },
+      updateSeasonVisuals
+    };
+  }
+
+  GS.Seasons = {
+    MONTH_NAMES,
+    evaluateSeasonState,
+    createSeasonSystem
+  };
+})(window.GlacierSim);
+
 
 /* === js\retreat.js === */
 /* Climate Change Glacier Retreat & Future Outlook System (Section 7): 1850 - 2100 Timeline + Proglacial Lake */
@@ -3765,24 +4512,37 @@ window.GlacierSim = window.GlacierSim || {};
       lastSnoutZ = climate.snoutZ;
 
       const zBack = Math.max(-8.0, climate.snoutZ - 1.5);
-      const zFront = 36.2;
-      // Lake water level sits snugly inside the glacially overdeepened U-trough basin
-      const waterLevel = T.valleyFloorY(34, erosionT) + 2.35 * smoothstep(0.03, 0.65, climate.lakeFill);
+      // Curved front boundary matching the exact horseshoe arc of the 1850 eindmorene
+      // Eindmorene crest in moraines.js: center (snoutCX, 34.0), radiusX = 16.0, radiusZ = 8.2, ridge half-width ~4.1
+      const moraineCenterZ = 34.0;
+      const moraineCX = T.valleyCenterX(moraineCenterZ);
+      const moraineRadiusX = 16.0;
+      const moraineInnerRadiusZ = 7.8;
+
+      // Lake water level sits snugly inside the glacially overdeepened U-trough basin behind the moraine dam
+      const waterLevel = T.valleyFloorY(34, erosionT) + 2.15 * smoothstep(0.03, 0.65, climate.lakeFill);
 
       const pos = lakeGeo.attributes.position;
+      const fillWidthScale = Math.sqrt(clamp(climate.lakeFill, 0.14, 1));
       for (let iz = 0; iz <= lakeSegZ; iz++) {
         const tz = iz / lakeSegZ;
-        const z = lerp(zBack, zFront, tz);
-        const cx = T.valleyCenterX(z);
-        const endTaper = Math.sin(clamp(tz, 0, 1) * Math.PI);
-        const halfW = (11.8 + 1.8 * endTaper) * Math.sqrt(clamp(climate.lakeFill, 0.1, 1));
+        const backHalfW = 12.6 * fillWidthScale;
+        const frontHalfW = 15.2 * fillWidthScale;
+        const halfW = lerp(backHalfW, frontHalfW, smoothstep(0.15, 0.95, tz));
 
         for (let ix = 0; ix <= lakeSegX; ix++) {
           const ux = (ix / lakeSegX) * 2 - 1;
+          // At the front edge (tz = 1), curve Z directly into the inner elliptical slope of the eindmorene!
+          const ellipseRatio = clamp((ux * frontHalfW) / moraineRadiusX, -0.98, 0.98);
+          const zFrontLocal = moraineCenterZ + Math.sqrt(Math.max(0, 1 - ellipseRatio * ellipseRatio)) * moraineInnerRadiusZ;
+          const z = lerp(zBack, zFrontLocal, tz);
+          const cx = lerp(T.valleyCenterX(z), moraineCX, tz * tz);
           const x = cx + ux * halfW;
-          const groundY = T.getTerrainHeight(x, z, erosionT);
-          // Clamp slightly below ground at shoreline edges so water never pokes awkwardly through valley walls
-          const y = Math.min(waterLevel, groundY + 2.6);
+
+          // Keep lake surface flat at waterLevel so it naturally meets the terrain & moraine slopes cleanly
+          // Gently dip the very outer front rim slightly below moraine crest so water never spills over the rubble dam
+          const frontRimDip = smoothstep(0.88, 1.0, tz) * 0.25;
+          const y = waterLevel - frontRimDip;
           const idx = iz * (lakeSegX + 1) + ix;
           pos.setXYZ(idx, x, y, z);
         }
@@ -3812,6 +4572,7 @@ window.GlacierSim = window.GlacierSim || {};
     createRetreatSystem
   };
 })(window.GlacierSim);
+
 
 /* === js\camera.js === */
 /* Full 3D Camera Controller: Orbit, Walk-Through (Terrain-Clamped), Free-Fly & Smooth Transitions */
@@ -4113,6 +4874,7 @@ window.GlacierSim = window.GlacierSim || {};
   GS.Camera = { createCameraController };
 })(window.GlacierSim);
 
+
 /* === js\hotspots.js === */
 /* 3D-to-2D Projected Interactive Dutch Educational Hotspots & Popup Manager */
 window.GlacierSim = window.GlacierSim || {};
@@ -4184,7 +4946,10 @@ window.GlacierSim = window.GlacierSim || {};
           details: def.details || '',
           getPos: def.getPos,
           focusCam: def.focusCam || null,
-          el: btn
+          el: btn,
+          lastVisible: false,
+          lastX: -9999,
+          lastY: -9999
         };
         hotspots.push(item);
       });
@@ -4202,7 +4967,10 @@ window.GlacierSim = window.GlacierSim || {};
         const h = hotspots[i];
         const worldPos = h.getPos();
         if (!worldPos) {
-          h.el.style.display = 'none';
+          if (h.lastVisible) {
+            h.el.style.display = 'none';
+            h.lastVisible = false;
+          }
           continue;
         }
         projVec.set(worldPos.x, worldPos.y, worldPos.z);
@@ -4210,21 +4978,33 @@ window.GlacierSim = window.GlacierSim || {};
 
         // Hide if behind camera
         if (projVec.z > 1.0 || projVec.z < -1.0) {
-          h.el.style.display = 'none';
+          if (h.lastVisible) {
+            h.el.style.display = 'none';
+            h.lastVisible = false;
+          }
           continue;
         }
 
-        const sx = (projVec.x * 0.5 + 0.5) * viewportWidth;
-        const sy = (-projVec.y * 0.5 + 0.5) * viewportHeight;
+        const sx = Math.round(((projVec.x * 0.5 + 0.5) * viewportWidth) * 2) * 0.5;
+        const sy = Math.round(((-projVec.y * 0.5 + 0.5) * viewportHeight) * 2) * 0.5;
 
         if (sx < -40 || sx > viewportWidth + 40 || sy < -40 || sy > viewportHeight + 40) {
-          h.el.style.display = 'none';
+          if (h.lastVisible) {
+            h.el.style.display = 'none';
+            h.lastVisible = false;
+          }
           continue;
         }
 
-        h.el.style.display = 'inline-flex';
-        h.el.style.left = `${sx.toFixed(1)}px`;
-        h.el.style.top = `${sy.toFixed(1)}px`;
+        if (!h.lastVisible) {
+          h.el.style.display = 'inline-flex';
+          h.lastVisible = true;
+        }
+        if (sx !== h.lastX || sy !== h.lastY) {
+          h.el.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, -50%)`;
+          h.lastX = sx;
+          h.lastY = sy;
+        }
       }
     }
 
@@ -4244,8 +5024,9 @@ window.GlacierSim = window.GlacierSim || {};
   GS.Hotspots = { createHotspotManager };
 })(window.GlacierSim);
 
+
 /* === js\sections.js === */
-/* All 7 Educational Sections in Dutch: Content, Exact Required Hotspots/Popups, Controls & Camera Presets */
+/* All 8 Educational Sections in Dutch: Content, Exact Required Hotspots/Popups, Controls & Camera Presets */
 window.GlacierSim = window.GlacierSim || {};
 
 (function (GS) {
@@ -4358,26 +5139,51 @@ window.GlacierSim = window.GlacierSim || {};
         shortTitle: 'Beweging',
         title: 'Gletsjerbeweging & Spleten',
         description:
-          'Zodra het ijs dik genoeg is (circa 30–50 meter), begint de ijsmassa plastisch te vervormen en langzaam dalwaarts te stromen. In het midden en aan de bovenkant stroomt het ijs sneller dan langs de rotswanden, waar wrijving het ijs afremt.',
+          'Zodra het ijs dik genoeg is (circa 30–50 meter), begint de ijsmassa plastisch te vervormen en langzaam dalwaarts te stromen. Volg via de tijdlijn (0–50 jaar) hoe meetpalen en rotsblokken op het ijs verplaatsen: in het midden stroomt het ijs bijna 3× sneller dan langs de rotswanden.',
         cameraPos: [28, 64, 78],
         cameraTarget: [-8, 16, -6],
         legend: [
-          { color: '#38bdf8', label: 'Stroomrichting (snelst in het midden)' },
-          { color: '#fb923c', label: 'Meetpalen — tonen parabolische ijsvervorming' },
+          { color: '#f8fafc', label: 'Startlijn (t = 0 jr) — vaste referentie op de rotswand' },
+          { color: '#fb923c', label: 'Meetpalen & sporen — parabolische vervorming over tijd' },
+          { color: '#38bdf8', label: 'Stroompijlen, rotsblokken & 10-jaarslijnen' },
           { color: '#1d4ed8', label: 'Gletsjerspleten (trekspanning over rotsdrempel)' }
         ],
         hotspots: [
           {
+            id: 'meetpalen',
+            label: 'Meetpalen (tijdmeting)',
+            popup:
+              'Deze rij meetpalen start op t = 0 jaar in een rechte lijn. Naarmate de jaren verstrijken, buigt de rij steeds verder krom omdat het ijs in het midden sneller stroomt dan langs de randen.',
+            details:
+              'Langs de dalwanden en bodem remt wrijving het ijs af (~28 m/jaar). In het midden stroomt het ijs veel vrijer (~85 m/jaar), waardoor een kenmerkende parabolische boog ontstaat.',
+            getPos: () => {
+              const yrs = GS.AppState ? GS.AppState.movementYears : 0;
+              const z = GS.Glacier ? GS.Glacier.getStakePositionZ(0, yrs) : -26;
+              const cx = T.valleyCenterX(z);
+              const prof = GS.Glacier
+                ? GS.Glacier.sampleGlacierProfile(cx, z, {
+                    erosionT: 0.65,
+                    formationT: 1.0,
+                    lengthT: 0.96,
+                    crevasseAmt: 1.0,
+                    flowPhase: yrs * 0.34
+                  })
+                : null;
+              const y = prof ? prof.topY + 4.4 : T.getTerrainHeight(cx, z, 0.65) + 15.0;
+              return { x: cx, y, z };
+            }
+          },
+          {
             id: 'gletsjer',
             label: 'Gletsjer',
             popup:
-              'Een gletsjer stroomt langzaam naar beneden onder invloed van de zwaartekracht.',
+              'Een gletsjer stroomt langzaam naar beneden onder invloed van de zwaartekracht en werkt als een trage lopende band voor ijs en rotsblokken.',
             details:
               'Een Alpiene gletsjer beweegt gemiddeld 10 tot 200 meter per jaar door interne ijsvervorming (kruip) én door glijden over een dun laagje smeltwater aan de bodem.',
             getPos: () => {
-              const z = 8;
-              const cx = T.valleyCenterX(z);
-              return { x: cx, y: T.getTerrainHeight(cx, z, 0.6) + 12.2, z };
+              const z = 25;
+              const cx = T.valleyCenterX(z) + 5.0;
+              return { x: cx, y: T.getTerrainHeight(cx, z, 0.65) + 10.5, z };
             }
           },
           {
@@ -4389,8 +5195,8 @@ window.GlacierSim = window.GlacierSim || {};
               'Gletsjerspleten (crevasses) worden zelden dieper dan 30–50 meter, omdat het ijs daaronder door de hoge druk plastisch blijft vervormen.',
             getPos: () => {
               const z = -6;
-              const cx = T.valleyCenterX(z) - 2.0;
-              return { x: cx, y: T.getTerrainHeight(cx, z, 0.6) + 14.5, z };
+              const cx = T.valleyCenterX(z) - 6.5;
+              return { x: cx, y: T.getTerrainHeight(cx, z, 0.65) + 13.5, z };
             }
           }
         ]
@@ -4567,11 +5373,73 @@ window.GlacierSim = window.GlacierSim || {};
       },
 
       // =========================================================
-      // SECTION 7: GLACIER RETREAT & CLIMATE TIMELINE
+      // SECTION 7: INFLUENCE OF THE SEASONS (SEIZOENEN)
+      // =========================================================
+      {
+        id: 'seasons',
+        num: 7,
+        shortTitle: 'Seizoenen',
+        title: 'Invloed van de seizoenen',
+        description:
+          'Een Alpiene gletsjer verandert het hele jaar door. In de winter valt er veel sneeuw en zakt de sneeuwgrens tot in het dal (accumulatie). In de zomer stijgt de sneeuwgrens, smelt het onderste sneeuwdek weg (ablatie), zwelt de gletsjerrivier sterk aan en glijdt het ijs sneller door basaal smeltwater.',
+        cameraPos: [26, 62, 108],
+        cameraTarget: [-6, 13, 6],
+        legend: [
+          { color: '#f8fafc', label: 'Wintersneeuw & accumulatiezone (groei)' },
+          { color: '#38bdf8', label: 'Seizoens-sneeuwgrens (evenwichtslijn op het ijs)' },
+          { color: '#64a3c9', label: 'Blootliggend zomerijs (ablatiezone)' },
+          { color: '#5eead4', label: 'Smeltwaterdebiet (winter ~3 m³/s → zomer ~48 m³/s)' }
+        ],
+        hotspots: [
+          {
+            id: 'accumulatiezone',
+            label: 'Accumulatiezone',
+            popup:
+              'In de winter en hoog boven de sneeuwgrens valt meer sneeuw dan er smelt. Deze jaarlijkse sneeuwlagen voeden de gletsjer.',
+            details:
+              'Zonder voldoende winterse sneeuwval raakt de massabalans van de gletsjer negatief en kan het ijsverlies van de zomer niet worden aangevuld.',
+            getPos: () => {
+              const z = -44;
+              const cx = T.valleyCenterX(z);
+              return { x: cx, y: T.getTerrainHeight(cx, z, 1.0) + 15.0, z };
+            }
+          },
+          {
+            id: 'seizoens-sneeuwgrens',
+            label: 'Sneeuwgrens (seizoen)',
+            popup:
+              'De tijdelijke sneeuwgrens schuift in de zomer ver bergopwaarts: het witte wintersneeuwdek smelt weg waardoor donkerder, sneller smeltend gletsjerijs bloot komt te liggen.',
+            details:
+              'Omdat kaal gletsjerijs minder zonlicht weerkaatst (lagere albedo) dan verse witte sneeuw, versnelt het smelten zodra het sneeuwdek verdwenen is. Smeltwater onder het ijs versnelt bovendien het bodemglijden.',
+            getPos: () => {
+              const s = GS.AppState ? GS.AppState.seasonState : null;
+              const z = s ? Math.max(-36, Math.min(24, s.snowlineZ)) : -6;
+              const cx = T.valleyCenterX(z) - 2.0;
+              return { x: cx, y: T.getTerrainHeight(cx, z, 1.0) + 13.5, z };
+            }
+          },
+          {
+            id: 'seizoens-debiet',
+            label: 'Seizoensdebiet',
+            popup:
+              'Een gletsjerrivier heeft een sterk seizoensritme: in de winter is de afvoer minimaal door vorst, terwijl de rivier in juli en augustus op haar breedst en krachtigst is.',
+            details:
+              'Dit typische gletsjerregime (hoogwater in de zomer) is cruciaal voor Europese rivieren zoals de Rijn en de Rhône tijdens droge zomermaanden.',
+            getPos: () => {
+              const z = 54;
+              const cx = T.valleyCenterX(z) + 3.0;
+              return { x: cx, y: T.getTerrainHeight(cx, z, 1.0) + 3.2, z };
+            }
+          }
+        ]
+      },
+
+      // =========================================================
+      // SECTION 8: GLACIER RETREAT & CLIMATE TIMELINE
       // =========================================================
       {
         id: 'retreat',
-        num: 7,
+        num: 8,
         shortTitle: 'Terugtrekking',
         title: 'Terugtrekking & Toekomst',
         description:
@@ -4634,6 +5502,7 @@ window.GlacierSim = window.GlacierSim || {};
   GS.Sections = { buildSections };
 })(window.GlacierSim);
 
+
 /* === js\app.js === */
 /* Main Application Orchestrator: Scene, Lighting, Sky, Snowfall, Dual-Pass Split-Screen, UI & Animation Loop */
 window.GlacierSim = window.GlacierSim || {};
@@ -4663,7 +5532,7 @@ window.GlacierSim = window.GlacierSim || {};
       antialias: true,
       powerPreference: 'high-performance'
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -4725,8 +5594,8 @@ window.GlacierSim = window.GlacierSim || {};
     const sunLight = new THREE.DirectionalLight(0xfff7e6, 1.38);
     sunLight.position.set(82, 108, 72);
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.width = 2048;
-    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.mapSize.width = 1024;
+    sunLight.shadow.mapSize.height = 1024;
     sunLight.shadow.camera.near = 20;
     sunLight.shadow.camera.far = 310;
     const d = 105;
@@ -4749,10 +5618,11 @@ window.GlacierSim = window.GlacierSim || {};
     const erosionSys = GS.Erosion.createErosionSystem(scene, textures, glacierSys);
     const moraineSys = GS.Moraines.createMoraineSystem(scene, textures, terrainSys);
     const meltwaterSys = GS.Meltwater.createMeltwaterSystem(scene, textures);
+    const seasonSys = GS.Seasons.createSeasonSystem(scene, glacierSys);
     const retreatSys = GS.Retreat.createRetreatSystem(scene, textures);
 
     // --- 3D SNOWFALL PARTICLE SYSTEM (Section 2 Heavy Snowfall + Alpine Flurries) ---
-    const snowCount = 2200;
+    const snowCount = 1350;
     const snowGeo = new THREE.BufferGeometry();
     const snowPositions = new Float32Array(snowCount * 3);
     const snowSpeeds = new Float32Array(snowCount);
@@ -4767,7 +5637,7 @@ window.GlacierSim = window.GlacierSim || {};
     snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
     const snowMat = new THREE.PointsMaterial({
       map: textures.snowParticleMap,
-      size: 1.45,
+      size: 1.65,
       transparent: true,
       opacity: 0.85,
       depthWrite: false,
@@ -4788,8 +5658,12 @@ window.GlacierSim = window.GlacierSim || {};
       formationAutoPlay: true,
       firnCutaway: true,
 
-      // Section 3: Glacier Movement
+      // Section 3: Glacier Movement (0..50 jaar tijdsverloop)
       showFlowArrows: true,
+      movementYears: 0,
+      movementAutoPlay: true,
+      movementLoop: true,
+      movementLoopHold: 0,
 
       // Section 4: Glacial Erosion & Split-Screen
       erosionProgress: 1.0,
@@ -4803,7 +5677,12 @@ window.GlacierSim = window.GlacierSim || {};
       // Section 6: Meltwater Cutaway
       meltwaterCutaway: true,
 
-      // Section 7: Climate Retreat Timeline (1850..2100)
+      // Section 7: Influence of the Seasons (0..12 months)
+      seasonMonth: 0.5,
+      seasonAutoPlay: true,
+      seasonState: GS.Seasons.evaluateSeasonState(0.5),
+
+      // Section 8: Climate Retreat Timeline (1850..2100)
       retreatYear: 1850,
       retreatScenario: 'high', // 'moderate' | 'high'
       retreatAutoPlay: true,
@@ -4854,6 +5733,15 @@ window.GlacierSim = window.GlacierSim || {};
     });
 
     // --- DYNAMIC SECTION METRICS & CONTROLS RENDERING ---
+    let lastMetricsHtml = '';
+    const _retreatColTopA = new THREE.Color(0x164b8a);
+    const _retreatColTopB = new THREE.Color(0x285685);
+    const _retreatColHorA = new THREE.Color(0xc5dff5);
+    const _retreatColHorB = new THREE.Color(0xe8d9c2);
+    const _retreatColSunA = new THREE.Color(0xfff7e6);
+    const _retreatColSunB = new THREE.Color(0xffe0b2);
+    const _scratchCol = new THREE.Color();
+
     function updateMetricsDOM() {
       const sec = sections[appState.currentSectionIndex];
       let cards = [];
@@ -4881,11 +5769,17 @@ window.GlacierSim = window.GlacierSim || {};
           { label: 'IJs/sneeuwdikte', value: `${thick} m`, cls: '' }
         ];
       } else if (sec.id === 'movement') {
+        const yrs = appState.movementYears;
+        const centerSpeed = GS.Glacier ? GS.Glacier.SPEED_CENTER_M_YR : 85;
+        const edgeSpeed = GS.Glacier ? GS.Glacier.SPEED_EDGE_M_YR : 28;
+        const centerDist = Math.round(yrs * centerSpeed);
+        const edgeDist = Math.round(yrs * edgeSpeed);
+        const diffDist = Math.max(0, centerDist - edgeDist);
         cards = [
-          { label: 'Snelheid midden', value: '85 m / jaar', cls: 'accent' },
-          { label: 'Snelheid rand', value: '28 m / jaar', cls: '' },
-          { label: 'Spleetdiepte', value: 'tot 42 m', cls: 'warm' },
-          { label: 'Drijvende kracht', value: 'Zwaartekracht', cls: '' }
+          { label: 'Verstreken tijd', value: `${yrs.toFixed(1).replace('.', ',')} jaar`, cls: 'accent' },
+          { label: 'Afstand midden', value: `${centerDist.toLocaleString('nl-NL')} m`, cls: 'accent' },
+          { label: 'Afstand rand', value: `${edgeDist.toLocaleString('nl-NL')} m`, cls: 'warm' },
+          { label: 'Voorsprong midden', value: `+${diffDist.toLocaleString('nl-NL')} m`, cls: 'success' }
         ];
       } else if (sec.id === 'erosion') {
         const pct = Math.round(appState.erosionProgress * 100);
@@ -4910,6 +5804,17 @@ window.GlacierSim = window.GlacierSim || {};
           { label: 'Rivierpatroon', value: 'Vlechtend', cls: 'success' },
           { label: 'Debiet zomer', value: '42 m³/s', cls: '' }
         ];
+      } else if (sec.id === 'seasons') {
+        const s = appState.seasonState;
+        const tempStr = `${s.tempC >= 0 ? '+' : ''}${s.tempC.toFixed(1).replace('.', ',')} °C`;
+        const tempCls = s.tempC > 3.0 ? 'warm' : s.tempC < -3.0 ? 'accent' : '';
+        const balCls = s.balanceVal > 0.6 ? 'accent' : s.balanceVal < -0.6 ? 'danger' : 'success';
+        cards = [
+          { label: 'Temp. (2.500 m)', value: tempStr, cls: tempCls },
+          { label: 'Sneeuwgrens', value: `${s.snowlineMeters.toLocaleString('nl-NL')} m`, cls: 'accent' },
+          { label: 'Smeltwaterdebiet', value: `${s.dischargeM3s} m³/s`, cls: s.dischargeM3s > 28 ? 'success' : '' },
+          { label: 'Massabalans', value: s.balanceLabel, cls: balCls }
+        ];
       } else if (sec.id === 'retreat') {
         const c = appState.retreatClimate;
         const tempCls = c.tempC > 2.2 ? 'danger' : c.tempC > 1.0 ? 'warm' : 'accent';
@@ -4922,7 +5827,7 @@ window.GlacierSim = window.GlacierSim || {};
         ];
       }
 
-      secMetrics.innerHTML = cards
+      const html = cards
         .map(
           (c) => `
         <div class="metric-card">
@@ -4931,6 +5836,17 @@ window.GlacierSim = window.GlacierSim || {};
         </div>`
         )
         .join('');
+      if (html !== lastMetricsHtml) {
+        lastMetricsHtml = html;
+        secMetrics.innerHTML = html;
+      }
+    }
+
+    function getMovementPhaseLabel(yrs) {
+      if (yrs < 1.0) return 'Start (t = 0 jr): meetpalen staan in een rechte lijn';
+      if (yrs < 15.0) return 'Begin van stroming: midden loopt al merkbaar vooruit';
+      if (yrs < 35.0) return 'Parabolische vervorming over de gletsjerspleten';
+      return 'Na decennia: midden ~3× verder verplaatst dan de rand';
     }
 
     function renderSectionControls() {
@@ -4966,14 +5882,64 @@ window.GlacierSim = window.GlacierSim || {};
           syncSceneToState(true);
         });
       } else if (sec.id === 'movement') {
+        const yrs = appState.movementYears;
         secControls.innerHTML = `
           <div class="control-box">
-            <label class="checkbox-row">
-              <span>Stroompijlen &amp; vervormingspalen tonen</span>
+            <div class="control-row">
+              <span class="control-label">Tijdsverloop ijsbeweging</span>
+              <span id="val-movement-years" class="control-val">${yrs.toFixed(1).replace('.', ',')} jaar</span>
+            </div>
+            <input id="slider-movement-years" class="sim-slider" type="range" min="0" max="50" step="0.2" value="${yrs}" />
+            <div class="slider-ticks"><span>0 jr</span><span>10 jr</span><span>25 jr</span><span>50 jr</span></div>
+            <div id="movement-phase-lbl" style="font-size:11.5px;color:#cbd5e1;text-align:center;padding:2px 0;">${getMovementPhaseLabel(yrs)}</div>
+            <div class="toggle-btn-group">
+              <button id="btn-movement-replay" class="seg-btn active">↺ Opnieuw (0 jr)</button>
+              <button id="btn-movement-loop" class="seg-btn ${appState.movementLoop ? 'active' : ''}">Herhalen: ${appState.movementLoop ? 'Aan' : 'Uit'}</button>
+            </div>
+            <label class="checkbox-row" style="margin-top:2px;">
+              <span>Meetpalen, sporen &amp; stroompijlen</span>
               <input id="chk-arrows" type="checkbox" ${appState.showFlowArrows ? 'checked' : ''} />
             </label>
           </div>
         `;
+        const sl = document.getElementById('slider-movement-years');
+        const vl = document.getElementById('val-movement-years');
+        const pl = document.getElementById('movement-phase-lbl');
+        sl.addEventListener('input', () => {
+          appState.movementAutoPlay = false;
+          appState.movementLoopHold = 0;
+          appState.movementYears = parseFloat(sl.value);
+          if (vl) vl.textContent = `${appState.movementYears.toFixed(1).replace('.', ',')} jaar`;
+          if (pl) pl.textContent = getMovementPhaseLabel(appState.movementYears);
+          syncSceneToState(false);
+        });
+        document.getElementById('btn-movement-replay').addEventListener('click', () => {
+          appState.movementYears = 0;
+          appState.movementAutoPlay = true;
+          appState.movementLoopHold = 0;
+          if (!appState.isPlaying) {
+            appState.isPlaying = true;
+            iconPause.classList.remove('hidden');
+            iconPlay.classList.add('hidden');
+            lblPlayPause.textContent = 'Pauze';
+            btnPlayPause.classList.remove('active');
+          }
+          if (sl) sl.value = '0';
+          if (vl) vl.textContent = '0,0 jaar';
+          if (pl) pl.textContent = getMovementPhaseLabel(0);
+          syncSceneToState(false);
+        });
+        document.getElementById('btn-movement-loop').addEventListener('click', () => {
+          appState.movementLoop = !appState.movementLoop;
+          if (appState.movementLoop && !appState.movementAutoPlay) {
+            appState.movementAutoPlay = true;
+            if (appState.movementYears >= 50) {
+              appState.movementYears = 0;
+            }
+          }
+          renderSectionControls();
+          syncSceneToState(false);
+        });
         const chk = document.getElementById('chk-arrows');
         chk.addEventListener('change', () => {
           appState.showFlowArrows = chk.checked;
@@ -5062,6 +6028,67 @@ window.GlacierSim = window.GlacierSim || {};
           const tY = GS.Terrain.getTerrainHeight(tCx, 22, 1.0) + 2.4;
           camCtrl.flyTo([cx + 1.0, y, z], [tCx, tY, 22], 1.15);
         });
+      } else if (sec.id === 'seasons') {
+        const s = appState.seasonState;
+        secControls.innerHTML = `
+          <div class="control-box">
+            <div class="control-row">
+              <span class="control-label">Jaarcyclus (seizoenen)</span>
+              <span id="val-season-month" class="control-val">${s.monthName} &middot; ${s.seasonName}</span>
+            </div>
+            <input id="slider-season-month" class="sim-slider" type="range" min="0" max="11.9" step="0.05" value="${appState.seasonMonth.toFixed(2)}" />
+            <div class="slider-ticks"><span>Winter</span><span>Lente</span><span>Zomer</span><span>Herfst</span></div>
+            <div id="season-phase-lbl" style="font-size:11.5px;color:#cbd5e1;text-align:center;padding:2px 0;">${s.phaseLabel} (ijsgang ~${s.iceSpeedMYr} m/jr)</div>
+            <div class="toggle-btn-group">
+              <button type="button" class="seg-btn season-pick-btn ${s.seasonId === 'winter' ? 'active' : ''}" data-season-month="0.5" data-season-id="winter">Winter (Jan)</button>
+              <button type="button" class="seg-btn season-pick-btn ${s.seasonId === 'spring' ? 'active' : ''}" data-season-month="3.5" data-season-id="spring">Lente (Apr)</button>
+              <button type="button" class="seg-btn season-pick-btn ${s.seasonId === 'summer' ? 'active-warm' : ''}" data-season-month="6.5" data-season-id="summer">Zomer (Jul)</button>
+              <button type="button" class="seg-btn season-pick-btn ${s.seasonId === 'autumn' ? 'active-warm' : ''}" data-season-month="9.5" data-season-id="autumn">Herfst (Okt)</button>
+            </div>
+            <label class="checkbox-row" style="margin-top:2px;">
+              <span>Jaarcyclus automatisch afspelen</span>
+              <input id="chk-season-auto" type="checkbox" ${appState.seasonAutoPlay ? 'checked' : ''} />
+            </label>
+          </div>
+        `;
+        const sl = document.getElementById('slider-season-month');
+        const vl = document.getElementById('val-season-month');
+        const pl = document.getElementById('season-phase-lbl');
+        const chkAuto = document.getElementById('chk-season-auto');
+        function refreshSeasonButtons() {
+          const curId = appState.seasonState.seasonId;
+          secControls.querySelectorAll('.season-pick-btn').forEach((b) => {
+            const id = b.dataset.seasonId;
+            b.classList.toggle('active', id === curId && (id === 'winter' || id === 'spring'));
+            b.classList.toggle('active-warm', id === curId && (id === 'summer' || id === 'autumn'));
+          });
+        }
+        sl.addEventListener('input', () => {
+          appState.seasonAutoPlay = false;
+          if (chkAuto) chkAuto.checked = false;
+          appState.seasonMonth = parseFloat(sl.value);
+          syncSceneToState(false);
+          const st = appState.seasonState;
+          if (vl) vl.textContent = `${st.monthName} · ${st.seasonName}`;
+          if (pl) pl.textContent = `${st.phaseLabel} (ijsgang ~${st.iceSpeedMYr} m/jr)`;
+          refreshSeasonButtons();
+        });
+        secControls.querySelectorAll('.season-pick-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            appState.seasonAutoPlay = false;
+            if (chkAuto) chkAuto.checked = false;
+            appState.seasonMonth = parseFloat(btn.dataset.seasonMonth);
+            syncSceneToState(true);
+            const st = appState.seasonState;
+            if (sl) sl.value = String(appState.seasonMonth);
+            if (vl) vl.textContent = `${st.monthName} · ${st.seasonName}`;
+            if (pl) pl.textContent = `${st.phaseLabel} (ijsgang ~${st.iceSpeedMYr} m/jr)`;
+            refreshSeasonButtons();
+          });
+        });
+        chkAuto.addEventListener('change', () => {
+          appState.seasonAutoPlay = chkAuto.checked;
+        });
       } else if (sec.id === 'retreat') {
         const c = appState.retreatClimate;
         secControls.innerHTML = `
@@ -5133,8 +6160,19 @@ window.GlacierSim = window.GlacierSim || {};
       let skyHor = 0xc5dff5;
       let fogCol = 0xbad5ec;
       let sunWarmth = 0xfff7e6;
+      let sunPos = [82, 108, 72];
       let snowVisible = false;
       let snowOpacity = 0.0;
+
+      // Reset seasonal & lake clipping overrides for non-matching sections
+      seasonSys.setVisible(false);
+      meltwaterSys.setFlowIntensity(1.0);
+      meltwaterSys.setLakeClipZ(null);
+      glacierSys.configure({
+        seasonSnowlineZ: null,
+        seasonSnowCover: null,
+        flowSpeedMult: 1.0
+      });
 
       // Cross-section clipping
       terrainSys.setCrossSection(appState.crossSectionActive);
@@ -5153,6 +6191,7 @@ window.GlacierSim = window.GlacierSim || {};
         terrainSys.setPreGlacialRiverVisible(true);
         glacierSys.configure({
           visible: false,
+          timeDrivenFlow: false,
           crossSectionActive: appState.crossSectionActive,
           firnCutawayActive: false,
           meltwaterCutawayActive: false
@@ -5174,6 +6213,7 @@ window.GlacierSim = window.GlacierSim || {};
           lengthT: lenT,
           crevasseAmt: 0.15,
           tunnelOpen: false,
+          timeDrivenFlow: false,
           crossSectionActive: appState.crossSectionActive,
           firnCutawayActive: appState.firnCutaway,
           meltwaterCutawayActive: false,
@@ -5199,6 +6239,8 @@ window.GlacierSim = window.GlacierSim || {};
           lengthT: 0.96,
           crevasseAmt: 1.0,
           tunnelOpen: false,
+          timeDrivenFlow: true,
+          movementYears: appState.movementYears,
           crossSectionActive: appState.crossSectionActive,
           firnCutawayActive: false,
           meltwaterCutawayActive: false,
@@ -5222,6 +6264,7 @@ window.GlacierSim = window.GlacierSim || {};
           lengthT: 0.96,
           crevasseAmt: 0.65,
           tunnelOpen: false,
+          timeDrivenFlow: false,
           crossSectionActive: appState.crossSectionActive,
           firnCutawayActive: false,
           meltwaterCutawayActive: false,
@@ -5242,6 +6285,7 @@ window.GlacierSim = window.GlacierSim || {};
           lengthT: 0.98,
           crevasseAmt: 0.5,
           tunnelOpen: true,
+          timeDrivenFlow: false,
           crossSectionActive: appState.crossSectionActive,
           firnCutawayActive: false,
           meltwaterCutawayActive: false,
@@ -5263,6 +6307,7 @@ window.GlacierSim = window.GlacierSim || {};
           lengthT: 0.99,
           crevasseAmt: 0.45,
           tunnelOpen: true,
+          timeDrivenFlow: false,
           crossSectionActive: appState.crossSectionActive,
           firnCutawayActive: false,
           meltwaterCutawayActive: appState.meltwaterCutaway,
@@ -5274,6 +6319,44 @@ window.GlacierSim = window.GlacierSim || {};
         meltwaterSys.setVisible(true);
         meltwaterSys.setTunnelVisible(true, appState.meltwaterCutaway);
         retreatSys.setVisible(false);
+      } else if (sec.id === 'seasons') {
+        const s = GS.Seasons.evaluateSeasonState(appState.seasonMonth);
+        appState.seasonState = s;
+        terrainSys.updateTerrain(1.0, s.snowlineY, true, forceRebuild);
+        terrainSys.setPreGlacialRiverVisible(false);
+        glacierSys.configure({
+          visible: true,
+          erosionT: 1.0,
+          formationT: s.formationT,
+          lengthT: 0.98,
+          crevasseAmt: s.crevasseAmt,
+          tunnelOpen: true,
+          timeDrivenFlow: false,
+          seasonSnowlineZ: s.snowlineZ,
+          seasonSnowCover: s.snowCover,
+          flowSpeedMult: s.flowSpeedMult,
+          crossSectionActive: appState.crossSectionActive,
+          firnCutawayActive: false,
+          meltwaterCutawayActive: false,
+          semiTransparent: false,
+          showArrows: false
+        });
+        erosionSys.setVisible(false);
+        moraineSys.setVisible(true);
+        meltwaterSys.setVisible(true);
+        meltwaterSys.setTunnelVisible(true, false);
+        meltwaterSys.setFlowIntensity(s.meltFlow);
+        retreatSys.setVisible(false);
+        seasonSys.setVisible(true);
+        seasonSys.updateSeasonVisuals(s);
+
+        skyTop = s.skyTop;
+        skyHor = s.skyHor;
+        fogCol = s.fogCol;
+        sunWarmth = s.sunWarmth;
+        sunPos = s.sunPos;
+        snowVisible = s.snowfallOpacity > 0.05;
+        snowOpacity = s.snowfallOpacity;
       } else if (sec.id === 'retreat') {
         const c = GS.Retreat.evaluateClimateState(appState.retreatYear, appState.retreatScenario);
         appState.retreatClimate = c;
@@ -5286,6 +6369,7 @@ window.GlacierSim = window.GlacierSim || {};
           lengthT: c.lengthT,
           crevasseAmt: 0.5 * c.lengthT,
           tunnelOpen: c.lengthT > 0.88,
+          timeDrivenFlow: false,
           crossSectionActive: appState.crossSectionActive,
           firnCutawayActive: false,
           meltwaterCutawayActive: false,
@@ -5296,24 +6380,24 @@ window.GlacierSim = window.GlacierSim || {};
         moraineSys.setVisible(true);
         meltwaterSys.setVisible(true);
         meltwaterSys.setTunnelVisible(c.lengthT > 0.88);
+        // Clip the river stream inside the proglacial lake so it flows cleanly out of the eindmorene breach!
+        meltwaterSys.setLakeClipZ(c.lakeFill > 0.05 ? 39.2 : null);
         retreatSys.setVisible(true);
         retreatSys.updateLake(c);
 
-        // Subtle warming atmosphere shift as climate heats up
+        // Subtle warming atmosphere shift as climate heats up (zero per-frame Color allocations)
         const warmT = clamp(c.tempC / 3.8, 0, 1);
-        const colTop = new THREE.Color(0x164b8a).lerp(new THREE.Color(0x285685), warmT);
-        const colHor = new THREE.Color(0xc5dff5).lerp(new THREE.Color(0xe8d9c2), warmT * 0.7);
-        const colSun = new THREE.Color(0xfff7e6).lerp(new THREE.Color(0xffe0b2), warmT * 0.75);
-        skyTop = colTop.getHex();
-        skyHor = colHor.getHex();
-        fogCol = colHor.getHex();
-        sunWarmth = colSun.getHex();
+        skyTop = _scratchCol.copy(_retreatColTopA).lerp(_retreatColTopB, warmT).getHex();
+        skyHor = _scratchCol.copy(_retreatColHorA).lerp(_retreatColHorB, warmT * 0.7).getHex();
+        fogCol = skyHor;
+        sunWarmth = _scratchCol.copy(_retreatColSunA).lerp(_retreatColSunB, warmT * 0.75).getHex();
       }
 
       skyUniforms.topColor.value.setHex(skyTop);
       skyUniforms.horizonColor.value.setHex(skyHor);
       scene.fog.color.setHex(fogCol);
       sunLight.color.setHex(sunWarmth);
+      sunLight.position.set(sunPos[0], sunPos[1], sunPos[2]);
       snowPoints.visible = snowVisible;
       snowMat.opacity = snowOpacity;
 
@@ -5330,6 +6414,14 @@ window.GlacierSim = window.GlacierSim || {};
       if (sec.id === 'formation') {
         appState.formationProgress = 0.14;
         appState.formationAutoPlay = true;
+      } else if (sec.id === 'movement') {
+        appState.movementYears = 0;
+        appState.movementAutoPlay = true;
+        appState.movementLoopHold = 0;
+      } else if (sec.id === 'seasons') {
+        appState.seasonMonth = 0.5;
+        appState.seasonAutoPlay = true;
+        appState.seasonState = GS.Seasons.evaluateSeasonState(0.5);
       } else if (sec.id === 'retreat') {
         appState.retreatYear = 1850;
         appState.retreatAutoPlay = true;
@@ -5505,7 +6597,49 @@ window.GlacierSim = window.GlacierSim || {};
         syncSceneToState(false);
       }
 
-      // Auto-animate Section 7 (Climate change timeline 1850 -> 2100)
+      // Auto-animate Section 3 (Glacier Movement over 0..50 jaar)
+      if (appState.isPlaying && sec.id === 'movement' && appState.movementAutoPlay) {
+        if (appState.movementYears >= 50.0) {
+          if (appState.movementLoop) {
+            appState.movementLoopHold += dt;
+            if (appState.movementLoopHold >= 1.8) {
+              appState.movementYears = 0;
+              appState.movementLoopHold = 0;
+            }
+          } else {
+            appState.movementAutoPlay = false;
+          }
+        } else {
+          appState.movementYears = Math.min(50.0, appState.movementYears + dt * 3.1);
+        }
+        const sl = document.getElementById('slider-movement-years');
+        const vl = document.getElementById('val-movement-years');
+        const pl = document.getElementById('movement-phase-lbl');
+        if (sl) sl.value = String(appState.movementYears);
+        if (vl) vl.textContent = `${appState.movementYears.toFixed(1).replace('.', ',')} jaar`;
+        if (pl) pl.textContent = getMovementPhaseLabel(appState.movementYears);
+        syncSceneToState(false);
+      }
+
+      // Auto-animate Section 7 (Seasonal annual cycle: Winter -> Lente -> Zomer -> Herfst)
+      if (appState.isPlaying && sec.id === 'seasons' && appState.seasonAutoPlay) {
+        appState.seasonMonth = (appState.seasonMonth + dt * 0.92) % 12.0;
+        syncSceneToState(false);
+        const st = appState.seasonState;
+        const sl = document.getElementById('slider-season-month');
+        const vl = document.getElementById('val-season-month');
+        const pl = document.getElementById('season-phase-lbl');
+        if (sl) sl.value = String(appState.seasonMonth.toFixed(2));
+        if (vl) vl.textContent = `${st.monthName} · ${st.seasonName}`;
+        if (pl) pl.textContent = `${st.phaseLabel} (ijsgang ~${st.iceSpeedMYr} m/jr)`;
+        secControls.querySelectorAll('.season-pick-btn').forEach((b) => {
+          const id = b.dataset.seasonId;
+          b.classList.toggle('active', id === st.seasonId && (id === 'winter' || id === 'spring'));
+          b.classList.toggle('active-warm', id === st.seasonId && (id === 'summer' || id === 'autumn'));
+        });
+      }
+
+      // Auto-animate Section 8 (Climate change timeline 1850 -> 2100)
       if (appState.isPlaying && sec.id === 'retreat' && appState.retreatAutoPlay) {
         appState.retreatYear += dt * 14.0;
         if (appState.retreatYear >= 2100) {

@@ -168,24 +168,37 @@ window.GlacierSim = window.GlacierSim || {};
       lastSnoutZ = climate.snoutZ;
 
       const zBack = Math.max(-8.0, climate.snoutZ - 1.5);
-      const zFront = 36.2;
-      // Lake water level sits snugly inside the glacially overdeepened U-trough basin
-      const waterLevel = T.valleyFloorY(34, erosionT) + 2.35 * smoothstep(0.03, 0.65, climate.lakeFill);
+      // Curved front boundary matching the exact horseshoe arc of the 1850 eindmorene
+      // Eindmorene crest in moraines.js: center (snoutCX, 34.0), radiusX = 16.0, radiusZ = 8.2, ridge half-width ~4.1
+      const moraineCenterZ = 34.0;
+      const moraineCX = T.valleyCenterX(moraineCenterZ);
+      const moraineRadiusX = 16.0;
+      const moraineInnerRadiusZ = 7.8;
+
+      // Lake water level sits snugly inside the glacially overdeepened U-trough basin behind the moraine dam
+      const waterLevel = T.valleyFloorY(34, erosionT) + 2.15 * smoothstep(0.03, 0.65, climate.lakeFill);
 
       const pos = lakeGeo.attributes.position;
+      const fillWidthScale = Math.sqrt(clamp(climate.lakeFill, 0.14, 1));
       for (let iz = 0; iz <= lakeSegZ; iz++) {
         const tz = iz / lakeSegZ;
-        const z = lerp(zBack, zFront, tz);
-        const cx = T.valleyCenterX(z);
-        const endTaper = Math.sin(clamp(tz, 0, 1) * Math.PI);
-        const halfW = (11.8 + 1.8 * endTaper) * Math.sqrt(clamp(climate.lakeFill, 0.1, 1));
+        const backHalfW = 12.6 * fillWidthScale;
+        const frontHalfW = 15.2 * fillWidthScale;
+        const halfW = lerp(backHalfW, frontHalfW, smoothstep(0.15, 0.95, tz));
 
         for (let ix = 0; ix <= lakeSegX; ix++) {
           const ux = (ix / lakeSegX) * 2 - 1;
+          // At the front edge (tz = 1), curve Z directly into the inner elliptical slope of the eindmorene!
+          const ellipseRatio = clamp((ux * frontHalfW) / moraineRadiusX, -0.98, 0.98);
+          const zFrontLocal = moraineCenterZ + Math.sqrt(Math.max(0, 1 - ellipseRatio * ellipseRatio)) * moraineInnerRadiusZ;
+          const z = lerp(zBack, zFrontLocal, tz);
+          const cx = lerp(T.valleyCenterX(z), moraineCX, tz * tz);
           const x = cx + ux * halfW;
-          const groundY = T.getTerrainHeight(x, z, erosionT);
-          // Clamp slightly below ground at shoreline edges so water never pokes awkwardly through valley walls
-          const y = Math.min(waterLevel, groundY + 2.6);
+
+          // Keep lake surface flat at waterLevel so it naturally meets the terrain & moraine slopes cleanly
+          // Gently dip the very outer front rim slightly below moraine crest so water never spills over the rubble dam
+          const frontRimDip = smoothstep(0.88, 1.0, tz) * 0.25;
+          const y = waterLevel - frontRimDip;
           const idx = iz * (lakeSegX + 1) + ix;
           pos.setXYZ(idx, x, y, z);
         }

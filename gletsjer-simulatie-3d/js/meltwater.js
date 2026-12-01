@@ -283,19 +283,36 @@ window.GlacierSim = window.GlacierSim || {};
 
     // Animated meltwater flow foam streaks inside the tunnel & river
     const dummy = new THREE.Object3D();
+    let flowIntensity = 1.0;
+    const winterWaterCol = new THREE.Color(0x94b8cc);
+    const summerWaterCol = new THREE.Color(0x5eead4);
+
+    function setFlowIntensity(val) {
+      flowIntensity = clamp(val === undefined ? 1.0 : val, 0.05, 1.0);
+      braidLeft.visible = flowIntensity > 0.28;
+      braidRight.visible = flowIntensity > 0.36;
+      braidMid.visible = flowIntensity > 0.58;
+      sedMesh.visible = flowIntensity > 0.22;
+      meltWaterMat.opacity = lerp(0.42, 0.94, flowIntensity);
+      meltWaterMat.color.copy(winterWaterCol).lerp(summerWaterCol, flowIntensity);
+      meltWaterMat.emissiveIntensity = lerp(0.12, 0.42, flowIntensity);
+    }
 
     function animate(dt, isPlaying) {
       if (!group.visible) return;
+      const speedMult = lerp(0.15, 1.35, flowIntensity);
       if (isPlaying) {
-        waterTex.offset.y -= dt * 1.85;
+        waterTex.offset.y -= dt * 1.85 * speedMult;
       }
 
+      if (!sedMesh.visible) return;
       for (let i = 0; i < sedimentItems.length; i++) {
         const s = sedimentItems[i];
         if (isPlaying) {
-          s.phase = (s.phase + dt * s.speed) % 1.0;
+          s.phase = (s.phase + dt * s.speed * speedMult) % 1.0;
         }
-        const z = lerp(-2.0, 85.5, s.phase);
+        const zMin = lakeClipZ !== null ? lakeClipZ : -2.0;
+        const z = lerp(zMin, 85.5, s.phase);
         const cx = T.valleyCenterX(z);
         let ox = s.jitter * 0.6;
         if (z > 36) {
@@ -319,6 +336,8 @@ window.GlacierSim = window.GlacierSim || {};
     }
 
     const tunnelCutPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 2.5);
+    const lakeClipPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -39.5);
+    let lakeClipZ = null;
 
     function setTunnelVisible(showTunnelAndPoort, cutawayActive) {
       tunnelGroup.visible = showTunnelAndPoort;
@@ -326,10 +345,24 @@ window.GlacierSim = window.GlacierSim || {};
       tunnelIceMat.clippingPlanes = cutawayActive ? [tunnelCutPlane] : [];
     }
 
+    // Clip meltwater stream cleanly where the proglacial lake fills the basin behind the eindmorene
+    function setLakeClipZ(zLimit) {
+      if (lakeClipZ === zLimit) return;
+      lakeClipZ = zLimit;
+      if (zLimit !== null && zLimit !== undefined) {
+        lakeClipPlane.constant = -zLimit;
+        meltWaterMat.clippingPlanes = [lakeClipPlane];
+      } else {
+        meltWaterMat.clippingPlanes = [];
+      }
+    }
+
     return {
       group,
       setVisible(v) { group.visible = v; },
       setTunnelVisible,
+      setFlowIntensity,
+      setLakeClipZ,
       animate
     };
   }
