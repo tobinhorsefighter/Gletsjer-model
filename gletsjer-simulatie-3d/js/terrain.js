@@ -95,52 +95,59 @@ window.GlacierSim = window.GlacierSim || {};
     const mouthFactor = smoothstep(28, 80, z);
 
     // --- V-SHAPED RIVER VALLEY PROFILE (erosionT = 0) ---
-    // Sharp narrow bottom (width ~2 units), straight steep converging flanks
-    const vHalfWidth = 2.0 + cirqueFactor * 9.0 + mouthFactor * 4.0;
+    // Realistic Alpine V-dal (~25-30 deg slopes): narrow river bottom, straight converging flanks
+    const vHalfWidth = 2.0 + cirqueFactor * 8.0 + mouthFactor * 3.8;
     const vNorm = Math.max(0, dx - vHalfWidth * 0.45);
-    const vWall = Math.sqrt(vNorm * vNorm + 2.2) - Math.sqrt(2.2);
-    const vProfile = vWall * (0.74 - cirqueFactor * 0.14 - mouthFactor * 0.15);
+    const vWall = Math.sqrt(vNorm * vNorm + 2.6) - Math.sqrt(2.6);
+    const vProfile = vWall * (0.50 - cirqueFactor * 0.09 - mouthFactor * 0.11);
 
     // --- U-SHAPED GLACIAL TROUGH PROFILE (erosionT = 1) ---
-    // Broad flat glacially scoured floor (~14-18 units wide), then steep oversteepened parabolic trough walls!
+    // Broad flat glacially scoured floor (~14-18 units wide), steep parabolic trough walls easing into an Alpine shoulder!
     const uHalfFloor = 13.5 + cirqueFactor * 6.5 + mouthFactor * 4.5;
     const uNorm = dx / uHalfFloor;
     let uProfile;
     if (uNorm < 1.0) {
       // Gently curved glacial trough floor
-      uProfile = Math.pow(uNorm, 2.8) * 3.8;
+      uProfile = Math.pow(uNorm, 2.8) * 3.4;
     } else {
-      // Steep glacially truncated trough walls rising sharply to Alpine shoulders
+      // Steep glacially truncated trough walls that ease naturally into a realistic trough shoulder (trogschouder)
       const excess = uNorm - 1.0;
-      uProfile = 3.8 + Math.pow(excess, 1.38) * 24.5;
+      uProfile = 3.4 + (14.2 * excess) / (1.0 + excess * 0.58) + Math.pow(excess, 1.15) * 3.2;
     }
-    // Blend U-profile back into outer mountain flanks cleanly
-    const outerBlend = smoothstep(26, 46, dx);
-    const valleyWall = lerp(lerp(vProfile, uProfile, erosionT), Math.max(vProfile, uProfile * 0.92), outerBlend * 0.45);
+    // Blend U-profile smoothly into outer mountain flanks with a soft cap (no artificial flat plateau kink)
+    const outerBlend = smoothstep(26, 48, dx);
+    const rawWall = lerp(lerp(vProfile, uProfile, erosionT), Math.max(vProfile, uProfile * 0.94), outerBlend * 0.42);
+    const valleyWall = (rawWall * 22.5) / (rawWall + 22.5) + Math.min(rawWall, 14.0) * 0.28;
 
-    // --- HIGH ALPINE PEAKS, ARÊTES & CIRQUE HEADWALL ---
-    // Towering amphitheater back wall behind the Firnbekken (z < -58)
+    // --- REALISTIC ALPINE PEAKS, ARÊTES, SPURS & CIRQUE HEADWALL ---
+    // Natural amphitheater headwall behind the Firnbekken (z < -56) — proportioned cleanly to valley depth
     const backWallT = 1.0 - smoothstep(-84, -52, z);
-    const backWall = Math.pow(backWallT, 1.75) * 35.0;
+    const backWall = Math.pow(backWallT, 1.55) * 16.5;
 
-    // Dramatic Alpine ridges flanking left & right sides
-    const ridgeMask = smoothstep(10, 34, dx) + backWallT * 0.7;
-    const ridgeNoise = N.ridged(x * 0.026 + 3.1, z * 0.026 - 1.7, 5);
-    const macroNoise = N.fbm(x * 0.017 - 2.4, z * 0.017 + 5.2, 4);
+    // Sculpted Alpine ridges & rocky spurs flanking left and right sides
+    const ridgeMask = smoothstep(11, 34, dx) + backWallT * 0.55;
+    const ridgeNoise = N.ridged(x * 0.025 + 3.1, z * 0.025 - 1.7, 5);
+    const spurNoise = N.ridged(x * 0.044 - 5.2, z * 0.036 + 2.8, 3);
+    const macroNoise = N.fbm(x * 0.018 - 2.4, z * 0.018 + 5.2, 4);
     const microNoise = N.fbm(x * 0.075, z * 0.075, 3);
 
-    // Higher peaks toward the rear (Alpine massif) tapering gently toward foreground
-    const massifHeight = lerp(1.22, 0.72, clamp((z + 80) / 165, 0, 1));
-    const alpinePeaks = (ridgeNoise * 25.0 + macroNoise * 9.0) * clamp(ridgeMask, 0, 1.25) * massifHeight;
+    // Higher Alpine massif toward the rear cirque, sloping naturally down toward the lower foreground valley
+    const massifHeight = lerp(1.16, 0.58, clamp((z + 80) / 165, 0, 1));
+    // Gentle outer-edge rolloff so ridges peak naturally mid-flank instead of hitting the map border as cut cliffs
+    const flankCrown = 1.0 - smoothstep(54, 74, dx) * 0.24;
+    const alpinePeaks =
+      (ridgeNoise * 12.2 + spurNoise * 3.4 + macroNoise * 4.8) *
+      clamp(ridgeMask, 0, 1.12) *
+      massifHeight *
+      flankCrown;
 
     // Small valley floor roughness (smoother when glacially scoured)
-    const floorRoughness = microNoise * lerp(1.15, 0.45, erosionT * (1 - smoothstep(12, 24, dx)));
+    const floorRoughness = microNoise * lerp(1.05, 0.42, erosionT * (1 - smoothstep(12, 24, dx)));
 
     // Subtle river channel cut in pre-glacial V-dal
     const riverCut = (1.0 - erosionT) * Math.exp(-Math.pow(dx / 2.2, 2)) * 1.15;
 
-    // Subtle glacial trough shoulder bench at mid-altitude
-    const totalY = floorY + Math.min(valleyWall, 34.0) + backWall + alpinePeaks + floorRoughness - riverCut;
+    const totalY = floorY + valleyWall + backWall + alpinePeaks + floorRoughness - riverCut;
 
     return totalY;
   }
@@ -164,60 +171,68 @@ window.GlacierSim = window.GlacierSim || {};
     const dx = Math.abs(x - cx);
     const n = precomputedNoise !== undefined ? precomputedNoise : GS.Noise.fbm(x * 0.06, z * 0.06, 3) * 0.5 + 0.5;
 
-    // Color palette
+    // Authentic Alpine geological color palette (weathered granite, warm sunlit shoulders, dark crags, alpine meadow)
     const colSnow = { r: 0.94, g: 0.97, b: 1.00 };
-    const colRockLight = { r: 0.50, g: 0.52, b: 0.55 };
-    const colRockDark = { r: 0.27, g: 0.29, b: 0.33 };
-    const colScree = { r: 0.44, g: 0.42, b: 0.39 };
-    const colGrass = { r: 0.24, g: 0.40, b: 0.21 };
-    const colAlpineMeadow = { r: 0.36, g: 0.44, b: 0.24 };
-    const colGlacialBed = { r: 0.38, g: 0.40, b: 0.42 }; // Polished striated granite
+    const colRockLight = { r: 0.56, g: 0.55, b: 0.53 };
+    const colRockWarm = { r: 0.48, g: 0.45, b: 0.41 };
+    const colRockDark = { r: 0.27, g: 0.30, b: 0.34 };
+    const colScree = { r: 0.48, g: 0.45, b: 0.41 };
+    const colGrass = { r: 0.23, g: 0.39, b: 0.21 };
+    const colAlpineMeadow = { r: 0.39, g: 0.46, b: 0.25 };
+    const colGlacialBed = { r: 0.41, g: 0.42, b: 0.44 }; // Polished striated granite
 
-    // Base granite rock varying with slope & noise
-    let r = lerp(colRockLight.r, colRockDark.r, smoothstep(0.18, 0.55, slope) * 0.75 + n * 0.25);
-    let g = lerp(colRockLight.g, colRockDark.g, smoothstep(0.18, 0.55, slope) * 0.75 + n * 0.25);
-    let b = lerp(colRockLight.b, colRockDark.b, smoothstep(0.18, 0.55, slope) * 0.75 + n * 0.25);
+    // Base granite rock varying organically with slope, mineral strata & noise
+    const strataBand = Math.sin(y * 0.42 + n * 4.2) * 0.5 + 0.5;
+    let baseRockR = lerp(colRockLight.r, colRockWarm.r, strataBand * 0.55);
+    let baseRockG = lerp(colRockLight.g, colRockWarm.g, strataBand * 0.55);
+    let baseRockB = lerp(colRockLight.b, colRockWarm.b, strataBand * 0.55);
 
-    // Alpine vegetation in lower valley (stronger before glaciation or in warm retreated future)
-    const vegElevation = 1.0 - smoothstep(14, 28, y + (n - 0.5) * 5);
-    const vegSlope = 1.0 - smoothstep(0.18, 0.42, slope);
+    const cliffMix = smoothstep(0.16, 0.52, slope) * 0.72 + n * 0.28;
+    let r = lerp(baseRockR, colRockDark.r, cliffMix);
+    let g = lerp(baseRockG, colRockDark.g, cliffMix);
+    let b = lerp(baseRockB, colRockDark.b, cliffMix);
+
+    // Alpine vegetation in lower & mid valley slopes (realistic treeline on gentler slopes)
+    const vegElevation = 1.0 - smoothstep(13, 27, y + (n - 0.5) * 4.5);
+    const vegSlope = 1.0 - smoothstep(0.18, 0.44, slope);
     // Glacial scouring strips vegetation inside the U-trough
     const scouredZone = erosionT * (1.0 - smoothstep(12, 22, dx)) * (1.0 - smoothstep(38, 68, z));
     const vegAmount = clamp(vegElevation * vegSlope * (1.0 - scouredZone * 0.92), 0, 1);
 
-    const meadowMix = smoothstep(8, 22, y);
+    const meadowMix = smoothstep(8, 21, y);
     const gr = lerp(colGrass.r, colAlpineMeadow.r, meadowMix);
     const gg = lerp(colGrass.g, colAlpineMeadow.g, meadowMix);
     const gb = lerp(colGrass.b, colAlpineMeadow.b, meadowMix);
-    r = lerp(r, gr, vegAmount * 0.85);
-    g = lerp(g, gg, vegAmount * 0.85);
-    b = lerp(b, gb, vegAmount * 0.85);
+    r = lerp(r, gr, vegAmount * 0.86);
+    g = lerp(g, gg, vegAmount * 0.86);
+    b = lerp(b, gb, vegAmount * 0.86);
 
     // Exposed scoured glacial trough floor & scree
     if (scouredZone > 0.05) {
-      const striation = Math.sin(dx * 2.4 + n * 3.0) * 0.04;
+      const striation = Math.sin(dx * 2.4 + n * 3.0) * 0.035;
       const bedMix = scouredZone * (1.0 - smoothstep(0.32, 0.55, slope));
       r = lerp(r, colGlacialBed.r + striation, bedMix * 0.78);
       g = lerp(g, colGlacialBed.g + striation, bedMix * 0.78);
       b = lerp(b, colGlacialBed.b + striation, bedMix * 0.78);
     }
 
-    // Talus / scree near valley shoulders
-    const screeZone = smoothstep(0.12, 0.28, slope) * (1.0 - smoothstep(0.32, 0.48, slope)) * (1.0 - smoothstep(26, 38, y));
-    r = lerp(r, colScree.r, screeZone * 0.35);
-    g = lerp(g, colScree.g, screeZone * 0.35);
-    b = lerp(b, colScree.b, screeZone * 0.35);
+    // Talus / scree aprons along trough shoulders and ridge bases
+    const screeZone = smoothstep(0.14, 0.30, slope) * (1.0 - smoothstep(0.34, 0.52, slope)) * (1.0 - smoothstep(24, 36, y));
+    r = lerp(r, colScree.r, screeZone * 0.42);
+    g = lerp(g, colScree.g, screeZone * 0.42);
+    b = lerp(b, colScree.b, screeZone * 0.42);
 
-    // High Alpine snow cover above dynamic snowline (less snow on sheer cliffs)
-    const effectiveSnowline = snowlineY + (n - 0.5) * 6.5 + slope * 18.0;
-    let snowMask = smoothstep(effectiveSnowline - 4.5, effectiveSnowline + 5.5, y);
-    // Keep high peaks snow-dusted even on steeper faces
-    if (y > snowlineY + 18) {
-      snowMask = Math.max(snowMask, (1.0 - smoothstep(0.45, 0.72, slope)) * 0.85);
+    // High Alpine snow cover above dynamic snowline (calibrated to realistic lower mountain profile)
+    const scaledSnowline = snowlineY * 0.76 + 2.5;
+    const effectiveSnowline = scaledSnowline + (n - 0.5) * 5.2 + slope * 14.0;
+    let snowMask = smoothstep(effectiveSnowline - 4.0, effectiveSnowline + 4.8, y);
+    // Keep high peaks snow-dusted in gullies & ridges even on steeper faces
+    if (y > scaledSnowline + 12) {
+      snowMask = Math.max(snowMask, (1.0 - smoothstep(0.42, 0.68, slope)) * 0.82);
     }
     // Slight cirque snow dusting when glacier is present
     if (glacierPresent && z < -28) {
-      snowMask = Math.max(snowMask, (1.0 - smoothstep(0.38, 0.62, slope)) * 0.75 * smoothstep(24, 34, y));
+      snowMask = Math.max(snowMask, (1.0 - smoothstep(0.36, 0.60, slope)) * 0.75 * smoothstep(20, 30, y));
     }
 
     r = lerp(r, colSnow.r, snowMask);

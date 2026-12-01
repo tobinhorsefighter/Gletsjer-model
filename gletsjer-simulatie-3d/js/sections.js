@@ -32,6 +32,13 @@ window.GlacierSim = window.GlacierSim || {};
               'Dit is een V-dal. Het is uitgesleten door een rivier voordat er een gletsjer aanwezig was.',
             details:
               'Een rivier schuurt vooral omlaag (diepte-erosie). Doordat de hellingen daarna verweren en afbrokkelen, ontstaat een typische smalle V-vormige dwarsdoorsnede.',
+            photo: {
+              key: 'vdal',
+              src: 'img/vdal-praktijk.jpg',
+              title: 'In het echt: een V-dal in het hooggebergte',
+              alt: 'Echte foto van een smal, diep V-dal tussen groene berghellingen',
+              caption: 'Een typisch V-vormig bergdal met steile, naar elkaar toelopende hellingen.'
+            },
             getPos: () => {
               const z = 14;
               const cx = T.valleyCenterX(z);
@@ -316,6 +323,13 @@ window.GlacierSim = window.GlacierSim || {};
               'Een gletsjertunnel is een uitgesmolten en uitgeschuurde watergang diep onder het gletsjerijs.',
             details:
               'Het smeltwater staat onder druk, stroomt snel en vervoert veel zand en stenen die de rotsbodem onder de gletsjer extra uitschuren.',
+            photo: {
+              key: 'gletsjertunnel',
+              src: 'img/gletsjertunnel-praktijk.png',
+              title: 'In het echt: een gletsjertunnel van binnenuit',
+              alt: 'Echte foto vanuit een blauwe ijstunnel onder een gletsjer',
+              caption: 'Binnenin een uitgesmolten gletsjertunnel met glad, diepblauw drukijs.'
+            },
             getPos: () => {
               const z = 18;
               const cx = T.valleyCenterX(z);
@@ -326,9 +340,16 @@ window.GlacierSim = window.GlacierSim || {};
             id: 'gletsjerpoort',
             label: 'Gletsjerpoort',
             popup:
-              'De gletsjerpoort is de gewelfde ijsopening aan de voorkant van de gletsjer waar de smeltwaterrivier naar buiten stroomt.',
+              'De plek waar het smeltwater van een gletsjer uit de gletsjer stroomt.',
             details:
               'Door warme lucht die de grot binnendringt en het schurende water wordt de poort in de zomer steeds wijder en kan het ijsdak soms instorten.',
+            photo: {
+              key: 'gletsjerpoort',
+              src: 'img/gletsjerpoort-praktijk.jpg',
+              title: 'In het echt: een gletsjerpoort met uitstromend smeltwater',
+              alt: 'Echte foto van een gletsjerpoort waar smeltwater onder het blauwe ijsgewelf uitstroomt',
+              caption: 'Smeltwater dat onder de gewelfde ijsopening aan de voorkant van de gletsjer naar buiten stroomt.'
+            },
             getPos: () => {
               const z = 34.0;
               const cx = T.valleyCenterX(z);
@@ -342,6 +363,13 @@ window.GlacierSim = window.GlacierSim || {};
               'De gletsjerrivier is een vlechtende rivier die grote hoeveelheden grind, zand en fijn gesteentemeel (gletsjermelk) door het dal afvoert.',
             details:
               'Omdat de hoeveelheid smeltwater per seizoen en dagdeel sterk wisselt, vertakt de rivier zich voortdurend rond zelf afgezette grindbanken en erodeert zij haar oevers.',
+            photo: {
+              key: 'gletsjerrivier',
+              src: 'img/gletsjerrivier-praktijk.jpg',
+              title: 'In het echt: een vlechtende gletsjerrivier door het dal',
+              alt: 'Echte foto van een lichtgekleurde gletsjerrivier die door een breed Alpiene dal slingert',
+              caption: 'Een lichtgekleurde gletsjerrivier vol fijn sediment die door het uitgeschuurde dal stroomt.'
+            },
             getPos: () => {
               const z = 58.0;
               const cx = T.valleyCenterX(z) + 2.0;
@@ -462,9 +490,9 @@ window.GlacierSim = window.GlacierSim || {};
             photo: {
               key: 'gletsjermeer',
               src: 'img/gletsjermeer-praktijk.jpg',
-              title: 'In het echt: proglaciaal gletsjermeer voor een terugtrekkende gletsjer',
+              title: 'In het echt: gletsjermeer voor een terugtrekkende gletsjer',
               alt: 'Echte foto van een melkachtig-turquoise gletsjermeer aan de voet van een Alpiene gletsjer',
-              caption: 'Een echt proglaciaal gletsjermeer voor de gletsjertong: het fijne rotsmeel (gletsjermelk) geeft het water de kenmerkende melkachtig-groene kleur.'
+              caption: 'Door al het puin en sediment krijgt het meer een melkachtige kleur.'
             },
             getPos: () => {
               const climate = GS.AppState ? GS.AppState.retreatClimate : null;

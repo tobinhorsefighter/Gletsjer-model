@@ -883,7 +883,7 @@ window.GlacierSim = window.GlacierSim || {};
           'Links: een dikke gletsjertong met gletsjerpoort en smeltwaterrivier (let op de wandelaar rechtsonder voor schaal). Rechts: hetzelfde dal na sterke terugtrekking, met kale rotsbodem en een kleine ijsrest.';
         const lakePhotoSrc = getPhotoSrc('gletsjermeer', 'img/gletsjermeer-praktijk.jpg');
         const lakePhotoCaption =
-          'Een echt proglaciaal gletsjermeer voor een terugtrekkende Alpiene gletsjer: fijn vermalen rotsmeel (gletsjermelk) kleurt het smeltwater melkachtig groen-turquoise.';
+          'Door al het puin en sediment krijgt het meer een melkachtige kleur.';
         secControls.innerHTML = `
           <div class="control-box">
             <div class="control-row">
@@ -1336,7 +1336,7 @@ window.GlacierSim = window.GlacierSim || {};
         if (preset === 'overview') {
           camCtrl.flyTo([0, 108, 92], [0, 14, -10], 1.15);
         } else if (preset === 'side') {
-          camCtrl.flyTo([96, 34, 8], [0, 15, -4], 1.15);
+          camCtrl.flyTo([118, 54, 34], [-6, 14, -4], 1.15);
         } else if (preset === 'underneath') {
           // Ensure tunnel is open & full arch is intact so the user sees directly beneath the glacier ice vault!
           if (!glacierSys.state.visible) {
