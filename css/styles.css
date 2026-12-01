@@ -472,10 +472,11 @@ img {
 
 .map-canvas-wrap {
   position: relative;
-  background-color: #142B3B;
+  background-color: #B4DAEE;
   aspect-ratio: 2 / 1;
   width: 100%;
   overflow: hidden;
+  border-top: 1px solid rgba(43, 91, 120, 0.2);
 }
 
 .world-svg {
@@ -484,32 +485,113 @@ img {
   display: block;
 }
 
+/* Bosatlas base parchment landmasses (visible when no thematic fill is active or when a single zone is isolated) */
 .map-continent {
-  fill: #2A4C41;
-  stroke: #D8CEB8;
-  stroke-width: 0.85;
+  fill: #E4DFCF;
+  stroke: #5A6B5C;
+  stroke-width: 0.45;
   cursor: pointer;
-  transition: fill 220ms ease, stroke-width 220ms ease;
+  transition: fill 200ms ease, opacity 200ms ease;
 }
 
 .map-continent:hover {
-  fill: #376455;
-  stroke-width: 1.25;
+  fill: #D9D2BC;
 }
 
 .map-continent.is-selected {
-  fill: #447462;
-  stroke: #F6F4EE;
-  stroke-width: 1.5;
+  fill: #ECE7D8;
+  stroke: #122634;
+  stroke-width: 0.75;
 }
 
 .map-continent.is-dimmed {
-  fill: #1F3933;
-  opacity: 0.72;
+  opacity: 0.52;
+}
+
+.bosatlas-ocean-label {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 9.2px;
+  letter-spacing: 0.14em;
+  fill: #356B8C;
+  opacity: 0.78;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 240ms ease;
+}
+
+.world-svg.has-plates-active .bosatlas-ocean-label {
+  opacity: 0.24;
+}
+
+.bosatlas-plate-label {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  fill: #2E2622;
+  paint-order: stroke;
+  stroke: rgba(246, 244, 238, 0.88);
+  stroke-width: 2.2px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.bosatlas-plate-label.size-lg {
+  font-size: 8.6px;
+}
+
+.bosatlas-plate-label.size-md {
+  font-size: 7.4px;
+}
+
+.bosatlas-plate-label.size-sm {
+  font-size: 6.2px;
+}
+
+.world-svg.is-zoomed .bosatlas-plate-label.size-lg {
+  font-size: 4.8px;
+  stroke-width: 1.1px;
+}
+
+.world-svg.is-zoomed .bosatlas-plate-label.size-md {
+  font-size: 4.2px;
+  stroke-width: 1.0px;
+}
+
+.world-svg.is-zoomed .bosatlas-plate-label.size-sm {
+  font-size: 3.6px;
+  stroke-width: 0.9px;
+}
+
+.bosatlas-degree-label {
+  font-family: var(--font-mono);
+  font-size: 6.5px;
+  fill: #356B8C;
+  opacity: 0.78;
+  pointer-events: none;
+}
+
+.bosatlas-peak-label {
+  font-family: var(--font-sans);
+  font-size: 5.5px;
+  font-weight: 600;
+  fill: #3A2012;
+  paint-order: stroke;
+  stroke: rgba(250, 249, 245, 0.85);
+  stroke-width: 1.6px;
+  pointer-events: none;
+}
+
+.world-svg.is-zoomed .bosatlas-ocean-label {
+  font-size: 5px;
+}
+
+.world-svg.is-zoomed .bosatlas-peak-label {
+  font-size: 3.4px;
+  stroke-width: 0.9px;
 }
 
 .map-layer-group {
-  transition: opacity 380ms ease;
+  transition: opacity 340ms ease;
 }
 
 .map-layer-group.is-layer-hidden {
@@ -518,7 +600,10 @@ img {
 }
 
 .climate-zone-group,
-.climate-base-fill {
+.climate-base-fill,
+.relief-zone-group,
+.relief-base-fill,
+.relief-detail-accents {
   transition: opacity 220ms ease;
 }
 
@@ -529,6 +614,44 @@ img {
 
 .world-svg.has-climate-focus .climate-zone-group.is-zone-focused {
   opacity: 1;
+}
+
+.world-svg.has-relief-focus .relief-base-fill,
+.world-svg.has-relief-focus .relief-detail-accents,
+.world-svg.has-relief-focus .relief-zone-group {
+  opacity: 0;
+}
+
+.world-svg.has-relief-focus .relief-zone-group.is-zone-focused {
+  opacity: 1;
+}
+
+/* Dim non-selected continents smoothly over thematic layers when zoomed to a continent */
+.continent-focus-dim {
+  fill: #122634;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+
+.continent-focus-dim.is-dimmed {
+  opacity: 0.24;
+}
+
+.relief-legend-grid {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+@media (max-width: 1180px) {
+  .relief-legend-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .relief-legend-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* Climate Legend Panel below World Map */
@@ -573,6 +696,10 @@ img {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
+}
+
+.climate-legend-grid.relief-legend-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .climate-legend-item {
@@ -668,25 +795,25 @@ img {
 }
 
 .map-pin-dot {
-  fill: #C9B28A;
-  stroke: #122634;
+  fill: #122634;
+  stroke: #FAF9F5;
   stroke-width: 1.5;
   transition: r 180ms ease, fill 180ms ease;
 }
 
 .map-pin-group:hover .map-pin-dot,
 .map-pin-group.is-highlighted .map-pin-dot {
-  fill: #F6F4EE;
+  fill: #A12F22;
 }
 
 .map-pin-label {
   font-family: var(--font-sans);
   font-size: 8.6px;
-  font-weight: 500;
-  fill: #F6F4EE;
+  font-weight: 600;
+  fill: #122634;
   paint-order: stroke;
-  stroke: #122634;
-  stroke-width: 2.4px;
+  stroke: rgba(250, 249, 245, 0.94);
+  stroke-width: 2.6px;
   stroke-linejoin: round;
   pointer-events: none;
   transition: font-size 320ms ease, opacity 220ms ease;
@@ -702,8 +829,8 @@ img {
 }
 
 .world-svg.is-zoomed .map-pin-label {
-  font-size: 4.2px;
-  stroke-width: 1.1px;
+  font-size: 4.1px;
+  stroke-width: 1.15px;
 }
 
 .world-svg.is-zoomed .map-pin-dot {
@@ -743,15 +870,22 @@ img {
 .swatch-plate {
   width: 16px;
   height: 2px;
-  background: #C9B28A;
+  background: #4A3C35;
+}
+
+.swatch-river {
+  width: 16px;
+  height: 2px;
+  background: #3B82AD;
 }
 
 .swatch-pin {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #C9B28A;
-  border: 1.5px solid #122634;
+  background: #122634;
+  border: 1.5px solid #FAF9F5;
+  box-shadow: 0 0 0 1px #122634;
 }
 
 /* Map Side Drawer (Relevant Models for Selected Continent) */
