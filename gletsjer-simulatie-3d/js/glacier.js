@@ -831,10 +831,11 @@ window.GlacierSim = window.GlacierSim || {};
           cp.setXYZ(topIdx, cutX, s.topY, z);
           cp.setXYZ(botIdx, cutX, s.baseY, z);
 
-          // Map vertical strata based on compression stage (formationT)
-          const strataBottomV = lerp(0.32, 1.0, clamp(state.formationT, 0, 1));
-          cuv.setXY(topIdx, t * 3.0, 0.0);
-          cuv.setXY(botIdx, t * 3.0, strataBottomV);
+          // Map vertical strata based on compression stage (formationT):
+          // Three.js CanvasTexture has flipY=true -> v=1.0 is canvas top (white snow), v=0.0 is canvas bottom (deep blue glacial ice)
+          const strataDepth = lerp(0.32, 1.0, clamp(state.formationT, 0, 1));
+          cuv.setXY(topIdx, t * 3.0, 1.0);
+          cuv.setXY(botIdx, t * 3.0, 1.0 - strataDepth);
         }
         cp.needsUpdate = true;
         cuv.needsUpdate = true;
@@ -850,7 +851,7 @@ window.GlacierSim = window.GlacierSim || {};
         const cx = T.valleyCenterX(zSlice);
         const cSample = sampleGlacierProfile(cx, zSlice, state);
         const hw = cSample.halfWidth;
-        const strataVMax = lerp(0.28, 1.0, clamp(state.formationT, 0, 1));
+        const strataDepth = lerp(0.28, 1.0, clamp(state.formationT, 0, 1));
 
         for (let i = 0; i <= firnCutSegs; i++) {
           const t = i / firnCutSegs;
@@ -861,8 +862,9 @@ window.GlacierSim = window.GlacierSim || {};
           const botIdx = topIdx + 1;
           fp.setXYZ(topIdx, x, s.topY, zSlice);
           fp.setXYZ(botIdx, x, s.baseY, zSlice);
-          fuv.setXY(topIdx, t * 2.2, 0.0);
-          fuv.setXY(botIdx, t * 2.2, strataVMax);
+          // v=1.0 at top (white snow) -> v=1.0-strataDepth at bottom (firn -> deep blue glacial ice)
+          fuv.setXY(topIdx, t * 2.2, 1.0);
+          fuv.setXY(botIdx, t * 2.2, 1.0 - strataDepth);
         }
         fp.needsUpdate = true;
         fuv.needsUpdate = true;

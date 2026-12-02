@@ -637,6 +637,34 @@ input[type="range"].sim-slider::-webkit-slider-thumb:hover {
   object-fit: cover;
 }
 
+.real-photo-btn.is-diagram,
+.glossary-thumb-btn.is-diagram {
+  background: #ffffff;
+  padding: 6px;
+}
+
+.real-photo-btn.is-diagram img {
+  max-height: 250px;
+  object-fit: contain;
+  background: #ffffff;
+}
+
+.popup-photo-wrap .real-photo-btn.is-diagram img {
+  max-height: 240px;
+  object-fit: contain;
+}
+
+.glossary-thumb-btn.is-diagram img {
+  height: 150px;
+  object-fit: contain;
+  background: #ffffff;
+}
+
+.lightbox-img.is-diagram {
+  background: #ffffff;
+  padding: 10px;
+}
+
 .real-photo-caption {
   font-size: 11.5px;
   line-height: 1.48;

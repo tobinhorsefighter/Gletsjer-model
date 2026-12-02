@@ -94,6 +94,27 @@ window.GlacierSim = window.GlacierSim || {};
             }
           },
           {
+            id: 'firn',
+            label: 'Firn',
+            popup:
+              'Firn is meerjarige, korrelige sneeuw die onder het gewicht van nieuwe sneeuwlagen deels is samengeperst en de tussenfase vormt tussen verse sneeuw en gletsjerijs.',
+            details:
+              'Verse sneeuw bestaat voor ongeveer 90% uit lucht. Door smelten, opnieuw bevriezen en toenemende druk zakt het luchtgehalte terug naar 20–30% (firn) en ontstaat uiteindelijk massief gletsjerijs met kleine opgesloten luchtbelletjes.',
+            photo: {
+              key: 'firn',
+              src: 'img/firn-diagram.jpg',
+              contain: true,
+              title: 'Schema: van sneeuw via firn naar gletsjerijs',
+              alt: 'Schema van de samendrukking van sneeuw (90% lucht) via grofkorrelige sneeuw (50% lucht) en firn (20-30% lucht) naar gletsjerijs',
+              caption: 'Onder druk verdwijnt steeds meer lucht tussen de sneeuwkristallen: van verse sneeuw (90% lucht) via firn (20–30% lucht) naar gletsjerijs.'
+            },
+            getPos: () => {
+              const z = -32.2;
+              const cx = T.valleyCenterX(z) - 6.8;
+              return { x: cx, y: T.getTerrainHeight(cx, z, 0.25) + 8.0, z };
+            }
+          },
+          {
             id: 'ijslagen',
             label: 'Sneeuw → Firn → IJs',
             popup:
@@ -102,7 +123,7 @@ window.GlacierSim = window.GlacierSim || {};
               'Door de enorme druk van tientallen meters sneeuw herkristalliseert firn tot massief gletsjerijs. Blauw licht wordt minder geabsorbeerd, waardoor oud drukijs diepblauw kleurt.',
             getPos: () => {
               const z = -32.2;
-              const cx = T.valleyCenterX(z) + 2.5;
+              const cx = T.valleyCenterX(z) + 5.2;
               return { x: cx, y: T.getTerrainHeight(cx, z, 0.25) + 6.5, z };
             }
           }

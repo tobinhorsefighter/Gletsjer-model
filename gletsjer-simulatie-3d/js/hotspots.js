@@ -38,7 +38,8 @@ window.GlacierSim = window.GlacierSim || {};
           GS.openPhotoLightbox(
             resolvePhotoSrc(currentPopupPhoto),
             currentPopupPhoto.title || popupTitle.textContent,
-            currentPopupPhoto.caption || ''
+            currentPopupPhoto.caption || '',
+            !!currentPopupPhoto.contain
           );
         }
       });
@@ -66,6 +67,9 @@ window.GlacierSim = window.GlacierSim || {};
           popupPhotoImg.src = resolvePhotoSrc(h.photo);
           popupPhotoImg.alt = h.photo.alt || h.label;
           popupPhotoCaption.textContent = h.photo.caption || '';
+          if (popupPhotoBtn) {
+            popupPhotoBtn.classList.toggle('is-diagram', !!h.photo.contain);
+          }
           popupPhotoWrap.classList.remove('hidden');
         } else {
           popupPhotoWrap.classList.add('hidden');

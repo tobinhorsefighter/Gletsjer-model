@@ -231,9 +231,10 @@ window.GlacierSim = window.GlacierSim || {};
       return fallbackPath;
     }
 
-    function openPhotoLightbox(src, title, caption) {
+    function openPhotoLightbox(src, title, caption, isDiagram) {
       if (!photoLightbox || !lightboxImg) return;
       lightboxImg.src = src;
+      lightboxImg.classList.toggle('is-diagram', !!isDiagram);
       if (lightboxTitle && title) lightboxTitle.textContent = title;
       if (lightboxCaption && caption) lightboxCaption.textContent = caption;
       photoLightbox.classList.remove('hidden');
@@ -403,7 +404,7 @@ window.GlacierSim = window.GlacierSim || {};
           ${item.details ? `<p class="glossary-extra">${item.details}</p>` : ''}
           ${
             item.photo
-              ? `<button type="button" class="glossary-thumb-btn" title="Klik om de praktijkfoto te vergroten">
+              ? `<button type="button" class="glossary-thumb-btn${item.photo.contain ? ' is-diagram' : ''}" title="Klik om de afbeelding te vergroten">
                    <img src="${photoSrc}" alt="${item.photo.alt || item.term}" />
                  </button>`
               : ''
@@ -418,7 +419,7 @@ window.GlacierSim = window.GlacierSim || {};
           const thumbBtn = card.querySelector('.glossary-thumb-btn');
           if (thumbBtn) {
             thumbBtn.addEventListener('click', () => {
-              openPhotoLightbox(photoSrc, item.photo.title || item.term, item.photo.caption || item.definition);
+              openPhotoLightbox(photoSrc, item.photo.title || item.term, item.photo.caption || item.definition, !!item.photo.contain);
             });
           }
         }
@@ -620,6 +621,9 @@ window.GlacierSim = window.GlacierSim || {};
       secControls.innerHTML = '';
 
       if (sec.id === 'formation') {
+        const firnPhotoSrc = getPhotoSrc('firn', 'img/firn-diagram.jpg');
+        const firnPhotoCaption =
+          'Onder druk verdwijnt steeds meer lucht tussen de sneeuwkristallen: van verse sneeuw (90% lucht) via firn (20–30% lucht) naar gletsjerijs.';
         secControls.innerHTML = `
           <div class="control-box">
             <div class="control-row">
@@ -633,7 +637,28 @@ window.GlacierSim = window.GlacierSim || {};
               <input id="chk-firn-cut" type="checkbox" ${appState.firnCutaway ? 'checked' : ''} />
             </label>
           </div>
+          <figure class="real-photo-card">
+            <div class="real-photo-header">
+              <span class="control-label">Schema &middot; Firn</span>
+              <button type="button" id="btn-firn-photo-zoom" class="real-photo-zoom-hint">Vergroot</button>
+            </div>
+            <button type="button" id="btn-firn-photo" class="real-photo-btn is-diagram" title="Klik om het firn-schema te vergroten">
+              <img src="${firnPhotoSrc}" alt="Schema van sneeuw (90% lucht) via grofkorrelige sneeuw (50% lucht) en firn (20-30% lucht) naar gletsjerijs" />
+            </button>
+            <figcaption class="real-photo-caption">${firnPhotoCaption}</figcaption>
+          </figure>
         `;
+        const openFirnPhoto = () =>
+          openPhotoLightbox(
+            firnPhotoSrc,
+            'Schema: van sneeuw via firn naar gletsjerijs',
+            firnPhotoCaption,
+            true
+          );
+        const btnFirn = document.getElementById('btn-firn-photo');
+        const btnFirnZoom = document.getElementById('btn-firn-photo-zoom');
+        if (btnFirn) btnFirn.addEventListener('click', openFirnPhoto);
+        if (btnFirnZoom) btnFirnZoom.addEventListener('click', openFirnPhoto);
         const sl = document.getElementById('slider-formation');
         const chk = document.getElementById('chk-firn-cut');
         sl.addEventListener('input', () => {
