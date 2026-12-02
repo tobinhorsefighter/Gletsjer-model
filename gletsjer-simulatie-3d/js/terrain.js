@@ -53,6 +53,46 @@ window.GlacierSim = window.GlacierSim || {};
     return Math.sin(z * 0.026) * 3.8;
   }
 
+  // --- HANGING VALLEY (HANGDAL) GEOMETRY DEFINITION (Right mountain flank, +X) ---
+  // Runs diagonally from the hanging lip high on the right U-dal wall up into a sculpted side cirque
+  const HANG_LIP_X = 18.2;
+  const HANG_LIP_Z = 5.2;
+  const HANG_HEAD_X = 55.5;
+  const HANG_HEAD_Z = -26.5;
+  const HANG_DX = HANG_HEAD_X - HANG_LIP_X;
+  const HANG_DZ = HANG_HEAD_Z - HANG_LIP_Z;
+  const HANG_LEN = Math.hypot(HANG_DX, HANG_DZ);
+  const HANG_TX = HANG_DX / HANG_LEN;
+  const HANG_TZ = HANG_DZ / HANG_LEN;
+  const HANG_NX = -HANG_TZ;
+  const HANG_NZ = HANG_TX;
+
+  function getHangdalCoord(x, z) {
+    const rx = x - HANG_LIP_X;
+    const rz = z - HANG_LIP_Z;
+    const along = (rx * HANG_TX + rz * HANG_TZ) / HANG_LEN;
+    const bend = Math.sin(clamp(along, 0, 1) * Math.PI) * 1.8;
+    const perp = rx * HANG_NX + rz * HANG_NZ - bend;
+    return { along, perp };
+  }
+
+  function getHangdalPoint(along, perp) {
+    const bend = Math.sin(clamp(along, 0, 1) * Math.PI) * 1.8;
+    const p = (perp || 0) + bend;
+    return {
+      x: HANG_LIP_X + along * HANG_DX + p * HANG_NX,
+      z: HANG_LIP_Z + along * HANG_DZ + p * HANG_NZ
+    };
+  }
+
+  function getHangdalFloorY(along, erosionT) {
+    const baseMainLipY = valleyFloorY(HANG_LIP_Z, 1.0);
+    // Perched ~8.8 units (~90 m) above the deep main U-dal floor, carving a crisp deep side U-trough into the ridge
+    const lipY = lerp(baseMainLipY + 5.8, baseMainLipY + 8.8, erosionT);
+    const a = clamp(along, 0, 1.15);
+    return lipY + 11.2 * Math.pow(a, 1.12);
+  }
+
   // Longitudinal valley floor profile from high Firnbekken (z=-65) down to outwash plain (z=+85)
   function valleyFloorY(z, erosionT) {
     erosionT = erosionT === undefined ? 0 : erosionT;
@@ -147,7 +187,37 @@ window.GlacierSim = window.GlacierSim || {};
     // Subtle river channel cut in pre-glacial V-dal
     const riverCut = (1.0 - erosionT) * Math.exp(-Math.pow(dx / 2.2, 2)) * 1.15;
 
-    const totalY = floorY + valleyWall + backWall + alpinePeaks + floorRoughness - riverCut;
+    let totalY = floorY + valleyWall + backWall + alpinePeaks + floorRoughness - riverCut;
+
+    // --- HANGING VALLEY (HANGDAL) CARVE ON RIGHT MOUNTAIN FLANK (+X) ---
+    if (x > cx + 12.0 && z > -42.0 && z < 24.0) {
+      const hc = getHangdalCoord(x, z);
+      if (hc.along > -0.08 && hc.along < 1.12) {
+        const absPerp = Math.abs(hc.perp);
+        const hangHalfW = lerp(5.4, 7.6, smoothstep(0.0, 0.8, hc.along));
+        if (absPerp < hangHalfW * 2.35) {
+          const hangFloor = getHangdalFloorY(hc.along, erosionT);
+          const uH = absPerp / hangHalfW;
+          // Tributary V-notch before glaciation -> broad U-shaped hanging trough after glaciation
+          const vSide = Math.pow(uH, 1.15) * 6.8;
+          const uSide = uH < 1.0
+            ? Math.pow(uH, 2.5) * 2.1
+            : 2.1 + Math.pow(uH - 1.0, 1.35) * 9.8;
+          const hangTargetY = hangFloor + lerp(vSide, uSide, erosionT) + floorRoughness * 0.45;
+
+          // Keep the steep main U-dal trough wall intact right up to the hanging lip!
+          const lipWallMask = smoothstep(14.8, 19.6, x - cx);
+          const lipAlongMask = smoothstep(-0.04, 0.14, hc.along);
+          const headMask = 1.0 - smoothstep(0.84, 1.05, hc.along);
+          const crossMask = 1.0 - smoothstep(hangHalfW * 0.9, hangHalfW * 2.25, absPerp);
+          const carveMask = lipWallMask * lipAlongMask * headMask * crossMask * lerp(0.52, 1.0, erosionT);
+
+          if (carveMask > 0.001 && hangTargetY < totalY) {
+            totalY = lerp(totalY, hangTargetY, carveMask);
+          }
+        }
+      }
+    }
 
     return totalY;
   }
@@ -195,8 +265,22 @@ window.GlacierSim = window.GlacierSim || {};
     // Alpine vegetation in lower & mid valley slopes (realistic treeline on gentler slopes)
     const vegElevation = 1.0 - smoothstep(13, 27, y + (n - 0.5) * 4.5);
     const vegSlope = 1.0 - smoothstep(0.18, 0.44, slope);
-    // Glacial scouring strips vegetation inside the U-trough
-    const scouredZone = erosionT * (1.0 - smoothstep(12, 22, dx)) * (1.0 - smoothstep(38, 68, z));
+    // Glacial scouring strips vegetation inside the U-trough (and inside the carved hanging valley!)
+    let hangScour = 0;
+    if (erosionT > 0.15 && x > cx + 14.0 && z > -38.0 && z < 20.0) {
+      const hc = getHangdalCoord(x, z);
+      if (hc.along > 0.0 && hc.along < 0.96) {
+        const hw = lerp(5.4, 7.6, smoothstep(0.0, 0.8, hc.along));
+        const absP = Math.abs(hc.perp);
+        if (absP < hw * 1.15) {
+          hangScour = erosionT * (1.0 - smoothstep(hw * 0.65, hw * 1.15, absP)) * smoothstep(0.0, 0.12, hc.along) * (1.0 - smoothstep(0.84, 0.96, hc.along));
+        }
+      }
+    }
+    const scouredZone = Math.max(
+      erosionT * (1.0 - smoothstep(12, 22, dx)) * (1.0 - smoothstep(38, 68, z)),
+      hangScour * 0.92
+    );
     const vegAmount = clamp(vegElevation * vegSlope * (1.0 - scouredZone * 0.92), 0, 1);
 
     const meadowMix = smoothstep(8, 21, y);
@@ -432,6 +516,178 @@ window.GlacierSim = window.GlacierSim || {};
     vDalRiver.mesh.visible = false;
     group.add(vDalRiver.mesh);
 
+    // --- HANGING VALLEY (HANGDAL) TRIBUTARY GLACIER & CLIFF WATERFALL ---
+    const hangGroup = new THREE.Group();
+    group.add(hangGroup);
+
+    const HANG_U = 14;
+    const HANG_V = 24;
+    const hangIceGeo = new THREE.BufferGeometry();
+    const hangIceVerts = new Float32Array((HANG_U + 1) * (HANG_V + 1) * 3);
+    const hangIceUvs = new Float32Array((HANG_U + 1) * (HANG_V + 1) * 2);
+    const hangIceIndices = [];
+    for (let iv = 0; iv <= HANG_V; iv++) {
+      for (let iu = 0; iu <= HANG_U; iu++) {
+        const idx = iv * (HANG_U + 1) + iu;
+        hangIceUvs[idx * 2] = iu / HANG_U;
+        hangIceUvs[idx * 2 + 1] = iv / HANG_V;
+      }
+    }
+    for (let iv = 0; iv < HANG_V; iv++) {
+      for (let iu = 0; iu < HANG_U; iu++) {
+        const a = iv * (HANG_U + 1) + iu;
+        const b = a + 1;
+        const c = a + (HANG_U + 1);
+        const d = c + 1;
+        hangIceIndices.push(a, c, b, b, c, d);
+      }
+    }
+    hangIceGeo.setAttribute('position', new THREE.BufferAttribute(hangIceVerts, 3));
+    hangIceGeo.setAttribute('uv', new THREE.BufferAttribute(hangIceUvs, 2));
+    hangIceGeo.setIndex(hangIceIndices);
+
+    const hangIceMat = new THREE.MeshStandardMaterial({
+      map: textures.iceMap,
+      bumpMap: textures.iceBump,
+      bumpScale: 0.16,
+      color: 0xdff2ff,
+      roughness: 0.28,
+      metalness: 0.04,
+      side: THREE.DoubleSide
+    });
+    const hangGlacierMesh = new THREE.Mesh(hangIceGeo, hangIceMat);
+    hangGlacierMesh.castShadow = true;
+    hangGlacierMesh.receiveShadow = true;
+    hangGlacierMesh.visible = false;
+    hangGroup.add(hangGlacierMesh);
+
+    // Hanging valley meltwater stream + waterfall plunging down the U-dal cliff step!
+    const WF_SEGS = 42;
+    const wfGeo = new THREE.BufferGeometry();
+    const wfVerts = new Float32Array((WF_SEGS + 1) * 2 * 3);
+    const wfUvs = new Float32Array((WF_SEGS + 1) * 2 * 2);
+    const wfIndices = [];
+    for (let i = 0; i < WF_SEGS; i++) {
+      const a = i * 2;
+      wfIndices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    wfGeo.setAttribute('position', new THREE.BufferAttribute(wfVerts, 3));
+    wfGeo.setAttribute('uv', new THREE.BufferAttribute(wfUvs, 2));
+    wfGeo.setIndex(wfIndices);
+
+    const wfWaterTex = textures.waterMap.clone();
+    wfWaterTex.needsUpdate = true;
+    wfWaterTex.wrapS = THREE.RepeatWrapping;
+    wfWaterTex.wrapT = THREE.RepeatWrapping;
+
+    const wfMat = new THREE.MeshStandardMaterial({
+      map: wfWaterTex,
+      color: 0xbef2ff,
+      emissive: 0x1e6091,
+      emissiveIntensity: 0.42,
+      roughness: 0.14,
+      metalness: 0.15,
+      transparent: true,
+      opacity: 0.88,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+      side: THREE.DoubleSide
+    });
+    const hangWaterfallMesh = new THREE.Mesh(wfGeo, wfMat);
+    hangWaterfallMesh.visible = false;
+    hangGroup.add(hangWaterfallMesh);
+
+    // Whitewater mist pool at the base of the hanging-valley waterfall
+    const splashGeo = new THREE.CircleGeometry(2.2, 18);
+    splashGeo.rotateX(-Math.PI / 2);
+    const splashMat = new THREE.MeshBasicMaterial({
+      color: 0xe6f7ff,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false
+    });
+    const hangSplashMesh = new THREE.Mesh(splashGeo, splashMat);
+    hangSplashMesh.visible = false;
+    hangGroup.add(hangSplashMesh);
+
+    let hangVisualState = { glacierT: 0, waterfallAmt: 0, erosionT: -1 };
+
+    function rebuildHangdalFeatures(erosionT, glacierT, waterfallAmt) {
+      const showIce = glacierT > 0.14 && erosionT > 0.25;
+      hangGlacierMesh.visible = showIce;
+      if (showIce) {
+        const pos = hangIceGeo.attributes.position;
+        // Full tributary glacier reaches close to the lip (along ~0.16); retreats cleanly inside the upper cirque
+        const frontAlong = lerp(0.56, 0.16, clamp(glacierT, 0, 1));
+        const headAlong = 0.80;
+        for (let iv = 0; iv <= HANG_V; iv++) {
+          const vt = iv / HANG_V;
+          const along = lerp(headAlong, frontAlong, vt);
+          const halfW = lerp(3.9, 5.2, smoothstep(0.0, 0.8, along)) * lerp(0.45, 1.0, Math.sin(clamp(vt, 0.02, 0.98) * Math.PI));
+          const longSlope = Math.pow(clamp(1.0 - vt, 0, 1), 0.45) * smoothstep(0.0, 0.22, vt);
+          for (let iu = 0; iu <= HANG_U; iu++) {
+            const uNorm = (iu / HANG_U) * 2.0 - 1.0;
+            const perp = uNorm * halfW;
+            const pt = getHangdalPoint(along, perp);
+            const terrY = sampleCachedHeight(pt.x, pt.z, erosionT);
+            const crossArch = Math.pow(Math.max(0, 1.0 - uNorm * uNorm), 0.72);
+            const thick = 2.6 * clamp(glacierT, 0.2, 1.0) * crossArch * longSlope;
+            const y = Math.abs(uNorm) > 0.92 || iv === 0 || iv === HANG_V ? terrY - 0.4 : terrY + thick;
+            const idx = iv * (HANG_U + 1) + iu;
+            pos.setXYZ(idx, pt.x, y, pt.z);
+          }
+        }
+        pos.needsUpdate = true;
+        hangIceGeo.computeVertexNormals();
+      }
+
+      const showWf = waterfallAmt > 0.05 && erosionT > 0.35;
+      hangWaterfallMesh.visible = showWf;
+      hangSplashMesh.visible = showWf;
+      if (showWf) {
+        wfMat.opacity = clamp(0.42 + waterfallAmt * 0.52, 0.35, 0.94);
+        splashMat.opacity = clamp(0.22 + waterfallAmt * 0.42, 0.14, 0.65);
+        const startAlong = showIce ? lerp(0.54, 0.15, clamp(glacierT, 0, 1)) : 0.66;
+        const endAlong = -0.11; // Plunges down the steep U-dal trough wall into the main valley edge
+        const pos = wfGeo.attributes.position;
+        const uv = wfGeo.attributes.uv;
+        let lastPt = null;
+        let lastY = 0;
+        for (let i = 0; i <= WF_SEGS; i++) {
+          const t = i / WF_SEGS;
+          const along = lerp(startAlong, endAlong, t);
+          const meander = along > 0.05 ? Math.sin(along * 12.0) * 0.65 : 0;
+          const pt = getHangdalPoint(along, meander);
+          const terrY = sampleCachedHeight(pt.x, pt.z, erosionT);
+          // Sleek alpine mountain stream fanning naturally into a whitewater waterfall down the cliff
+          const isCliff = along < 0.06;
+          const halfW = isCliff
+            ? lerp(0.55, 1.12, clamp((0.06 - along) / 0.17, 0, 1)) * lerp(0.7, 1.05, waterfallAmt)
+            : lerp(0.42, 0.62, t) * lerp(0.7, 1.05, waterfallAmt);
+          const yLift = isCliff ? 0.55 : 0.34;
+          const y = terrY + yLift;
+          pos.setXYZ(i * 2, pt.x - HANG_NX * halfW, y, pt.z - HANG_NZ * halfW);
+          pos.setXYZ(i * 2 + 1, pt.x + HANG_NX * halfW, y, pt.z + HANG_NZ * halfW);
+          uv.setXY(i * 2, 0, t * 9.5);
+          uv.setXY(i * 2 + 1, 1, t * 9.5);
+          lastPt = pt;
+          lastY = terrY;
+        }
+        pos.needsUpdate = true;
+        uv.needsUpdate = true;
+        wfGeo.computeVertexNormals();
+        if (lastPt) {
+          hangSplashMesh.position.set(lastPt.x, lastY + 0.42, lastPt.z);
+          const spScale = lerp(0.6, 1.05, waterfallAmt);
+          hangSplashMesh.scale.set(spScale, 1, spScale);
+        }
+      }
+      hangVisualState.glacierT = glacierT;
+      hangVisualState.waterfallAmt = waterfallAmt;
+      hangVisualState.erosionT = erosionT;
+    }
+
     // Precompute static per-vertex color noise once (never changes across erosion or snowline)
     const vertCount = posAttr.count;
     const cachedNoise = new Float32Array(vertCount);
@@ -586,7 +842,7 @@ window.GlacierSim = window.GlacierSim || {};
     let crossSectionActive = false;
 
     function updateTerrain(erosionT, snowlineY, glacierPresent, force) {
-      const erosionChanged = Math.abs(erosionT - currentErosion) >= 0.004;
+      const erosionChanged = Math.abs(erosionT - currentErosion) >= 0.008;
       const snowChanged = Math.abs(snowlineY - currentSnowline) >= 0.25;
       const glacChanged = glacierPresent !== currentGlacierPresent;
 
@@ -601,8 +857,23 @@ window.GlacierSim = window.GlacierSim || {};
 
       if (needFullGeom) {
         rebuildGeometry(geo, skirtGeos, erosionT, snowlineY, glacierPresent, true, true);
+        if (hangVisualState.erosionT >= 0) {
+          rebuildHangdalFeatures(erosionT, hangVisualState.glacierT, hangVisualState.waterfallAmt);
+        }
       } else {
         updateColorsOnly(erosionT, snowlineY, glacierPresent);
+      }
+    }
+
+    function setHangdalVisuals(glacierT, waterfallAmt) {
+      const gT = clamp(glacierT || 0, 0, 1);
+      const wA = clamp(waterfallAmt || 0, 0, 1);
+      if (
+        Math.abs(gT - hangVisualState.glacierT) > 0.015 ||
+        Math.abs(wA - hangVisualState.waterfallAmt) > 0.02 ||
+        Math.abs(currentErosion - hangVisualState.erosionT) > 0.01
+      ) {
+        rebuildHangdalFeatures(Math.max(0, currentErosion), gT, wA);
       }
     }
 
@@ -611,6 +882,8 @@ window.GlacierSim = window.GlacierSim || {};
       const planes = enabled ? [crossClipPlane] : [];
       terrainMat.clippingPlanes = planes;
       skirtMat.clippingPlanes = planes;
+      hangIceMat.clippingPlanes = planes;
+      wfMat.clippingPlanes = planes;
       crossWallMesh.visible = enabled;
     }
 
@@ -622,6 +895,7 @@ window.GlacierSim = window.GlacierSim || {};
       // Called by renderer during Section 4 dual-pass scissor split-screen
       terrainMesh.visible = !isBeforePass;
       for (let i = 0; i < skirtMeshes.length; i++) skirtMeshes[i].visible = !isBeforePass;
+      hangGroup.visible = !isBeforePass;
       crossWallMesh.visible = !isBeforePass && crossSectionActive;
       vDalMesh.visible = isBeforePass;
       vDalSkirtGroup.visible = isBeforePass;
@@ -635,6 +909,9 @@ window.GlacierSim = window.GlacierSim || {};
       if (vDalRiver.mesh.visible) {
         vDalRiver.waterTex.offset.y -= dt * 1.15;
       }
+      if (hangWaterfallMesh.visible) {
+        wfWaterTex.offset.y -= dt * 2.1;
+      }
     }
 
     // Initial build
@@ -644,6 +921,7 @@ window.GlacierSim = window.GlacierSim || {};
       group,
       crossClipPlane,
       updateTerrain,
+      setHangdalVisuals,
       setCrossSection,
       setPreGlacialRiverVisible,
       setSplitModePass,
@@ -657,6 +935,9 @@ window.GlacierSim = window.GlacierSim || {};
     WORLD_L,
     valleyCenterX,
     valleyFloorY,
+    getHangdalCoord,
+    getHangdalPoint,
+    getHangdalFloorY,
     getTerrainHeight,
     sampleCachedHeight,
     getTerrainSlope,

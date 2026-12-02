@@ -116,16 +116,16 @@ window.GlacierSim = window.GlacierSim || {};
         id: 'movement',
         num: 3,
         shortTitle: 'Beweging',
-        title: 'Gletsjerbeweging & Spleten',
+        title: 'Gletsjerbeweging & Effect op het land',
         description:
-          'Zodra het ijs dik genoeg is (circa 30–50 meter), begint de ijsmassa plastisch te vervormen en langzaam dalwaarts te stromen. Volg via de tijdlijn (0–50 jaar) hoe meetpalen en rotsblokken op het ijs verplaatsen: in het midden stroomt het ijs bijna 3× sneller dan langs de rotswanden.',
-        cameraPos: [28, 64, 78],
-        cameraTarget: [-8, 16, -6],
+          'Zodra het ijs dik genoeg is (circa 30–50 meter), begint de hele gletsjer langzaam dalwaarts te stromen. Volg via de tijdlijn (0–50 jaar) hoe het ijs, de meetpalen en rotsblokken vooruitschuiven én hoe de zware ijsmassa het dal breder en dieper uitschurt en een groeiende puinwal voor zich uit duwt.',
+        cameraPos: [26, 66, 98],
+        cameraTarget: [-10, 14, 4],
         legend: [
           { color: '#f8fafc', label: 'Startlijn (t = 0 jr) — vaste referentie op de rotswand' },
           { color: '#fb923c', label: 'Meetpalen & sporen — parabolische vervorming over tijd' },
-          { color: '#38bdf8', label: 'Stroompijlen, rotsblokken & 10-jaarslijnen' },
-          { color: '#1d4ed8', label: 'Gletsjerspleten (trekspanning over rotsdrempel)' }
+          { color: '#38bdf8', label: 'Stromend ijs, pijlen & gletsjerspleten' },
+          { color: '#8d8170', label: 'Effect op het land — dalerosie & opgeduwde puinwal' }
         ],
         hotspots: [
           {
@@ -137,32 +137,56 @@ window.GlacierSim = window.GlacierSim || {};
               'Langs de dalwanden en bodem remt wrijving het ijs af (~28 m/jaar). In het midden stroomt het ijs veel vrijer (~85 m/jaar), waardoor een kenmerkende parabolische boog ontstaat.',
             getPos: () => {
               const yrs = GS.AppState ? GS.AppState.movementYears : 0;
-              const z = GS.Glacier ? GS.Glacier.getStakePositionZ(0, yrs) : -26;
+              const eroT = GS.Glacier ? GS.Glacier.getMovementErosionT(yrs) : 0.65;
+              const lenT = GS.Glacier ? GS.Glacier.getMovementLengthT(yrs) : 0.96;
+              const snoutZ = -48.0 + (34.5 + 48.0) * lenT;
+              const z = Math.min(snoutZ - 2.0, GS.Glacier ? GS.Glacier.getStakePositionZ(0, yrs) : -26);
               const cx = T.valleyCenterX(z);
               const prof = GS.Glacier
                 ? GS.Glacier.sampleGlacierProfile(cx, z, {
-                    erosionT: 0.65,
+                    erosionT: eroT,
                     formationT: 1.0,
-                    lengthT: 0.96,
+                    lengthT: lenT,
                     crevasseAmt: 1.0,
-                    flowPhase: yrs * 0.34
+                    flowPhase: yrs * 0.52
                   })
                 : null;
-              const y = prof ? prof.topY + 4.4 : T.getTerrainHeight(cx, z, 0.65) + 15.0;
+              const y = prof ? prof.topY + 4.4 : T.getTerrainHeight(cx, z, eroT) + 15.0;
               return { x: cx, y, z };
             }
           },
           {
             id: 'gletsjer',
-            label: 'Gletsjer',
+            label: 'Bewegende gletsjer',
             popup:
-              'Een gletsjer stroomt langzaam naar beneden onder invloed van de zwaartekracht en werkt als een trage lopende band voor ijs en rotsblokken.',
+              'De hele gletsjer stroomt langzaam naar beneden onder invloed van de zwaartekracht en werkt als een trage lopende band voor ijs en rotsblokken.',
             details:
               'Een Alpiene gletsjer beweegt gemiddeld 10 tot 200 meter per jaar door interne ijsvervorming (kruip) én door glijden over een dun laagje smeltwater aan de bodem.',
             getPos: () => {
-              const z = 25;
-              const cx = T.valleyCenterX(z) + 5.0;
-              return { x: cx, y: T.getTerrainHeight(cx, z, 0.65) + 10.5, z };
+              const yrs = GS.AppState ? GS.AppState.movementYears : 0;
+              const eroT = GS.Glacier ? GS.Glacier.getMovementErosionT(yrs) : 0.65;
+              const lenT = GS.Glacier ? GS.Glacier.getMovementLengthT(yrs) : 0.96;
+              const snoutZ = -48.0 + (34.5 + 48.0) * lenT;
+              const z = snoutZ - 8.5;
+              const cx = T.valleyCenterX(z) + 4.5;
+              return { x: cx, y: T.getTerrainHeight(cx, z, eroT) + 10.5, z };
+            }
+          },
+          {
+            id: 'land-effect',
+            label: 'Effect op het land',
+            popup:
+              'De schuivende ijsmassa werkt als een zware bulldozer en rasp: zij schuurt het dal breder en dieper uit en duwt een groeiende puinwal van rotsblokken en aarde voor zich uit.',
+            details:
+              'Door het enorme gewicht van de gletsjer krassen meegevoerde stenen over de rotsbodem (abrasie) en worden rotsblokken losgerukt. Zet ‘Halfdoorzichtig ijs’ aan om de erosie direct onder het ijs te bekijken.',
+            getPos: () => {
+              const yrs = GS.AppState ? GS.AppState.movementYears : 0;
+              const eroT = GS.Glacier ? GS.Glacier.getMovementErosionT(yrs) : 0.65;
+              const lenT = GS.Glacier ? GS.Glacier.getMovementLengthT(yrs) : 0.96;
+              const snoutZ = -48.0 + (34.5 + 48.0) * lenT;
+              const z = snoutZ + 3.2;
+              const cx = T.valleyCenterX(z) - 2.5;
+              return { x: cx, y: T.getTerrainHeight(cx, z, eroT) + 4.2, z };
             }
           },
           {
@@ -173,9 +197,11 @@ window.GlacierSim = window.GlacierSim || {};
             details:
               'Gletsjerspleten (crevasses) worden zelden dieper dan 30–50 meter, omdat het ijs daaronder door de hoge druk plastisch blijft vervormen.',
             getPos: () => {
+              const yrs = GS.AppState ? GS.AppState.movementYears : 0;
+              const eroT = GS.Glacier ? GS.Glacier.getMovementErosionT(yrs) : 0.65;
               const z = -6;
               const cx = T.valleyCenterX(z) - 6.5;
-              return { x: cx, y: T.getTerrainHeight(cx, z, 0.65) + 13.5, z };
+              return { x: cx, y: T.getTerrainHeight(cx, z, eroT) + 13.5, z };
             }
           }
         ]
@@ -196,8 +222,8 @@ window.GlacierSim = window.GlacierSim || {};
         legend: [
           { color: '#f59e0b', label: 'VOOR: Smal V-dal (alleen riviererosie)' },
           { color: '#38bdf8', label: 'NA: Breed, verdiept U-dal (glaciale erosie)' },
-          { color: '#cbd5e1', label: 'Abrasie — gletsjerkrassen op de dalbodem' },
-          { color: '#948c80', label: 'Plucking & puintransport — meegesleurde rotsblokken' }
+          { color: '#7dd3fc', label: 'Hangdal — hooggelegen zijdal met waterval' },
+          { color: '#cbd5e1', label: 'Abrasie & plucking — krassen en losgerukte rotsen' }
         ],
         hotspots: [
           {
@@ -211,6 +237,19 @@ window.GlacierSim = window.GlacierSim || {};
               const z = 24;
               const cx = T.valleyCenterX(z) + 5.5;
               return { x: cx, y: T.getTerrainHeight(cx, z, 1.0) + 5.5, z };
+            }
+          },
+          {
+            id: 'hangdal',
+            label: 'Hangdal',
+            popup:
+              'Een hangdal is een kleiner zijdal dat hoog boven de bodem van het hoofddal eindigt.',
+            details:
+              'De dikke hoofdgletsjer had veel meer erosiekracht en schuurde het hoofddal veel dieper uit dan de kleinere zijgletsjer in het zijdal. Nadat het ijs smelt, blijft het zijdal hoog tegen de bergwand ‘hangen’ en stort smeltwater vaak als een waterval omlaag.',
+            getPos: () => {
+              const pt = T.getHangdalPoint ? T.getHangdalPoint(0.24, 0) : { x: 29.0, z: -1.0 };
+              const eroT = GS.AppState ? GS.AppState.erosionProgress : 1.0;
+              return { x: pt.x, y: T.getTerrainHeight(pt.x, pt.z, eroT) + 5.5, z: pt.z };
             }
           },
           {
@@ -513,6 +552,18 @@ window.GlacierSim = window.GlacierSim || {};
               const z = 41.0;
               const cx = T.valleyCenterX(34) + 8.5;
               return { x: cx, y: T.getTerrainHeight(cx, z, 1.0) + 4.8, z };
+            }
+          },
+          {
+            id: 'hangdal-retreat',
+            label: 'Hangdal',
+            popup:
+              'Een hangdal is een kleiner zijdal dat hoog boven de bodem van het hoofddal eindigt.',
+            details:
+              'Nu de hoofdgletsjer zich terugtrekt, komt de steile trogwand bloot te liggen en stort het smeltwater uit het hangdal als een waterval omlaag het hoofddal in.',
+            getPos: () => {
+              const pt = T.getHangdalPoint ? T.getHangdalPoint(0.18, 0) : { x: 26.5, z: 0.8 };
+              return { x: pt.x, y: T.getTerrainHeight(pt.x, pt.z, 1.0) + 5.2, z: pt.z };
             }
           }
         ]

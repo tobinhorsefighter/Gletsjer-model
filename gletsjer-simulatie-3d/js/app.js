@@ -154,6 +154,7 @@ window.GlacierSim = window.GlacierSim || {};
 
       // Section 3: Glacier Movement (0..50 jaar tijdsverloop)
       showFlowArrows: true,
+      movementXrayIce: false,
       movementYears: 0,
       movementAutoPlay: true,
       movementLoop: true,
@@ -264,10 +265,13 @@ window.GlacierSim = window.GlacierSim || {};
 
     function buildGlossaryEntries() {
       const entries = [];
+      const seenTerms = new Set();
       sections.forEach((sec, secIdx) => {
         (sec.hotspots || []).forEach((h) => {
           // Split Abrasie & Plucking into two crystal-clear dedicated concepts in the glossary
           if (h.id === 'abrasie-plucking') {
+            seenTerms.add('Abrasie (gletsjerkrassen)');
+            seenTerms.add('Plucking (losrukken)');
             entries.push({
               term: 'Abrasie (gletsjerkrassen)',
               definition:
@@ -294,6 +298,9 @@ window.GlacierSim = window.GlacierSim || {};
             });
             return;
           }
+
+          if (seenTerms.has(h.label)) return;
+          seenTerms.add(h.label);
 
           entries.push({
             term: h.label,
@@ -533,11 +540,12 @@ window.GlacierSim = window.GlacierSim || {};
         const centerDist = Math.round(yrs * centerSpeed);
         const edgeDist = Math.round(yrs * edgeSpeed);
         const diffDist = Math.max(0, centerDist - edgeDist);
+        const depthM = Math.round((yrs / 50) * 78);
         cards = [
           { label: 'Verstreken tijd', value: `${yrs.toFixed(1).replace('.', ',')} jaar`, cls: 'accent' },
           { label: 'Afstand midden', value: `${centerDist.toLocaleString('nl-NL')} m`, cls: 'accent' },
-          { label: 'Afstand rand', value: `${edgeDist.toLocaleString('nl-NL')} m`, cls: 'warm' },
-          { label: 'Voorsprong midden', value: `+${diffDist.toLocaleString('nl-NL')} m`, cls: 'success' }
+          { label: 'Voorsprong midden', value: `+${diffDist.toLocaleString('nl-NL')} m`, cls: 'success' },
+          { label: 'Dalverdieping', value: `-${depthM} m`, cls: 'warm' }
         ];
       } else if (sec.id === 'erosion') {
         const pct = Math.round(appState.erosionProgress * 100);
@@ -601,10 +609,10 @@ window.GlacierSim = window.GlacierSim || {};
     }
 
     function getMovementPhaseLabel(yrs) {
-      if (yrs < 1.0) return 'Start (t = 0 jr): meetpalen staan in een rechte lijn';
-      if (yrs < 15.0) return 'Begin van stroming: midden loopt al merkbaar vooruit';
-      if (yrs < 35.0) return 'Parabolische vervorming over de gletsjerspleten';
-      return 'Na decennia: midden ~3× verder verplaatst dan de rand';
+      if (yrs < 1.0) return 'Start (t = 0 jr): meetpalen in rechte lijn, gletsjer begint te schuiven';
+      if (yrs < 15.0) return 'Gletsjer rukt op: midden sneller en eerste puin wordt vooruit geduwd';
+      if (yrs < 35.0) return 'Sterke uitschuring: dal verbreedt, spleten bewegen mee en puinwal groeit';
+      return 'Na 50 jr: dal diep uitgeschuurd en hoge puinwal opgestuwd voor de tong';
     }
 
     function renderSectionControls() {
@@ -658,6 +666,10 @@ window.GlacierSim = window.GlacierSim || {};
               <span>Meetpalen, sporen &amp; stroompijlen</span>
               <input id="chk-arrows" type="checkbox" ${appState.showFlowArrows ? 'checked' : ''} />
             </label>
+            <label class="checkbox-row">
+              <span>Halfdoorzichtig ijs (effect op bodem zien)</span>
+              <input id="chk-movement-xray" type="checkbox" ${appState.movementXrayIce ? 'checked' : ''} />
+            </label>
           </div>
         `;
         const sl = document.getElementById('slider-movement-years');
@@ -703,6 +715,13 @@ window.GlacierSim = window.GlacierSim || {};
           appState.showFlowArrows = chk.checked;
           syncSceneToState(true);
         });
+        const chkMoveXray = document.getElementById('chk-movement-xray');
+        if (chkMoveXray) {
+          chkMoveXray.addEventListener('change', () => {
+            appState.movementXrayIce = chkMoveXray.checked;
+            syncSceneToState(true);
+          });
+        }
       } else if (sec.id === 'erosion') {
         const abrasiePhotoSrc = getPhotoSrc('abrasie', 'img/abrasie-praktijk.jpg');
         const abrasiePhotoCaption =
@@ -1022,6 +1041,7 @@ window.GlacierSim = window.GlacierSim || {};
 
       if (sec.id === 'pre-glacial') {
         terrainSys.updateTerrain(0.0, 44.0, false, forceRebuild);
+        terrainSys.setHangdalVisuals(0.0, 0.0);
         terrainSys.setPreGlacialRiverVisible(true);
         glacierSys.configure({
           visible: false,
@@ -1039,6 +1059,7 @@ window.GlacierSim = window.GlacierSim || {};
         const lenT = lerp(0.06, 0.72, Math.pow(f, 1.35));
         const eroT = f * 0.25;
         terrainSys.updateTerrain(eroT, lerp(36, 26, f), true, forceRebuild);
+        terrainSys.setHangdalVisuals(f * 0.55, 0.0);
         terrainSys.setPreGlacialRiverVisible(false);
         glacierSys.configure({
           visible: true,
@@ -1064,13 +1085,17 @@ window.GlacierSim = window.GlacierSim || {};
         skyHor = 0xb8cde0;
         fogCol = 0xb3c7db;
       } else if (sec.id === 'movement') {
-        terrainSys.updateTerrain(0.65, 31.0, true, forceRebuild);
+        const moveProg = clamp(appState.movementYears / 50.0, 0, 1);
+        const moveEroT = GS.Glacier.getMovementErosionT(appState.movementYears);
+        const moveLenT = GS.Glacier.getMovementLengthT(appState.movementYears);
+        terrainSys.updateTerrain(moveEroT, 31.0, true, forceRebuild);
+        terrainSys.setHangdalVisuals(lerp(0.55, 0.95, moveProg), lerp(0.18, 0.55, moveProg));
         terrainSys.setPreGlacialRiverVisible(false);
         glacierSys.configure({
           visible: true,
-          erosionT: 0.65,
+          erosionT: moveEroT,
           formationT: 1.0,
-          lengthT: 0.96,
+          lengthT: moveLenT,
           crevasseAmt: 1.0,
           tunnelOpen: false,
           timeDrivenFlow: true,
@@ -1078,18 +1103,19 @@ window.GlacierSim = window.GlacierSim || {};
           crossSectionActive: appState.crossSectionActive,
           firnCutawayActive: false,
           meltwaterCutawayActive: false,
-          semiTransparent: false,
+          semiTransparent: appState.movementXrayIce,
           showArrows: appState.showFlowArrows
         });
-        erosionSys.setVisible(false);
+        erosionSys.setVisible(true);
         moraineSys.setVisible(false);
         meltwaterSys.setVisible(false);
         retreatSys.setVisible(false);
         snowVisible = true;
-        snowOpacity = 0.32;
+        snowOpacity = 0.28;
       } else if (sec.id === 'erosion') {
         const eroT = appState.erosionProgress;
         terrainSys.updateTerrain(eroT, 34.0, true, forceRebuild);
+        terrainSys.setHangdalVisuals(0.92 * eroT, 0.78 * eroT);
         terrainSys.setPreGlacialRiverVisible(false);
         glacierSys.configure({
           visible: true,
@@ -1111,6 +1137,7 @@ window.GlacierSim = window.GlacierSim || {};
         retreatSys.setVisible(false);
       } else if (sec.id === 'moraines') {
         terrainSys.updateTerrain(1.0, 35.0, true, forceRebuild);
+        terrainSys.setHangdalVisuals(0.92, 0.65);
         terrainSys.setPreGlacialRiverVisible(false);
         glacierSys.configure({
           visible: true,
@@ -1133,6 +1160,7 @@ window.GlacierSim = window.GlacierSim || {};
         retreatSys.setVisible(false);
       } else if (sec.id === 'meltwater') {
         terrainSys.updateTerrain(1.0, 36.0, true, forceRebuild);
+        terrainSys.setHangdalVisuals(0.86, 0.95);
         terrainSys.setPreGlacialRiverVisible(false);
         glacierSys.configure({
           visible: true,
@@ -1157,6 +1185,7 @@ window.GlacierSim = window.GlacierSim || {};
         const s = GS.Seasons.evaluateSeasonState(appState.seasonMonth);
         appState.seasonState = s;
         terrainSys.updateTerrain(1.0, s.snowlineY, true, forceRebuild);
+        terrainSys.setHangdalVisuals(lerp(0.75, 1.0, s.snowCover), s.meltFlow);
         terrainSys.setPreGlacialRiverVisible(false);
         glacierSys.configure({
           visible: true,
@@ -1196,6 +1225,7 @@ window.GlacierSim = window.GlacierSim || {};
         const c = GS.Retreat.evaluateClimateState(appState.retreatYear, appState.retreatScenario);
         appState.retreatClimate = c;
         terrainSys.updateTerrain(1.0, c.snowlineY, c.lengthT > 0.12, forceRebuild);
+        terrainSys.setHangdalVisuals(c.lengthT * 0.92, clamp(0.42 + (1.0 - c.lengthT) * 0.58, 0.35, 1.0));
         terrainSys.setPreGlacialRiverVisible(false);
         glacierSys.configure({
           visible: c.lengthT > 0.02,
@@ -1497,7 +1527,14 @@ window.GlacierSim = window.GlacierSim || {};
       camCtrl.update(dt);
       terrainSys.animate(dt);
       glacierSys.animate(dt, appState.isPlaying);
-      erosionSys.animate(dt, appState.isPlaying, appState.erosionProgress);
+      if (sec.id === 'movement') {
+        const moveEroT = GS.Glacier.getMovementErosionT(appState.movementYears);
+        const moveLenT = GS.Glacier.getMovementLengthT(appState.movementYears);
+        const moveSnoutZ = lerp(-48.0, 34.5, moveLenT);
+        erosionSys.animate(dt, appState.isPlaying, moveEroT, moveSnoutZ - 1.5);
+      } else {
+        erosionSys.animate(dt, appState.isPlaying, appState.erosionProgress, 34.0);
+      }
       moraineSys.animate(dt, appState.isPlaying, sec.id === 'moraines');
       meltwaterSys.animate(dt, appState.isPlaying);
       retreatSys.animate(dt, appState.isPlaying);

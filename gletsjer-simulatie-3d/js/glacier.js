@@ -31,6 +31,16 @@ window.GlacierSim = window.GlacierSim || {};
     return MOVEMENT_START_Z + getFlowSpeedMetersPerYear(u) * Math.max(0, years) * METERS_TO_WORLD;
   }
 
+  function getMovementLengthT(years) {
+    const p = clamp((years || 0) / MOVEMENT_MAX_YEARS, 0, 1);
+    return lerp(0.72, 0.99, p);
+  }
+
+  function getMovementErosionT(years) {
+    const p = clamp((years || 0) / MOVEMENT_MAX_YEARS, 0, 1);
+    return lerp(0.24, 0.92, p);
+  }
+
   function createRibbonGeometry(numPoints) {
     const geo = new THREE.BufferGeometry();
     const verts = new Float32Array(numPoints * 2 * 3);
@@ -552,6 +562,77 @@ window.GlacierSim = window.GlacierSim || {};
       return { spec, mesh: holder, rock, trailGeo, trailMesh };
     });
 
+    // --- 7. LAND IMPACT AT ADVANCING SNOUT (Section 3: Opgeduwde puinwal / stuwwal & schuurpuin) ---
+    const pushImpactGroup = new THREE.Group();
+    pushImpactGroup.visible = false;
+    group.add(pushImpactGroup);
+
+    const PUSH_ARC_SEGS = 24;
+    const PUSH_CROSS_SEGS = 6;
+    const pushRidgeGeo = new THREE.BufferGeometry();
+    const pushVerts = new Float32Array((PUSH_ARC_SEGS + 1) * (PUSH_CROSS_SEGS + 1) * 3);
+    const pushUvs = new Float32Array((PUSH_ARC_SEGS + 1) * (PUSH_CROSS_SEGS + 1) * 2);
+    const pushIndices = [];
+    for (let i = 0; i <= PUSH_ARC_SEGS; i++) {
+      for (let j = 0; j <= PUSH_CROSS_SEGS; j++) {
+        const idx = i * (PUSH_CROSS_SEGS + 1) + j;
+        pushUvs[idx * 2] = (j / PUSH_CROSS_SEGS) * 1.5;
+        pushUvs[idx * 2 + 1] = (i / PUSH_ARC_SEGS) * 5.0;
+      }
+    }
+    for (let i = 0; i < PUSH_ARC_SEGS; i++) {
+      for (let j = 0; j < PUSH_CROSS_SEGS; j++) {
+        const a = i * (PUSH_CROSS_SEGS + 1) + j;
+        const b = a + 1;
+        const c = a + (PUSH_CROSS_SEGS + 1);
+        const d = c + 1;
+        pushIndices.push(a, c, b, b, c, d);
+      }
+    }
+    pushRidgeGeo.setAttribute('position', new THREE.BufferAttribute(pushVerts, 3));
+    pushRidgeGeo.setAttribute('uv', new THREE.BufferAttribute(pushUvs, 2));
+    pushRidgeGeo.setIndex(pushIndices);
+
+    const pushRidgeMat = new THREE.MeshStandardMaterial({
+      map: textures.moraineMap,
+      bumpMap: textures.moraineBump,
+      bumpScale: 0.75,
+      color: 0x8d8170,
+      roughness: 0.94,
+      metalness: 0.03,
+      side: THREE.DoubleSide
+    });
+    const pushRidgeMesh = new THREE.Mesh(pushRidgeGeo, pushRidgeMat);
+    pushRidgeMesh.castShadow = true;
+    pushRidgeMesh.receiveShadow = true;
+    pushRidgeMesh.frustumCulled = false;
+    pushImpactGroup.add(pushRidgeMesh);
+
+    // Angular boulders bulldozed along the advancing front arc
+    const pushRockGeo = new THREE.DodecahedronGeometry(0.75, 0);
+    const pushRockMat = new THREE.MeshStandardMaterial({
+      map: textures.moraineMap,
+      color: 0x6f675b,
+      roughness: 0.92
+    });
+    const pushBoulders = [];
+    for (let i = 0; i < 18; i++) {
+      const m = new THREE.Mesh(pushRockGeo, pushRockMat);
+      const frac = i / 17;
+      const sc = 0.65 + ((i * 37) % 10) * 0.095;
+      m.scale.set(sc * 1.2, sc * 0.8, sc);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      pushImpactGroup.add(m);
+      pushBoulders.push({
+        mesh: m,
+        arcT: frac,
+        radialJitter: (((i * 29) % 11) / 10 - 0.5) * 1.4,
+        rotOffset: i * 0.73,
+        scaleY: sc * 0.8
+      });
+    }
+
     // Clipping planes for Geological Cross-Section OR Section 6 Lower Meltwater Cutaway
     const meltCutPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 2.5);
 
@@ -589,7 +670,7 @@ window.GlacierSim = window.GlacierSim || {};
       }
 
       topMesh.visible = true;
-      underMesh.visible = true;
+      underMesh.visible = !state.semiTransparent;
 
       const T = GS.Terrain;
       const headZ = -68;
@@ -647,6 +728,17 @@ window.GlacierSim = window.GlacierSim || {};
             r = lerp(0.66, 0.98, snowFactor);
             g = lerp(0.82, 0.99, snowFactor);
             b = lerp(0.94, 1.00, snowFactor);
+          }
+
+          // Parabolic ogive flow bands when demonstrating glacier movement (makes bulk ice flow unmistakable!)
+          if (state.timeDrivenFlow && z > -46) {
+            const centerLead = (1.0 - uNorm * uNorm) * 4.4;
+            const ogiveWave = Math.sin((z - centerLead - state.flowPhase * 2.2) * 0.44);
+            const bandMask = smoothstep(-46, -24, z) * (1.0 - nearMargin * 0.65);
+            const bandAmt = (ogiveWave * 0.5 + 0.5) * 0.17 * bandMask;
+            r = lerp(r, 0.56, bandAmt);
+            g = lerp(g, 0.80, bandAmt);
+            b = lerp(b, 0.96, bandAmt);
           }
 
           // Deep glacial cyan inside crevasses!
@@ -837,6 +929,7 @@ window.GlacierSim = window.GlacierSim || {};
       stakesGroup.visible = showOverlay;
       bouldersGroup.visible = showBoulders;
       boulderTrailsGroup.visible = showBoulders && state.showArrows;
+      pushImpactGroup.visible = showBoulders;
 
       if (!showOverlay && !showBoulders) return;
 
@@ -941,6 +1034,57 @@ window.GlacierSim = window.GlacierSim || {};
             fillLongitudinalTrailRibbon(tb.trailGeo, BOULDER_TRAIL_PTS, sp.u, sp.startZ, z, 0.30, 0.13);
           }
         }
+
+        // 6. Advancing Bulldozed Push-Ridge (Opgeduwde puinwal / stuwwal direct vóór de gletsjertong)
+        const prog = clamp(years / MOVEMENT_MAX_YEARS, 0, 1);
+        const ridgeHeight = lerp(0.85, 3.35, Math.pow(prog, 0.78));
+        const ridgeHalfWidth = lerp(1.85, 3.45, prog);
+        const snoutCx = T.valleyCenterX(snoutZ);
+        const snoutSample = sampleGlacierProfile(snoutCx, snoutZ - 5.0, state);
+        const arcRadiusX = Math.max(7.2, snoutSample.halfWidth * 0.94);
+        const arcRadiusZ = lerp(3.4, 5.2, prog);
+
+        const pPos = pushRidgeGeo.attributes.position;
+        for (let i = 0; i <= PUSH_ARC_SEGS; i++) {
+          const arcFrac = i / PUSH_ARC_SEGS; // 0..1 across left -> center -> right
+          const ang = lerp(-Math.PI * 0.62, Math.PI * 0.62, arcFrac);
+          const endTaper = Math.sin(arcFrac * Math.PI);
+          const dirX = Math.sin(ang);
+          const dirZ = Math.cos(ang);
+          const centerX = snoutCx + dirX * arcRadiusX;
+          const centerZ = (snoutZ - 1.5) + dirZ * arcRadiusZ;
+          const localH = ridgeHeight * (0.38 + 0.62 * Math.pow(endTaper, 0.7));
+          const localW = ridgeHalfWidth * (0.62 + 0.38 * endTaper);
+
+          for (let j = 0; j <= PUSH_CROSS_SEGS; j++) {
+            const u = (j / PUSH_CROSS_SEGS) * 2.0 - 1.0;
+            const px = centerX + dirX * u * localW;
+            const pz = centerZ + dirZ * u * localW;
+            const baseY = T.sampleCachedHeight ? T.sampleCachedHeight(px, pz, state.erosionT) : T.getTerrainHeight(px, pz, state.erosionT);
+            const mound = Math.pow(Math.max(0, 1.0 - u * u), 1.35);
+            const jag = 0.85 + Math.sin(i * 1.9 + j * 1.1) * 0.15;
+            const py = baseY + localH * mound * jag - (Math.abs(u) > 0.92 ? 0.35 : 0);
+            const idx = i * (PUSH_CROSS_SEGS + 1) + j;
+            pPos.setXYZ(idx, px, py, pz);
+          }
+        }
+        pPos.needsUpdate = true;
+        pushRidgeGeo.computeVertexNormals();
+
+        for (let i = 0; i < pushBoulders.length; i++) {
+          const pb = pushBoulders[i];
+          const ang = lerp(-Math.PI * 0.56, Math.PI * 0.56, pb.arcT);
+          const dirX = Math.sin(ang);
+          const dirZ = Math.cos(ang);
+          const bx = snoutCx + dirX * (arcRadiusX + pb.radialJitter);
+          const bz = (snoutZ - 1.3) + dirZ * (arcRadiusZ + pb.radialJitter * 0.6);
+          const baseY = T.sampleCachedHeight ? T.sampleCachedHeight(bx, bz, state.erosionT) : T.getTerrainHeight(bx, bz, state.erosionT);
+          const endTaper = Math.sin(pb.arcT * Math.PI);
+          const moundY = ridgeHeight * (0.35 + 0.55 * endTaper) * 0.62;
+          const scBoost = lerp(0.72, 1.18, prog);
+          pb.mesh.position.set(bx, baseY + moundY + pb.scaleY * 0.35 * scBoost, bz);
+          pb.mesh.rotation.set(pb.rotOffset + years * 0.12, pb.rotOffset * 1.3, pb.rotOffset * 0.5 + years * 0.05);
+        }
       }
     }
 
@@ -953,13 +1097,17 @@ window.GlacierSim = window.GlacierSim || {};
       }
       iceMat.clippingPlanes = planes;
       underMat.clippingPlanes = planes;
+      pushRidgeMat.clippingPlanes = state.crossSectionActive ? [terrainSys.crossClipPlane] : [];
+      pushRockMat.clippingPlanes = state.crossSectionActive ? [terrainSys.crossClipPlane] : [];
 
       if (state.semiTransparent) {
-        iceMat.opacity = 0.48;
+        iceMat.opacity = 0.44;
         iceMat.depthWrite = false;
+        underMesh.visible = false;
       } else {
         iceMat.opacity = 0.96;
         iceMat.depthWrite = true;
+        underMesh.visible = state.visible && state.formationT > 0.01;
       }
     }
 
@@ -979,13 +1127,13 @@ window.GlacierSim = window.GlacierSim || {};
         }
       }
       if (state.timeDrivenFlow) {
-        const targetPhase = (state.movementYears || 0) * 0.34;
-        if (Math.abs(state.flowPhase - targetPhase) > 0.03) {
+        const targetPhase = (state.movementYears || 0) * 0.52;
+        if (Math.abs(state.flowPhase - targetPhase) > 0.025) {
           state.flowPhase = targetPhase;
           changed = true;
         }
-        textures.iceMap.offset.y = -((state.movementYears || 0) * 0.032) % 1.0;
-        textures.iceBump.offset.y = -((state.movementYears || 0) * 0.032) % 1.0;
+        textures.iceMap.offset.y = -((state.movementYears || 0) * 0.085) % 1.0;
+        textures.iceBump.offset.y = -((state.movementYears || 0) * 0.085) % 1.0;
       }
       if (changed) {
         dirty = true;
@@ -996,13 +1144,13 @@ window.GlacierSim = window.GlacierSim || {};
     function animate(dt, isPlaying) {
       if (state.visible) {
         if (state.timeDrivenFlow) {
-          const targetPhase = (state.movementYears || 0) * 0.34;
-          if (Math.abs(state.flowPhase - targetPhase) > 0.03) {
+          const targetPhase = (state.movementYears || 0) * 0.52;
+          if (Math.abs(state.flowPhase - targetPhase) > 0.025) {
             state.flowPhase = targetPhase;
             dirty = true;
           }
-          textures.iceMap.offset.y = -((state.movementYears || 0) * 0.032) % 1.0;
-          textures.iceBump.offset.y = -((state.movementYears || 0) * 0.032) % 1.0;
+          textures.iceMap.offset.y = -((state.movementYears || 0) * 0.085) % 1.0;
+          textures.iceBump.offset.y = -((state.movementYears || 0) * 0.085) % 1.0;
         } else if (isPlaying) {
           const mult = state.flowSpeedMult || 1.0;
           state.flowPhase += dt * 0.45 * mult;
@@ -1047,6 +1195,8 @@ window.GlacierSim = window.GlacierSim || {};
     SPEED_EDGE_M_YR,
     getFlowSpeedMetersPerYear,
     getStakePositionZ,
+    getMovementLengthT,
+    getMovementErosionT,
     sampleGlacierProfile,
     createGlacierSystem
   };

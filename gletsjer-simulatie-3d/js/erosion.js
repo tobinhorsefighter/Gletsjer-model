@@ -115,18 +115,19 @@ window.GlacierSim = window.GlacierSim || {};
       });
     }
 
-    function updateStriations(erosionT) {
+    function updateStriations(erosionT, maxZ) {
       const T = GS.Terrain;
+      const zEnd = maxZ === undefined ? 34 : Math.max(-20, maxZ);
       scratchMat.opacity = 0.08 + erosionT * 0.42;
       for (let r = 0; r < striationRibbons.length; r++) {
         const rb = striationRibbons[r];
         const pos = rb.geo.attributes.position;
         for (let i = 0; i <= rb.segs; i++) {
           const t = i / rb.segs;
-          const z = lerp(-34, 34, t);
+          const z = lerp(-34, zEnd, t);
           const cx = T.valleyCenterX(z);
           const x = cx + rb.laneOffset * (0.55 + erosionT * 0.45);
-          const y = T.getTerrainHeight(x, z, erosionT) + 0.16;
+          const y = (T.sampleCachedHeight ? T.sampleCachedHeight(x, z, erosionT) : T.getTerrainHeight(x, z, erosionT)) + 0.16;
           pos.setXYZ(i * 2, x - 0.14, y, z);
           pos.setXYZ(i * 2 + 1, x + 0.14, y, z);
         }
@@ -136,36 +137,41 @@ window.GlacierSim = window.GlacierSim || {};
     }
 
     let lastErosionT = -1;
+    let lastMaxZ = 999;
 
-    function animate(dt, isPlaying, erosionT) {
+    function animate(dt, isPlaying, erosionT, maxZ) {
       if (!group.visible) return;
       const T = GS.Terrain;
+      const zEnd = maxZ === undefined ? 34 : Math.max(-20, maxZ);
 
-      if (Math.abs(erosionT - lastErosionT) > 0.01) {
-        updateStriations(erosionT);
+      if (Math.abs(erosionT - lastErosionT) > 0.015 || Math.abs(zEnd - lastMaxZ) > 0.6) {
+        updateStriations(erosionT, zEnd);
         lastErosionT = erosionT;
+        lastMaxZ = zEnd;
       }
 
       // Animate basal abrasion clasts scraping along the valley floor
+      const clastEndZ = Math.min(32, zEnd - 0.8);
       for (let i = 0; i < abrasionClasts.length; i++) {
         const c = abrasionClasts[i];
         if (isPlaying) c.phase = (c.phase + dt * c.speed) % 1.0;
-        const z = lerp(-32, 32, c.phase);
+        const z = lerp(-32, clastEndZ, c.phase);
         const cx = T.valleyCenterX(z);
         const x = cx + c.uOffset * (0.4 + erosionT * 0.6);
-        const y = T.getTerrainHeight(x, z, erosionT) + 0.35;
+        const y = (T.sampleCachedHeight ? T.sampleCachedHeight(x, z, erosionT) : T.getTerrainHeight(x, z, erosionT)) + 0.35;
         c.mesh.position.set(x, y, z);
         if (isPlaying) c.mesh.rotation.x += dt * 0.8;
       }
 
-      // Animate plucking blocks fracturing off bedrock threshold (z = -6 -> +14)
+      // Animate plucking blocks fracturing off bedrock threshold (z = -6 -> min(+16, zEnd))
+      const pluckEndZ = Math.min(16.0, zEnd - 0.5);
       for (let i = 0; i < pluckBlocks.length; i++) {
         const pb = pluckBlocks[i];
         if (isPlaying) pb.phase = (pb.phase + dt * 0.14) % 1.0;
-        const z = lerp(-6.5, 16.0, pb.phase);
+        const z = lerp(-6.5, Math.max(-2.0, pluckEndZ), pb.phase);
         const cx = T.valleyCenterX(z);
         const x = cx + pb.laneX * (0.5 + erosionT * 0.5);
-        const bedY = T.getTerrainHeight(x, z, erosionT);
+        const bedY = T.sampleCachedHeight ? T.sampleCachedHeight(x, z, erosionT) : T.getTerrainHeight(x, z, erosionT);
         // Lift block slightly off lee bedrock step then carry inside basal ice
         const lift = Math.sin(Math.min(1, pb.phase * 2.2) * Math.PI * 0.5) * 1.45;
         pb.mesh.position.set(x, bedY + 0.3 + lift, z);
@@ -173,10 +179,11 @@ window.GlacierSim = window.GlacierSim || {};
       }
 
       // Animate transported boulders riding on & inside glacier
+      const rockEndZ = Math.min(32, zEnd - 1.0);
       for (let i = 0; i < transportRocks.length; i++) {
         const tr = transportRocks[i];
         if (isPlaying) tr.phase = (tr.phase + dt * tr.speed) % 1.0;
-        const z = lerp(-36, 32, tr.phase);
+        const z = lerp(-36, rockEndZ, tr.phase);
         const cx = T.valleyCenterX(z);
         const cSample = glacierSys.sampleProfile(cx, z);
         const x = cx + tr.uNorm * cSample.halfWidth * 0.88;
@@ -190,7 +197,10 @@ window.GlacierSim = window.GlacierSim || {};
       group,
       setVisible(v) {
         group.visible = v;
-        if (v) lastErosionT = -1;
+        if (v) {
+          lastErosionT = -1;
+          lastMaxZ = 999;
+        }
       },
       animate
     };
