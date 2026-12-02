@@ -87,6 +87,7 @@
     primaryIso: 'WLD',
     compareIso: '',
     chartMode: 'population',
+    pinnedChartYear: null,
     regionFilter: 'all',
     searchQuery: '',
     sortBy: 'pop',
@@ -545,49 +546,124 @@
         <line x1="${pad.left}" y1="${pad.top + plotH}" x2="${W - pad.right}" y2="${pad.top + plotH}" stroke="rgba(18,38,52,0.3)" />
         ${dtmGapMarkup}
         ${linesMarkup}
-        <line id="chart-crosshair" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + plotH}" stroke="rgba(18,38,52,0.35)" stroke-dasharray="3 3" opacity="0" />
+        <line id="chart-crosshair" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + plotH}" stroke="rgba(18,38,52,0.45)" stroke-dasharray="3 3" opacity="0" />
+        <g id="chart-year-tag" opacity="0">
+          <rect id="chart-year-tag-bg" x="0" y="${pad.top - 15}" width="42" height="17" rx="2" fill="#122634" />
+          <text id="chart-year-tag-txt" x="0" y="${pad.top - 3}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#FAF9F5"></text>
+        </g>
         <g id="chart-hover-dots"></g>
         <rect id="chart-hit-rect" x="${pad.left}" y="${pad.top}" width="${plotW}" height="${plotH}" fill="transparent" />
       </svg>
     `;
 
-    // Interactive pointer hover over chart
+    // Interactive hover + click-to-pin year selection
     const svgEl = document.getElementById('pop-chart-svg');
     const hitRect = document.getElementById('chart-hit-rect');
     const crosshair = document.getElementById('chart-crosshair');
+    const yearTag = document.getElementById('chart-year-tag');
+    const yearTagBg = document.getElementById('chart-year-tag-bg');
+    const yearTagTxt = document.getElementById('chart-year-tag-txt');
     const dotsGroup = document.getElementById('chart-hover-dots');
+    const readoutBar = document.getElementById('chart-readout-bar');
+    const unpinBtn = document.getElementById('btn-chart-unpin');
 
-    hitRect.addEventListener('pointermove', (e) => {
+    function getYearFromEvent(e) {
       const rect = svgEl.getBoundingClientRect();
       const relX = ((e.clientX - rect.left) / rect.width) * W;
       const yearRaw = minYear + ((relX - pad.left) / plotW) * (maxYear - minYear);
-      const yr = Math.round(Math.max(minYear, Math.min(maxYear, yearRaw)));
-      const cx = xScale(yr);
+      return Math.round(Math.max(minYear, Math.min(maxYear, yearRaw)));
+    }
 
+    function showYearState(yr, isPinned) {
+      const cx = xScale(yr);
       crosshair.setAttribute('x1', cx.toFixed(1));
       crosshair.setAttribute('x2', cx.toFixed(1));
       crosshair.setAttribute('opacity', '1');
+      if (isPinned) {
+        crosshair.removeAttribute('stroke-dasharray');
+        crosshair.setAttribute('stroke', '#122634');
+        crosshair.setAttribute('stroke-width', '1.4');
+      } else {
+        crosshair.setAttribute('stroke-dasharray', '3 3');
+        crosshair.setAttribute('stroke', 'rgba(18,38,52,0.45)');
+        crosshair.setAttribute('stroke-width', '1');
+      }
 
-      const parts = [];
+      // Crisp SVG year pill at top of crosshair
+      const clampedTagX = Math.max(pad.left + 22, Math.min(W - pad.right - 22, cx));
+      yearTagBg.setAttribute('x', (clampedTagX - 21).toFixed(1));
+      yearTagTxt.setAttribute('x', clampedTagX.toFixed(1));
+      yearTagTxt.textContent = String(yr);
+      yearTag.setAttribute('opacity', '1');
+
+      const itemsHtml = [];
       const dots = [];
       datasets.forEach((ds) => {
         const pt = ds.data.find((p) => p.year === yr);
         if (pt) {
-          parts.push(`${ds.label}: ${yFormatter(pt.value)}`);
-          dots.push(`<circle cx="${cx.toFixed(1)}" cy="${yScale(pt.value).toFixed(1)}" r="4.2" fill="${ds.color}" stroke="#FAF9F5" stroke-width="1.5" />`);
+          const cy = yScale(pt.value);
+          itemsHtml.push(
+            `<span class="readout-series-val"><span class="readout-dot" style="background:${ds.color};"></span>${ds.label}: <strong>${yFormatter(pt.value)}</strong></span>`
+          );
+          if (isPinned) {
+            dots.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7" fill="none" stroke="${ds.color}" stroke-width="1.5" opacity="0.45" />`);
+          }
+          dots.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${isPinned ? '4.8' : '4.2'}" fill="${ds.color}" stroke="#FAF9F5" stroke-width="1.6" />`);
         }
       });
       dotsGroup.innerHTML = dots.join('');
-      if (parts.length) {
-        hoverReadout.textContent = `${yr} · ${parts.join('  |  ')}`;
+
+      if (itemsHtml.length) {
+        hoverReadout.innerHTML = `<span class="readout-year-badge">${yr}</span>${itemsHtml.join('')}`;
       }
+      if (readoutBar) readoutBar.classList.toggle('is-pinned', isPinned);
+      if (unpinBtn) unpinBtn.classList.toggle('is-hidden', !isPinned);
+    }
+
+    function clearYearState() {
+      crosshair.setAttribute('opacity', '0');
+      yearTag.setAttribute('opacity', '0');
+      dotsGroup.innerHTML = '';
+      hoverReadout.textContent = `Beweeg over de grafiek of klik op een jaar om vast te zetten (${unitLabel})`;
+      if (readoutBar) readoutBar.classList.remove('is-pinned');
+      if (unpinBtn) unpinBtn.classList.add('is-hidden');
+    }
+
+    // Restore previously pinned year when switching chart tabs if still in range
+    if (state.pinnedChartYear !== null && state.pinnedChartYear >= minYear && state.pinnedChartYear <= maxYear) {
+      showYearState(state.pinnedChartYear, true);
+    } else {
+      state.pinnedChartYear = null;
+      clearYearState();
+    }
+
+    hitRect.addEventListener('pointermove', (e) => {
+      if (state.pinnedChartYear !== null) return;
+      showYearState(getYearFromEvent(e), false);
     });
 
     hitRect.addEventListener('pointerleave', () => {
-      crosshair.setAttribute('opacity', '0');
-      dotsGroup.innerHTML = '';
-      hoverReadout.textContent = `Beweeg over de grafiek voor exacte jaarcijfers (${unitLabel})`;
+      if (state.pinnedChartYear !== null) return;
+      clearYearState();
     });
+
+    hitRect.addEventListener('click', (e) => {
+      const yr = getYearFromEvent(e);
+      if (state.pinnedChartYear === yr) {
+        state.pinnedChartYear = null;
+        showYearState(yr, false);
+      } else {
+        state.pinnedChartYear = yr;
+        showYearState(yr, true);
+      }
+    });
+
+    if (unpinBtn) {
+      unpinBtn.onclick = () => {
+        state.pinnedChartYear = null;
+        clearYearState();
+      };
+    }
   }
 
   /* ========================================================================
