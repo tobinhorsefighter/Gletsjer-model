@@ -7,173 +7,212 @@
   <meta name="description" content="Interactieve 3D-simulatie voor het voortgezet onderwijs over het ontstaan van een afbraakkust: golfslag, erosie, brandingsnis, klifinstorting, puinafvoer en terugwijkende kustlijn." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <div id="app">
+  <div id="viewport-container">
     <!-- 3D WebGL-viewport -->
     <canvas id="scene-canvas" aria-label="Interactieve 3D-simulatie van een afbraakkust"></canvas>
 
-    <!-- 3D-geprojecteerde educatieve labels -->
-    <div id="labels-layer" aria-label="Onderdelen in het 3D-landschap"></div>
+    <!-- Interactieve 3D-Hotspots / Labels -->
+    <div id="labels-layer" aria-label="Interactieve geologische labels"></div>
 
-    <!-- Compacte bovenbalk -->
-    <header id="top-bar" class="ui-panel">
+    <!-- Bovenste navigatiebalk (GletsjerSim 3D / GeoAtlas stijl) -->
+    <header id="top-bar">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
+        <div class="brand-icon" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M2 18c2.2 0 3.2-1.6 5.2-1.6s3 1.6 5.2 1.6 3.2-1.6 5.2-1.6 2.6 1 4.4 1.4" />
-            <path d="M13 16c-1.5-1.2-1.8-3.4.5-4.4L14.5 5h7.5v11" />
+            <path d="M2 18c2.2 0 3.2-1.5 5.2-1.5s3 1.5 5.2 1.5 3.2-1.5 5.2-1.5 2.4.9 4.4 1.2" stroke="#967D54" />
+            <path d="M12.5 16c-1.8-1.3-2.1-3.8.6-4.8L14 5h8v11" />
           </svg>
         </div>
-        <div class="brand-text">
+        <div>
           <h1>Afbraakkust 3D</h1>
-          <p class="subtitle">Ontstaan van een klifkust door golfslag en erosie</p>
+          <p class="brand-sub">Mariene erosie &amp; kustontwikkeling</p>
         </div>
       </div>
 
-      <!-- Educatieve meetbalk: tijdschaal & kustterugwijking -->
-      <div class="metrics-strip" aria-live="polite">
-        <div class="metric-item">
-          <span class="metric-label">Tijdsverloop</span>
-          <span class="metric-value" id="metric-time">0 jaar</span>
-        </div>
-        <div class="metric-divider" aria-hidden="true"></div>
-        <div class="metric-item">
-          <span class="metric-label">Kustterugwijking</span>
-          <span class="metric-value" id="metric-retreat">0 m</span>
-        </div>
-        <div class="metric-divider" aria-hidden="true"></div>
-        <div class="metric-item">
-          <span class="metric-label">Brandingsnis</span>
-          <span class="metric-value" id="metric-notch">0,0 m</span>
-        </div>
-      </div>
+      <!-- Genummerde fasetabs in het midden -->
+      <nav id="section-nav" aria-label="Fasen van de afbraakkust">
+        <!-- Gevuld door app.js -->
+      </nav>
 
-      <!-- Weergaveknoppen -->
+      <!-- Actieknoppen rechts -->
       <div class="top-actions">
-        <button type="button" id="btn-toggle-labels" class="ui-btn is-active" aria-pressed="true" title="Labels aan- of uitzetten (L)">
-          Labels: AAN
+        <button type="button" id="btn-glossary" class="icon-btn" title="Overzicht van alle begrippen in dit model">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Begrippen</span>
         </button>
-        <button type="button" id="btn-toggle-refline" class="ui-btn is-active" aria-pressed="true" title="Oorspronkelijke kustlijn tonen of verbergen">
-          Oorspr. kustlijn
+
+        <button type="button" id="btn-play" class="icon-btn" title="Automatisch afspelen / pauzeren (Spatie)">
+          <svg id="icon-play" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <svg id="icon-pause" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          <span id="play-label">Afspelen</span>
         </button>
-        <button type="button" id="btn-toggle-panel" class="ui-btn" aria-expanded="true" title="Informatiepaneel in- of uitklappen (I)">
-          Uitleg
+
+        <button type="button" id="btn-toggle-refline" class="icon-btn active" aria-pressed="true" title="Oorspronkelijke kustlijn aan/uit">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19L20 5" stroke-dasharray="3 3"/><circle cx="6" cy="17" r="2"/><circle cx="18" cy="7" r="2"/></svg>
+          <span>Kustlijn</span>
+        </button>
+
+        <button type="button" id="btn-toggle-labels" class="icon-btn active" aria-pressed="true" title="Labels tonen/verbergen (L)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9" stroke-dasharray="4 3"/></svg>
+          <span>Labels</span>
         </button>
       </div>
     </header>
 
-    <!-- Informatiepaneel per fase -->
-    <aside id="info-panel" class="ui-panel" aria-label="Uitleg bij huidige fase">
+    <!-- Linker inklapbaar uitlegpaneel -->
+    <aside id="info-panel" class="glass-panel" aria-label="Uitleg bij huidige fase">
       <div class="panel-header">
-        <span class="phase-badge" id="phase-badge">FASE 1 VAN 6</span>
-        <span class="phase-epoch" id="phase-epoch">Starttijd · 0 jaar</span>
-      </div>
-
-      <h2 id="phase-title">Beginsituatie</h2>
-      <p id="phase-summary" class="phase-summary"></p>
-
-      <!-- Korte uitleg wanneer een begrip of 3D-label wordt aangeklikt (direct zichtbaar bovenaan) -->
-      <div id="term-callout" class="term-callout is-hidden" aria-live="polite">
-        <div class="term-callout-header">
-          <strong id="term-callout-title">Begrip</strong>
-          <button type="button" id="btn-close-callout" class="icon-close" aria-label="Sluit begripsuitleg">&times;</button>
+        <div>
+          <span id="phase-badge" class="section-badge">Fase 1 / 6</span>
+          <h2 id="phase-title">Beginsituatie</h2>
         </div>
-        <p id="term-callout-body"></p>
+        <button type="button" id="btn-collapse-panel" class="mini-btn" title="Paneel inklappen (I)" aria-label="Paneel inklappen">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
       </div>
 
-      <div class="panel-section">
-        <h3 class="section-heading">Wat gebeurt er in het landschap?</h3>
-        <p id="phase-detail" class="phase-detail"></p>
+      <div id="panel-body">
+        <p id="phase-summary" class="section-desc section-lead"></p>
+        <p id="phase-detail" class="section-desc"></p>
+
+        <!-- Live meetwaarden -->
+        <div class="metrics-grid" aria-live="polite">
+          <div class="metric-card">
+            <div class="metric-label">TIJDSVERLOOP</div>
+            <div class="metric-value" id="metric-time">0 jaar</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">TERUGWIJKING</div>
+            <div class="metric-value accent" id="metric-retreat">0 m</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">BRANDINGSNIS</div>
+            <div class="metric-value warm" id="metric-notch">0,0 m</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">ROTSKAAP RECHTS</div>
+            <div class="metric-value success" id="metric-cave">Intacte kaap</div>
+          </div>
+        </div>
+
+        <!-- Tijdlijn & snelheidsregeling -->
+        <div class="control-box">
+          <div class="control-row">
+            <span class="control-label">Tijdlijn (duizenden jaren)</span>
+            <span class="control-val" id="phase-epoch">Starttijd · 0 jaar</span>
+          </div>
+          <input id="timeline-slider" class="sim-slider" type="range" min="0" max="6" step="0.005" value="0" aria-label="Tijdlijn kustontwikkeling" />
+          <div class="slider-ticks">
+            <span>F1</span><span>F2</span><span>F3</span><span>F4</span><span>F5</span><span>F6</span>
+          </div>
+          <div class="control-row speed-row">
+            <div class="speed-group" role="group" aria-label="Afspeelsnelheid">
+              <button type="button" class="seg-btn speed-btn" data-speed="0.6">0,5&times;</button>
+              <button type="button" class="seg-btn speed-btn active" data-speed="1.0">1&times;</button>
+              <button type="button" class="seg-btn speed-btn" data-speed="1.8">2&times;</button>
+            </div>
+            <button type="button" id="btn-restart" class="seg-btn" title="Herstart simulatie vanaf fase 1">↺ Herstart</button>
+          </div>
+        </div>
+
+        <!-- Kenmerken van deze fase -->
+        <div class="legend-box">
+          <span class="legend-title">BELANGRIJKSTE PROCESSEN &amp; KENMERKEN</span>
+          <ul id="phase-points" class="phase-points"></ul>
+        </div>
+
+        <!-- Klikbare begrippen bij deze fase -->
+        <div class="legend-box">
+          <span class="legend-title">BEGRIPPEN IN DEZE FASE</span>
+          <div id="phase-terms" class="term-chips"></div>
+        </div>
       </div>
 
-      <div class="panel-section">
-        <h3 class="section-heading">Belangrijkste processen &amp; kenmerken</h3>
-        <ul id="phase-points" class="phase-points"></ul>
-      </div>
-
-      <div class="panel-section">
-        <h3 class="section-heading">Begrippen in deze fase</h3>
-        <div id="phase-terms" class="term-chips"></div>
+      <!-- Altijd zichtbare Vorige / Volgende knoppen onderaan paneel -->
+      <div class="panel-footer">
+        <button type="button" id="btn-prev" class="nav-step-btn">&larr; Vorige</button>
+        <button type="button" id="btn-next" class="nav-step-btn nav-step-primary">Volgende &rarr;</button>
       </div>
     </aside>
 
-    <!-- Camerastandpunten & navigatiehulp (rechtsboven/rechts) -->
-    <div id="camera-dock" class="ui-panel" aria-label="Camerastandpunten">
-      <span class="dock-label">Camerastandpunt</span>
-      <div class="cam-preset-list">
-        <button type="button" class="cam-btn is-active" data-preset="helicopter" title="Standaard helikopterperspectief (1)">Helikopter</button>
-        <button type="button" class="cam-btn" data-preset="notch" title="Detailzicht op de klifvoet en brandingsnis (2)">Brandingsnis</button>
-        <button type="button" class="cam-btn" data-preset="coastline" title="Hoog overzicht van de terugwijkende kustlijn (3)">Overzicht</button>
-        <button type="button" class="cam-btn" data-preset="sea" title="Blik vanaf zee richting de klifwand (4)">Vanaf zee</button>
+    <!-- Zwevende knop om het linkerpaneel weer te openen -->
+    <button type="button" id="btn-reopen-panel" class="glass-pill hidden" title="Uitlegpaneel openen (I)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+      <span>Uitleg</span>
+    </button>
+
+    <!-- Educatieve begrips-popup rechtsboven (opent bij klik op 3D-label of begrip) -->
+    <div id="hotspot-popup" class="glass-panel hidden" role="dialog" aria-modal="false">
+      <div class="popup-header">
+        <div class="popup-title-wrap">
+          <span class="popup-dot"></span>
+          <h3 id="popup-title">Begrip</h3>
+        </div>
+        <button type="button" id="popup-close" class="mini-btn" aria-label="Sluiten">&times;</button>
       </div>
-      <div class="zoom-row">
-        <button type="button" id="btn-zoom-in" class="mini-btn" aria-label="Inzoomen" title="Inzoomen">+</button>
-        <button type="button" id="btn-zoom-out" class="mini-btn" aria-label="Uitzoomen" title="Uitzoomen">&minus;</button>
-        <button type="button" id="btn-reset-cam" class="mini-btn mini-btn-wide" title="Herstel standaard helikopterzicht (R)">Herstel zicht</button>
-      </div>
-      <p class="nav-hint">Sleep: draaien &middot; Rechts/Shift: pannen &middot; Scroll: zoomen</p>
+      <p id="popup-text" class="popup-text"></p>
+      <div id="popup-details" class="popup-details"></div>
     </div>
 
-    <!-- Tijdlijn & bedieningsbalk onderin beeld -->
-    <footer id="timeline-bar" class="ui-panel" aria-label="Tijdlijn en simulatiebediening">
-      <div class="timeline-controls-row">
-        <div class="transport-group" role="group" aria-label="Fase- en afspeelknoppen">
-          <button type="button" id="btn-prev" class="ctrl-btn" title="Vorige fase (Pijl links)">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
-            <span>Vorige fase</span>
-          </button>
-
-          <button type="button" id="btn-play" class="ctrl-btn ctrl-primary" title="Automatisch afspelen / pauzeren (Spatie)">
-            <svg id="icon-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-            <svg id="icon-pause" class="is-hidden" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
-            <span id="play-label">Automatisch afspelen</span>
-          </button>
-
-          <button type="button" id="btn-next" class="ctrl-btn" title="Volgende fase (Pijl rechts)">
-            <span>Volgende fase</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
-          </button>
-
-          <button type="button" id="btn-restart" class="ctrl-btn ctrl-quiet" title="Herstart simulatie vanaf fase 1">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
-            <span>Herstart</span>
-          </button>
-        </div>
-
-        <!-- Afspeelsnelheid -->
-        <div class="speed-group" role="group" aria-label="Afspeelsnelheid">
-          <span class="speed-label">Snelheid</span>
-          <button type="button" class="speed-btn" data-speed="0.6">0,5&times;</button>
-          <button type="button" class="speed-btn is-active" data-speed="1.0">1&times;</button>
-          <button type="button" class="speed-btn" data-speed="1.8">2&times;</button>
-        </div>
-      </div>
-
-      <!-- Continue schuifbalk + 6 aanklikbare fasestappen -->
-      <div class="timeline-track-area">
-        <div class="slider-container">
-          <label for="timeline-slider" class="sr-only">Tijdlijn van kusterosie</label>
-          <div class="slider-progress-track">
-            <div class="slider-progress-fill" id="slider-progress-fill"></div>
+    <!-- Volledig Begrippenoverzicht Modal (identiek aan GletsjerSim 3D) -->
+    <div id="glossary-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-title">
+      <div class="glossary-dialog glass-panel">
+        <div class="glossary-header">
+          <div>
+            <span class="section-badge" id="glossary-count">Begrippenlijst · 6 fasen</span>
+            <h2 id="glossary-title">Alle begrippen in dit kustmodel</h2>
           </div>
-          <input id="timeline-slider" type="range" min="0" max="6" step="0.005" value="0" aria-label="Tijdlijn kustontwikkeling" />
+          <button type="button" id="glossary-close" class="mini-btn" aria-label="Sluiten">&times;</button>
         </div>
 
-        <nav id="phase-steps" class="phase-steps" aria-label="Fasen van de afbraakkust">
-          <!-- Gevuld door app.js vanuit COAST_DATA.phases -->
-        </nav>
-      </div>
-    </footer>
+        <div class="glossary-toolbar">
+          <input id="glossary-search" class="glossary-search" type="search" placeholder="Zoek op begrip, proces of uitleg..." aria-label="Zoek een begrip" />
+          <div id="glossary-filters" class="glossary-filters" role="tablist" aria-label="Filter op fase"></div>
+        </div>
 
-    <!-- Laadscherm tijdens genereren van procedurele texturen en 3D-geometrie -->
+        <div id="glossary-list" class="glossary-list"></div>
+      </div>
+    </div>
+
+    <!-- Onderste bedieningsbalk (Camera + compacte tijdlijn, GletsjerSim 3D stijl) -->
+    <div id="camera-bar" class="glass-panel" aria-label="Camerastandpunten en tijdlijn">
+      <div class="cam-group">
+        <span class="cam-group-label">Standpunt</span>
+        <button type="button" class="cam-btn active" data-preset="helicopter" title="Standaard helikopterperspectief (1)">Helikopter</button>
+        <button type="button" class="cam-btn" data-preset="notch" title="Detailzicht op klifvoet en brandingsnis (2)">Brandingsnis</button>
+        <button type="button" class="cam-btn" data-preset="cave" title="Detailzicht op zeegrot, boog en brandingspilaar (3)">Grot &amp; Boog</button>
+        <button type="button" class="cam-btn" data-preset="coastline" title="Hoog overzicht van de terugwijkende kustlijn (4)">Overzicht</button>
+        <button type="button" id="btn-reset-cam" class="cam-preset-btn" title="Herstel standaard helikopterzicht (R)">Reset</button>
+      </div>
+      <div class="cam-divider"></div>
+      <div class="cam-group cam-timeline-group">
+        <span class="cam-group-label">Tijdlijn</span>
+        <button type="button" id="btn-bar-play" class="cam-preset-btn" title="Automatisch afspelen / pauzeren">&#9654;</button>
+        <input id="bottom-timeline-slider" class="sim-slider bottom-slider" type="range" min="0" max="6" step="0.005" value="0" aria-label="Tijdlijn onderin" />
+        <button type="button" id="btn-bar-restart" class="cam-preset-btn" title="Herstart vanaf fase 1">&#8634;</button>
+      </div>
+      <div class="cam-divider"></div>
+      <div class="cam-group cam-zoom-group">
+        <button type="button" id="btn-zoom-in" class="mini-btn" aria-label="Inzoomen" title="Inzoomen">+</button>
+        <button type="button" id="btn-zoom-out" class="mini-btn" aria-label="Uitzoomen" title="Uitzoomen">&minus;</button>
+      </div>
+    </div>
+
+    <!-- Subtiele camerabediening-tip boven onderste balk -->
+    <div id="controls-hint" class="glass-pill">
+      <span>Sleep om te draaien &bull; Scroll om te zoomen &bull; Rechtermuisknop om te verschuiven</span>
+    </div>
+
+    <!-- Laadscherm -->
     <div id="loading-overlay" role="status" aria-live="polite">
-      <div class="loader-box">
+      <div class="loader-card">
         <div class="loader-spinner" aria-hidden="true"></div>
         <h2>Kustlandschap opbouwen&hellip;</h2>
-        <p>3D-kliflagen, golfslag en erosiemodel worden voorbereid.</p>
+        <p>3D-kliflagen, golfslag, kustwoning en zeegrot worden gegenereerd.</p>
       </div>
     </div>
   </div>
@@ -190,6 +229,7 @@
   <script src="js/ocean.js"></script>
   <script src="js/rockfall.js"></script>
   <script src="js/coastalHouse.js"></script>
+  <script src="js/seaCaveArch.js"></script>
   <script src="js/camera.js"></script>
   <script src="js/labels.js"></script>
   <script src="js/app.js"></script>

@@ -30,9 +30,9 @@
   // Drie realistische instortingssecties langs de kust tijdens Fase 4
   // Elke sectie heeft een eigen z-centrum, breedte, instortingstijdstip (binnen p=3..4) en diepte.
   const COLLAPSE_ZONES = [
-    { id: 'center', zCenter: -1.5, halfWidth: 11.5, triggerStart: 3.12, triggerEnd: 3.42, retreatStep: 5.2 },
+    { id: 'center', zCenter: -1.5, halfWidth: 11.0, triggerStart: 3.12, triggerEnd: 3.42, retreatStep: 5.2 },
     { id: 'north',  zCenter: -21.0, halfWidth: 10.0, triggerStart: 3.36, triggerEnd: 3.66, retreatStep: 4.5 },
-    { id: 'south',  zCenter: 18.5, halfWidth: 10.5, triggerStart: 3.52, triggerEnd: 3.82, retreatStep: 4.7 }
+    { id: 'south',  zCenter: 11.5, halfWidth: 7.5, triggerStart: 3.52, triggerEnd: 3.82, retreatStep: 4.5 }
   ];
 
   function CoastTerrain(scene, textures) {

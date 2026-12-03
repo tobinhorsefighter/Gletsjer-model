@@ -213,7 +213,8 @@
     const p = global.COAST_DATA.CAMERA_PRESETS[presetKey];
     if (!p) return;
 
-    const shift = (coastShiftX || 0) * (presetKey === 'notch' ? 0.92 : 0.45);
+    const shiftFactor = presetKey === 'cave' ? 0.0 : (presetKey === 'notch' ? 0.92 : 0.45);
+    const shift = (coastShiftX || 0) * shiftFactor;
     this.goalAzimuth = p.azimuth;
     this.goalElevation = p.elevation;
     this.goalDistance = p.distance;

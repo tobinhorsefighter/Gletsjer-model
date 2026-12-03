@@ -1,6 +1,6 @@
 /* ==========================================================================
    js/app.js — Hoofdapplicatie: Three.js scène, belichting, luchtsfeer,
-   6-fasen tijdlijnbeheer, automatisch afspelen en gebruikersinterface.
+   6-fasen navigatie, begrippen-modal, hotspot-popup en GletsjerSim-stijl UI.
    ========================================================================== */
 
 (function () {
@@ -20,8 +20,11 @@
     playSpeed: 1.0,
     labelsVisible: true,
     refLineVisible: true,
-    panelOpen: true,
-    activePreset: 'helicopter'
+    panelCollapsed: false,
+    activePreset: 'helicopter',
+    selectedTermKey: null,
+    glossaryFilterPhase: 'all',
+    glossarySearch: ''
   };
 
   // DOM-referenties
@@ -30,15 +33,18 @@
     labelsLayer: document.getElementById('labels-layer'),
     loadingOverlay: document.getElementById('loading-overlay'),
 
-    metricTime: document.getElementById('metric-time'),
-    metricRetreat: document.getElementById('metric-retreat'),
-    metricNotch: document.getElementById('metric-notch'),
-
-    btnToggleLabels: document.getElementById('btn-toggle-labels'),
+    sectionNav: document.getElementById('section-nav'),
+    btnGlossary: document.getElementById('btn-glossary'),
+    btnPlay: document.getElementById('btn-play'),
+    iconPlay: document.getElementById('icon-play'),
+    iconPause: document.getElementById('icon-pause'),
+    playLabel: document.getElementById('play-label'),
     btnToggleRefline: document.getElementById('btn-toggle-refline'),
-    btnTogglePanel: document.getElementById('btn-toggle-panel'),
+    btnToggleLabels: document.getElementById('btn-toggle-labels'),
 
     infoPanel: document.getElementById('info-panel'),
+    btnCollapsePanel: document.getElementById('btn-collapse-panel'),
+    btnReopenPanel: document.getElementById('btn-reopen-panel'),
     phaseBadge: document.getElementById('phase-badge'),
     phaseEpoch: document.getElementById('phase-epoch'),
     phaseTitle: document.getElementById('phase-title'),
@@ -46,28 +52,38 @@
     phaseDetail: document.getElementById('phase-detail'),
     phasePoints: document.getElementById('phase-points'),
     phaseTerms: document.getElementById('phase-terms'),
-    termCallout: document.getElementById('term-callout'),
-    termCalloutTitle: document.getElementById('term-callout-title'),
-    termCalloutBody: document.getElementById('term-callout-body'),
-    btnCloseCallout: document.getElementById('btn-close-callout'),
 
-    btnPrev: document.getElementById('btn-prev'),
-    btnPlay: document.getElementById('btn-play'),
-    btnNext: document.getElementById('btn-next'),
-    btnRestart: document.getElementById('btn-restart'),
-    iconPlay: document.getElementById('icon-play'),
-    iconPause: document.getElementById('icon-pause'),
-    playLabel: document.getElementById('play-label'),
+    metricTime: document.getElementById('metric-time'),
+    metricRetreat: document.getElementById('metric-retreat'),
+    metricNotch: document.getElementById('metric-notch'),
+    metricCave: document.getElementById('metric-cave'),
 
     timelineSlider: document.getElementById('timeline-slider'),
-    sliderFill: document.getElementById('slider-progress-fill'),
-    phaseSteps: document.getElementById('phase-steps'),
+    bottomTimelineSlider: document.getElementById('bottom-timeline-slider'),
+    btnPrev: document.getElementById('btn-prev'),
+    btnNext: document.getElementById('btn-next'),
+    btnRestart: document.getElementById('btn-restart'),
+    btnBarPlay: document.getElementById('btn-bar-play'),
+    btnBarRestart: document.getElementById('btn-bar-restart'),
+    speedButtons: document.querySelectorAll('.speed-btn'),
+
+    hotspotPopup: document.getElementById('hotspot-popup'),
+    popupTitle: document.getElementById('popup-title'),
+    popupText: document.getElementById('popup-text'),
+    popupDetails: document.getElementById('popup-details'),
+    popupClose: document.getElementById('popup-close'),
+
+    glossaryModal: document.getElementById('glossary-modal'),
+    glossaryCount: document.getElementById('glossary-count'),
+    glossaryClose: document.getElementById('glossary-close'),
+    glossarySearch: document.getElementById('glossary-search'),
+    glossaryFilters: document.getElementById('glossary-filters'),
+    glossaryList: document.getElementById('glossary-list'),
 
     btnZoomIn: document.getElementById('btn-zoom-in'),
     btnZoomOut: document.getElementById('btn-zoom-out'),
     btnResetCam: document.getElementById('btn-reset-cam'),
-    camButtons: document.querySelectorAll('.cam-btn'),
-    speedButtons: document.querySelectorAll('.speed-btn')
+    camButtons: document.querySelectorAll('.cam-btn')
   };
 
   // =========================================================================
@@ -78,7 +94,6 @@
     antialias: true,
     powerPreference: 'high-performance'
   });
-  // Begrens pixelRatio voor vloeiende prestaties op Chromebooks en HiDPI-schermen
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
@@ -89,7 +104,6 @@
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xd5e3ec);
-  // Rustige kustmist voor ruimtelijke diepte richting de horizon
   scene.fog = new THREE.FogExp2(0xd7e4ec, 0.0044);
 
   const camera = new THREE.PerspectiveCamera(
@@ -99,18 +113,15 @@
     380
   );
 
-  /**
-   * Bouwt een rustige, natuurgetrouwe hemelkoepel (zacht kustblauw naar lichte mist-horizon).
-   */
   function createSkyDome() {
     const canvas = document.createElement('canvas');
     canvas.width = 32;
     canvas.height = 256;
     const ctx = canvas.getContext('2d');
     const grad = ctx.createLinearGradient(0, 0, 0, 256);
-    grad.addColorStop(0.0, '#7ea3be');   // rustig zenitblauw
-    grad.addColorStop(0.45, '#b6cddc');  // zachte kustlucht
-    grad.addColorStop(0.62, '#dce7ee');  // lichte horizonmist
+    grad.addColorStop(0.0, '#7ea3be');
+    grad.addColorStop(0.45, '#b6cddc');
+    grad.addColorStop(0.62, '#dce7ee');
     grad.addColorStop(1.0, '#c8d6df');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 32, 256);
@@ -125,12 +136,10 @@
   }
   createSkyDome();
 
-  // Natuurlijke daglicht-opstelling: zacht hemellicht + schuine kustzon met schaduwen
   const hemiLight = new THREE.HemisphereLight(0xddecf7, 0x7d7362, 0.72);
   scene.add(hemiLight);
 
   const sunLight = new THREE.DirectionalLight(0xfff5e4, 1.28);
-  // Zon schuin vanaf zee/zuidwest zodat de kliflagen én de schaduw in de brandingsnis helder uitkomen
   sunLight.position.set(-38, 44, 28);
   sunLight.castShadow = true;
   const shadowRes = (window.devicePixelRatio || 1) > 1.5 ? 1024 : 2048;
@@ -145,7 +154,6 @@
   sunLight.shadow.bias = -0.0007;
   scene.add(sunLight);
 
-  // Zacht invullicht vanaf noordoost zodat schaduwvlakken detail behouden
   const fillLight = new THREE.DirectionalLight(0xb8d0e2, 0.34);
   fillLight.position.set(30, 22, -32);
   scene.add(fillLight);
@@ -165,10 +173,11 @@
   const ocean = new window.OceanSystem(scene, terrain, textures);
   const rockfall = new window.RockfallSystem(scene, terrain, ocean, textures);
   const coastalHouse = new window.CoastalHouse(scene, terrain, ocean, textures);
+  const seaCave = new window.SeaCaveArchSystem(scene, terrain, ocean, textures);
   const camCtrl = new window.HelicopterCamera(camera, dom.canvas);
 
-  const labels = new window.CoastLabels(dom.labelsLayer, camera, terrain, function (labelDef) {
-    showTermCallout(labelDef.termKey);
+  const labels = new window.CoastLabels(dom.labelsLayer, camera, terrain, seaCave, function (labelDef) {
+    openTermPopup(labelDef.termKey);
   });
 
   camCtrl.onUserInteract = function () {
@@ -176,31 +185,31 @@
   };
 
   // =========================================================================
-  // 4. UI-opbouw: Fasen, Informatiepaneel, Tijdlijn en Bediening
+  // 4. Bovenste Fasetabs (#section-nav — exact GletsjerSim 3D .sec-pill stijl)
   // =========================================================================
-  const stepButtons = [];
+  const navPills = [];
 
-  function buildPhaseStepButtons() {
-    dom.phaseSteps.innerHTML = '';
+  function buildTopNavTabs() {
+    dom.sectionNav.innerHTML = '';
     for (let i = 0; i < DATA.PHASES.length; i++) {
       const ph = DATA.PHASES[i];
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'phase-step-btn';
+      btn.className = 'sec-pill';
       btn.dataset.phaseIndex = String(i);
       btn.innerHTML =
-        '<span class="phase-step-num">Fase ' + (i + 1) + '</span>' +
-        '<span class="phase-step-name">' + ph.shortLabel + '</span>';
+        '<span class="sec-num">' + (i + 1) + '</span>' +
+        '<span>' + ph.shortLabel + '</span>';
 
       btn.addEventListener('click', function () {
         goToPhase(i, true);
       });
 
-      dom.phaseSteps.appendChild(btn);
-      stepButtons.push(btn);
+      dom.sectionNav.appendChild(btn);
+      navPills.push(btn);
     }
   }
-  buildPhaseStepButtons();
+  buildTopNavTabs();
 
   function getPhaseIndexForProgress(p) {
     return N.clamp(Math.floor(p), 0, DATA.PHASES.length - 1);
@@ -227,51 +236,186 @@
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'term-chip';
+      if (state.selectedTermKey === term) chip.classList.add('is-selected');
       chip.textContent = term;
       chip.addEventListener('click', function () {
-        showTermCallout(term);
+        openTermPopup(term);
       });
       dom.phaseTerms.appendChild(chip);
     }
 
-    // Update Vorige/Volgende status
     dom.btnPrev.disabled = phaseIdx === 0;
     dom.btnNext.disabled = phaseIdx === DATA.PHASES.length - 1;
 
-    // Update fase-stappenbalk onderaan
-    for (let i = 0; i < stepButtons.length; i++) {
-      stepButtons[i].classList.toggle('is-current', i === phaseIdx);
-      stepButtons[i].classList.toggle('is-passed', i < phaseIdx);
+    for (let i = 0; i < navPills.length; i++) {
+      navPills[i].classList.toggle('active', i === phaseIdx);
     }
   }
 
-  function showTermCallout(termKey) {
-    const desc = DATA.TERMS[termKey];
-    if (!desc) return;
+  // =========================================================================
+  // 5. Begrips-Popup rechtsboven (#hotspot-popup)
+  // =========================================================================
+  function openTermPopup(termKey) {
+    const entry = DATA.TERMS[termKey];
+    if (!entry) return;
 
-    // Open het informatiepaneel automatisch als het ingeklapt was
-    if (!state.panelOpen) {
-      toggleInfoPanel(true);
-    }
+    state.selectedTermKey = termKey;
+    labels.setSelectedTerm(termKey);
 
-    dom.termCalloutTitle.textContent = termKey;
-    dom.termCalloutBody.textContent = desc;
-    dom.termCallout.classList.remove('is-hidden');
-    dom.infoPanel.scrollTo({ top: 0, behavior: 'smooth' });
+    dom.popupTitle.textContent = termKey;
+    dom.popupText.textContent = typeof entry === 'string' ? entry : entry.def;
+    dom.popupDetails.textContent = (typeof entry === 'object' && entry.extra) ? entry.extra : '';
+    dom.hotspotPopup.classList.remove('hidden');
 
-    // Markeer bijbehorende chip als geselecteerd
+    syncTermChipSelection();
+  }
+
+  function closeTermPopup() {
+    state.selectedTermKey = null;
+    labels.setSelectedTerm(null);
+    dom.hotspotPopup.classList.add('hidden');
+    syncTermChipSelection();
+  }
+
+  function syncTermChipSelection() {
     const chips = dom.phaseTerms.querySelectorAll('.term-chip');
     for (let i = 0; i < chips.length; i++) {
-      chips[i].classList.toggle('is-selected', chips[i].textContent === termKey);
+      chips[i].classList.toggle('is-selected', chips[i].textContent === state.selectedTermKey);
     }
   }
 
-  function hideTermCallout() {
-    dom.termCallout.classList.add('is-hidden');
-    const chips = dom.phaseTerms.querySelectorAll('.term-chip');
-    for (let i = 0; i < chips.length; i++) {
-      chips[i].classList.remove('is-selected');
+  // =========================================================================
+  // 6. Volledige Begrippenlijst Modal (#glossary-modal, identiek aan GletsjerSim)
+  // =========================================================================
+  function buildGlossaryFilters() {
+    dom.glossaryFilters.innerHTML = '';
+
+    const allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.className = 'glossary-filter-btn is-active';
+    allBtn.dataset.filter = 'all';
+    allBtn.textContent = 'Alle fasen';
+    dom.glossaryFilters.appendChild(allBtn);
+
+    for (let i = 0; i < DATA.PHASES.length; i++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'glossary-filter-btn';
+      btn.dataset.filter = String(i);
+      btn.textContent = (i + 1) + '. ' + DATA.PHASES[i].shortLabel;
+      dom.glossaryFilters.appendChild(btn);
     }
+
+    dom.glossaryFilters.addEventListener('click', function (e) {
+      const btn = e.target.closest('.glossary-filter-btn');
+      if (!btn) return;
+      state.glossaryFilterPhase = btn.dataset.filter;
+      const all = dom.glossaryFilters.querySelectorAll('.glossary-filter-btn');
+      for (let i = 0; i < all.length; i++) {
+        all[i].classList.toggle('is-active', all[i] === btn);
+      }
+      renderGlossaryList();
+    });
+  }
+  buildGlossaryFilters();
+
+  function renderGlossaryList() {
+    const query = state.glossarySearch.trim().toLowerCase();
+    const termKeys = Object.keys(DATA.TERMS);
+    dom.glossaryCount.textContent = 'Begrippenlijst · ' + termKeys.length + ' begrippen';
+    dom.glossaryList.innerHTML = '';
+
+    let shown = 0;
+
+    for (let i = 0; i < termKeys.length; i++) {
+      const term = termKeys[i];
+      const entry = DATA.TERMS[term];
+      const defText = typeof entry === 'string' ? entry : entry.def;
+      const extraText = (typeof entry === 'object' && entry.extra) ? entry.extra : '';
+      const phaseIdx = (typeof entry === 'object' && typeof entry.phaseIndex === 'number') ? entry.phaseIndex : 0;
+
+      if (state.glossaryFilterPhase !== 'all' && String(phaseIdx) !== state.glossaryFilterPhase) {
+        continue;
+      }
+
+      if (query) {
+        const hay = (term + ' ' + defText + ' ' + extraText).toLowerCase();
+        if (hay.indexOf(query) === -1) continue;
+      }
+
+      shown++;
+      const ph = DATA.PHASES[phaseIdx];
+
+      const card = document.createElement('article');
+      card.className = 'glossary-item';
+
+      const head = document.createElement('div');
+      head.className = 'glossary-item-head';
+      head.innerHTML =
+        '<h3 class="glossary-term">' + term + '</h3>' +
+        '<span class="glossary-sec-tag">Fase ' + (phaseIdx + 1) + ' · ' + ph.shortLabel + '</span>';
+
+      const defEl = document.createElement('p');
+      defEl.className = 'glossary-def';
+      defEl.textContent = defText;
+
+      card.appendChild(head);
+      card.appendChild(defEl);
+
+      if (extraText) {
+        const extraEl = document.createElement('p');
+        extraEl.className = 'glossary-extra';
+        extraEl.textContent = extraText;
+        card.appendChild(extraEl);
+      }
+
+      const foot = document.createElement('div');
+      foot.className = 'glossary-item-foot';
+      const jumpBtn = document.createElement('button');
+      jumpBtn.type = 'button';
+      jumpBtn.className = 'glossary-jump-btn';
+      jumpBtn.textContent = 'Bekijk in fase ' + (phaseIdx + 1) + ' →';
+      jumpBtn.addEventListener('click', function () {
+        closeGlossaryModal();
+        goToPhase(phaseIdx, true);
+        openTermPopup(term);
+        if (term === 'Zeegrot' || term === 'Natuurlijke boog' || term === 'Brandingspilaar' || term === 'Rotsstomp') {
+          applyCameraPreset('cave');
+        }
+      });
+      foot.appendChild(jumpBtn);
+      card.appendChild(foot);
+
+      dom.glossaryList.appendChild(card);
+    }
+
+    if (shown === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'glossary-empty';
+      empty.textContent = 'Geen begrippen gevonden voor deze zoekopdracht.';
+      dom.glossaryList.appendChild(empty);
+    }
+  }
+
+  function openGlossaryModal() {
+    renderGlossaryList();
+    dom.glossaryModal.classList.remove('hidden');
+    dom.glossarySearch.focus();
+  }
+
+  function closeGlossaryModal() {
+    dom.glossaryModal.classList.add('hidden');
+  }
+
+  // =========================================================================
+  // 7. Meetwaarden, Afspelen & Fase-navigatie
+  // =========================================================================
+  function getCaveStatusText(p) {
+    if (p < 0.9) return 'Intacte kaap';
+    if (p < 2.15) return 'Zeegrot';
+    if (p < 3.28) return 'Natuurlijke boog';
+    if (p < 5.25) return 'Brandingspilaar';
+    return 'Rotsstomp';
   }
 
   function updateMetricsUI(progress) {
@@ -282,35 +426,37 @@
     dom.metricTime.textContent = m.years.toLocaleString('nl-NL') + ' jaar';
     dom.metricRetreat.textContent = Math.round(retreatM) + ' m';
     dom.metricNotch.textContent = notchM.toFixed(1).replace('.', ',') + ' m';
+    dom.metricCave.textContent = getCaveStatusText(progress);
 
-    dom.timelineSlider.value = progress.toFixed(3);
-    dom.sliderFill.style.width = ((progress / 6.0) * 100).toFixed(2) + '%';
+    const valStr = progress.toFixed(3);
+    dom.timelineSlider.value = valStr;
+    dom.bottomTimelineSlider.value = valStr;
   }
 
   function setPlaying(playing) {
     state.isPlaying = playing;
     if (playing) {
       state.targetProgress = null;
-      // Als we al aan het einde zijn, start netjes opnieuw vanaf Fase 1
       if (state.progress >= 5.95) {
         state.progress = 0.0;
       }
     }
-    dom.iconPlay.classList.toggle('is-hidden', playing);
-    dom.iconPause.classList.toggle('is-hidden', !playing);
-    dom.playLabel.textContent = playing ? 'Pauzeren' : 'Automatisch afspelen';
+    dom.iconPlay.classList.toggle('hidden', playing);
+    dom.iconPause.classList.toggle('hidden', !playing);
+    dom.playLabel.textContent = playing ? 'Pauze' : 'Afspelen';
+    dom.btnPlay.classList.toggle('playing', playing);
+    dom.btnBarPlay.innerHTML = playing ? '&#10074;&#10074;' : '&#9654;';
   }
 
   function goToPhase(phaseIdx, animateTransition) {
     const clamped = N.clamp(phaseIdx, 0, DATA.PHASES.length - 1);
     const target = DATA.PHASES[clamped].targetProgress;
     setPlaying(false);
-    hideTermCallout();
 
-    // Als leerling op Fase 4 klikt terwijl we al in Fase 4 zitten, speel de klifinstorting (incl. huis) opnieuw af
     if (clamped === 3 && state.currentPhaseIdx === 3) {
       rockfall.replayCollapseAnimation();
       coastalHouse.replayCollapse();
+      seaCave.replayCollapse();
       return;
     }
 
@@ -324,7 +470,7 @@
 
   function restartSimulation() {
     setPlaying(false);
-    hideTermCallout();
+    closeTermPopup();
     state.targetProgress = null;
     state.progress = DATA.PHASES[0].targetProgress;
     state.currentPhaseIdx = 0;
@@ -338,7 +484,7 @@
     state.activePreset = presetKey;
     for (let i = 0; i < dom.camButtons.length; i++) {
       dom.camButtons[i].classList.toggle(
-        'is-active',
+        'active',
         dom.camButtons[i].dataset.preset === presetKey
       );
     }
@@ -350,15 +496,14 @@
     setActiveCamButton(presetKey);
   }
 
-  function toggleInfoPanel(forceState) {
-    state.panelOpen = typeof forceState === 'boolean' ? forceState : !state.panelOpen;
-    dom.infoPanel.classList.toggle('is-collapsed', !state.panelOpen);
-    dom.btnTogglePanel.classList.toggle('is-active', state.panelOpen);
-    dom.btnTogglePanel.setAttribute('aria-expanded', String(state.panelOpen));
+  function setPanelCollapsed(collapsed) {
+    state.panelCollapsed = collapsed;
+    dom.infoPanel.classList.toggle('collapsed', collapsed);
+    dom.btnReopenPanel.classList.toggle('hidden', !collapsed);
   }
 
   // =========================================================================
-  // 5. Event Listeners
+  // 8. Event Listeners
   // =========================================================================
   dom.btnPrev.addEventListener('click', function () {
     goToPhase(state.currentPhaseIdx - 1, true);
@@ -372,34 +517,54 @@
     setPlaying(!state.isPlaying);
   });
 
-  dom.btnRestart.addEventListener('click', restartSimulation);
+  dom.btnBarPlay.addEventListener('click', function () {
+    setPlaying(!state.isPlaying);
+  });
 
-  dom.timelineSlider.addEventListener('input', function () {
+  dom.btnRestart.addEventListener('click', restartSimulation);
+  dom.btnBarRestart.addEventListener('click', restartSimulation);
+
+  function onSliderScrub(e) {
     setPlaying(false);
     state.targetProgress = null;
-    state.progress = parseFloat(dom.timelineSlider.value);
-  });
+    state.progress = parseFloat(e.target.value);
+  }
+  dom.timelineSlider.addEventListener('input', onSliderScrub);
+  dom.bottomTimelineSlider.addEventListener('input', onSliderScrub);
 
   dom.btnToggleLabels.addEventListener('click', function () {
     state.labelsVisible = !state.labelsVisible;
     labels.setEnabled(state.labelsVisible);
-    dom.btnToggleLabels.classList.toggle('is-active', state.labelsVisible);
+    dom.btnToggleLabels.classList.toggle('active', state.labelsVisible);
     dom.btnToggleLabels.setAttribute('aria-pressed', String(state.labelsVisible));
-    dom.btnToggleLabels.textContent = state.labelsVisible ? 'Labels: AAN' : 'Labels: UIT';
   });
 
   dom.btnToggleRefline.addEventListener('click', function () {
     state.refLineVisible = !state.refLineVisible;
     terrain.setReferenceVisible(state.refLineVisible);
-    dom.btnToggleRefline.classList.toggle('is-active', state.refLineVisible);
+    dom.btnToggleRefline.classList.toggle('active', state.refLineVisible);
     dom.btnToggleRefline.setAttribute('aria-pressed', String(state.refLineVisible));
   });
 
-  dom.btnTogglePanel.addEventListener('click', function () {
-    toggleInfoPanel();
+  dom.btnCollapsePanel.addEventListener('click', function () {
+    setPanelCollapsed(true);
   });
 
-  dom.btnCloseCallout.addEventListener('click', hideTermCallout);
+  dom.btnReopenPanel.addEventListener('click', function () {
+    setPanelCollapsed(false);
+  });
+
+  dom.popupClose.addEventListener('click', closeTermPopup);
+
+  dom.btnGlossary.addEventListener('click', openGlossaryModal);
+  dom.glossaryClose.addEventListener('click', closeGlossaryModal);
+  dom.glossaryModal.addEventListener('click', function (e) {
+    if (e.target === dom.glossaryModal) closeGlossaryModal();
+  });
+  dom.glossarySearch.addEventListener('input', function () {
+    state.glossarySearch = dom.glossarySearch.value;
+    renderGlossaryList();
+  });
 
   for (let i = 0; i < dom.camButtons.length; i++) {
     dom.camButtons[i].addEventListener('click', function () {
@@ -411,7 +576,7 @@
     dom.speedButtons[i].addEventListener('click', function () {
       state.playSpeed = parseFloat(this.dataset.speed);
       for (let j = 0; j < dom.speedButtons.length; j++) {
-        dom.speedButtons[j].classList.toggle('is-active', dom.speedButtons[j] === this);
+        dom.speedButtons[j].classList.toggle('active', dom.speedButtons[j] === this);
       }
     });
   }
@@ -428,9 +593,14 @@
     applyCameraPreset('helicopter');
   });
 
-  // Handige sneltoetsen voor op het digibord of laptop
   window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      closeGlossaryModal();
+      closeTermPopup();
+      return;
+    }
     if (e.target.tagName === 'INPUT') return;
+
     if (e.code === 'Space') {
       e.preventDefault();
       setPlaying(!state.isPlaying);
@@ -445,15 +615,15 @@
     } else if (e.key === 'r' || e.key === 'R') {
       applyCameraPreset('helicopter');
     } else if (e.key === 'i' || e.key === 'I') {
-      toggleInfoPanel();
+      setPanelCollapsed(!state.panelCollapsed);
     } else if (e.key === '1') {
       applyCameraPreset('helicopter');
     } else if (e.key === '2') {
       applyCameraPreset('notch');
     } else if (e.key === '3') {
-      applyCameraPreset('coastline');
+      applyCameraPreset('cave');
     } else if (e.key === '4') {
-      applyCameraPreset('sea');
+      applyCameraPreset('coastline');
     }
   });
 
@@ -464,11 +634,10 @@
   });
 
   // =========================================================================
-  // 6. Hoofd-animatielus (60 FPS, Chromebook-geoptimaliseerd)
+  // 9. Hoofd-animatielus
   // =========================================================================
   renderInfoPanel(0);
   updateMetricsUI(state.progress);
-  toggleInfoPanel(true);
 
   let lastTime = performance.now();
 
@@ -478,9 +647,7 @@
     const dt = Math.min((now - lastTime) * 0.001, 0.05);
     lastTime = now;
 
-    // 1. Automatisch afspelen door alle 6 fasen (~34 seconden op 1x snelheid)
     if (state.isPlaying) {
-      // Geef Fase 4 (instorting) iets meer kijktijd zodat vallende rotsblokken goed zichtbaar zijn
       const inCollapse = state.progress >= 3.0 && state.progress <= 4.05;
       const baseRate = inCollapse ? 0.14 : 0.21;
       state.progress += dt * baseRate * state.playSpeed;
@@ -489,42 +656,37 @@
         state.progress = 6.0;
         setPlaying(false);
       }
-    }
-    // 2. Vloeiende overgang bij klikken op een faseknop
-    else if (state.targetProgress !== null) {
+    } else if (state.targetProgress !== null) {
       const diff = state.targetProgress - state.progress;
       if (Math.abs(diff) < 0.008) {
         state.progress = state.targetProgress;
         state.targetProgress = null;
       } else {
-        // Begrens maximale snelheid zodat leerlingen het landschap echt zien veranderen
-        const step = Math.sign(diff) * Math.min(Math.abs(diff), Math.max(0.85, Math.abs(diff) * 2.4) * dt);
+        const step =
+          Math.sign(diff) * Math.min(Math.abs(diff), Math.max(0.85, Math.abs(diff) * 2.4) * dt);
         state.progress += step;
       }
     }
 
-    // 3. Synchroniseer fase-uitleg wanneer de voortgang een nieuwe fase binnengaat
     const newPhaseIdx = getPhaseIndexForProgress(state.progress);
     if (newPhaseIdx !== state.currentPhaseIdx) {
       state.currentPhaseIdx = newPhaseIdx;
       renderInfoPanel(newPhaseIdx);
     }
 
-    // 4. Werk 3D-wereld bij
     terrain.update(state.progress);
     ocean.update(dt, state.progress);
     rockfall.update(dt, state.progress);
     coastalHouse.update(dt, state.progress);
+    seaCave.update(dt, state.progress);
     camCtrl.update(dt);
 
-    // 5. Werk UI-meters en 3D-labels bij
     updateMetricsUI(state.progress);
     labels.update(state.progress, state.currentPhaseIdx, window.innerWidth, window.innerHeight);
 
     renderer.render(scene, camera);
   }
 
-  // Verberg laadscherm zodra het eerste frame klaar is
   requestAnimationFrame(function (now) {
     lastTime = now;
     animate(now);
@@ -532,7 +694,7 @@
       dom.loadingOverlay.classList.add('is-done');
       setTimeout(function () {
         dom.loadingOverlay.style.display = 'none';
-      }, 480);
-    }, 150);
+      }, 450);
+    }, 140);
   });
 })();
