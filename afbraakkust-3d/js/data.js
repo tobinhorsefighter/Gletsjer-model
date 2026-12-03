@@ -72,6 +72,13 @@
       def: 'Een vrijstaande rotspijler in zee (het overblijfsel van de boog) die achterblijft nadat het dak van een natuurlijke rotsboog is ingestort.',
       extra: 'Omdat de pilaar van alle kanten wordt aangevallen door golven, wordt hij aan de basis steeds smaller.'
     },
+    'Huis': {
+      phaseIndex: 3,
+      def: 'Veel mensen kopen een huis bij de kust voor het mooie uitzicht, maar door de heftige erosie lopen deze mensen het risico dat hun huis mee wordt genomen als de klif instort.',
+      extra: 'Bebouwing aan een actieve afbraakkust komt door het steeds verder terugwijken van de klifrand in gevaar.',
+      image: 'img/huis-instorting-praktijk.jpg',
+      imageCaption: 'Praktijkvoorbeeld: woningen aan een afbrokkelende klifkust waar de ondergrond door hevige golfslag wegslaat.'
+    },
     'Kuststroming': {
       phaseIndex: 4,
       def: 'De stroming langs de kust en de terugstroom van golven die vergruisd gesteente, kiezels en zand geleidelijk afvoeren.',
@@ -172,7 +179,14 @@
         'Rechts stort de natuurlijke boog in en blijft een brandingspilaar over.',
         'De klifwand springt landinwaarts terug met verse, lichtere breukvlakken.'
       ],
-      terms: ['Overhangende klif', 'Puin', 'Brandingspilaar']
+      buildingSection: {
+        tag: 'BEBOUWING',
+        title: 'Huis',
+        text: 'Veel mensen kopen een huis bij de kust voor het mooie uitzicht, maar door de heftige erosie lopen deze mensen het risico dat hun huis mee wordt genomen als de klif instort.',
+        image: 'img/huis-instorting-praktijk.jpg',
+        imageCaption: 'Praktijkvoorbeeld: kustwoningen direct aan een afbrokkelende klifrand.'
+      },
+      terms: ['Huis', 'Overhangende klif', 'Puin', 'Brandingspilaar']
     },
     {
       index: 4,
@@ -295,6 +309,14 @@
       minProgress: 0.85,
       maxProgress: 6.0,
       emphasizePhases: [1, 2, 3, 5]
+    },
+    {
+      id: 'huis',
+      text: 'Huis',
+      termKey: 'Huis',
+      minProgress: 0.0,
+      maxProgress: 6.0,
+      emphasizePhases: [3]
     }
   ];
 

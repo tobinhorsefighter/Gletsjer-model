@@ -6,6 +6,28 @@
 (function () {
   'use strict';
 
+  var started = false;
+
+  function bootApp() {
+    if (started || !window.THREE) return;
+    started = true;
+
+    try {
+      startSimulation();
+    } catch (err) {
+      console.error('Fout bij laden van Afbraakkust 3D:', err);
+      var card = document.querySelector('#loading-overlay .loader-card');
+      if (card) {
+        card.innerHTML =
+          '<h2>3D-simulatie kon niet starten</h2>' +
+          '<p>Controleer of WebGL is ingeschakeld of ververs de pagina met Ctrl+F5.</p>';
+      }
+    }
+  }
+
+  window.initAfbraakkustApp = bootApp;
+
+  function startSimulation() {
   const N = window.CoastNoise;
   const DATA = window.COAST_DATA;
 
@@ -52,6 +74,14 @@
     phaseDetail: document.getElementById('phase-detail'),
     phasePoints: document.getElementById('phase-points'),
     phaseTerms: document.getElementById('phase-terms'),
+    phaseBuildingCard: document.getElementById('phase-building-card'),
+    buildingCardTag: document.getElementById('building-card-tag'),
+    buildingCardTitle: document.getElementById('building-card-title'),
+    buildingCardText: document.getElementById('building-card-text'),
+    buildingPhotoBtn: document.getElementById('building-photo-btn'),
+    buildingPhotoZoom: document.getElementById('building-photo-zoom'),
+    buildingPhotoImg: document.getElementById('building-photo-img'),
+    buildingPhotoCaption: document.getElementById('building-photo-caption'),
 
     metricTime: document.getElementById('metric-time'),
     metricRetreat: document.getElementById('metric-retreat'),
@@ -70,8 +100,18 @@
     hotspotPopup: document.getElementById('hotspot-popup'),
     popupTitle: document.getElementById('popup-title'),
     popupText: document.getElementById('popup-text'),
+    popupPhotoWrap: document.getElementById('popup-photo-wrap'),
+    popupPhotoBtn: document.getElementById('popup-photo-btn'),
+    popupPhotoImg: document.getElementById('popup-photo-img'),
+    popupPhotoCaption: document.getElementById('popup-photo-caption'),
     popupDetails: document.getElementById('popup-details'),
     popupClose: document.getElementById('popup-close'),
+
+    photoLightbox: document.getElementById('photo-lightbox'),
+    lightboxTitle: document.getElementById('lightbox-title'),
+    lightboxImg: document.getElementById('lightbox-img'),
+    lightboxCaption: document.getElementById('lightbox-caption'),
+    lightboxClose: document.getElementById('lightbox-close'),
 
     glossaryModal: document.getElementById('glossary-modal'),
     glossaryCount: document.getElementById('glossary-count'),
@@ -223,6 +263,20 @@
     dom.phaseSummary.textContent = ph.summary;
     dom.phaseDetail.textContent = ph.detail;
 
+    // Toon kopje Bebouwing / Huis met praktijkfoto wanneer deze bij de fase hoort (Fase 4)
+    if (ph.buildingSection && dom.phaseBuildingCard) {
+      const bs = ph.buildingSection;
+      dom.buildingCardTag.textContent = bs.tag || 'BEBOUWING';
+      dom.buildingCardTitle.textContent = bs.title;
+      dom.buildingCardText.textContent = bs.text;
+      dom.buildingPhotoImg.src = bs.image;
+      dom.buildingPhotoImg.alt = bs.imageCaption || bs.title;
+      dom.buildingPhotoCaption.textContent = bs.imageCaption || '';
+      dom.phaseBuildingCard.classList.remove('hidden');
+    } else if (dom.phaseBuildingCard) {
+      dom.phaseBuildingCard.classList.add('hidden');
+    }
+
     dom.phasePoints.innerHTML = '';
     for (let i = 0; i < ph.points.length; i++) {
       const li = document.createElement('li');
@@ -255,6 +309,19 @@
   // =========================================================================
   // 5. Begrips-Popup rechtsboven (#hotspot-popup)
   // =========================================================================
+  function openLightbox(title, imgSrc, caption) {
+    if (!dom.photoLightbox || !imgSrc) return;
+    dom.lightboxTitle.textContent = title || 'Praktijkvoorbeeld';
+    dom.lightboxImg.src = imgSrc;
+    dom.lightboxImg.alt = caption || title || '';
+    dom.lightboxCaption.textContent = caption || '';
+    dom.photoLightbox.classList.remove('hidden');
+  }
+
+  function closeLightbox() {
+    if (dom.photoLightbox) dom.photoLightbox.classList.add('hidden');
+  }
+
   function openTermPopup(termKey) {
     const entry = DATA.TERMS[termKey];
     if (!entry) return;
@@ -265,8 +332,17 @@
     dom.popupTitle.textContent = termKey;
     dom.popupText.textContent = typeof entry === 'string' ? entry : entry.def;
     dom.popupDetails.textContent = (typeof entry === 'object' && entry.extra) ? entry.extra : '';
-    dom.hotspotPopup.classList.remove('hidden');
 
+    if (typeof entry === 'object' && entry.image && dom.popupPhotoWrap) {
+      dom.popupPhotoImg.src = entry.image;
+      dom.popupPhotoImg.alt = entry.imageCaption || termKey;
+      dom.popupPhotoCaption.textContent = entry.imageCaption || '';
+      dom.popupPhotoWrap.classList.remove('hidden');
+    } else if (dom.popupPhotoWrap) {
+      dom.popupPhotoWrap.classList.add('hidden');
+    }
+
+    dom.hotspotPopup.classList.remove('hidden');
     syncTermChipSelection();
   }
 
@@ -361,6 +437,21 @@
 
       card.appendChild(head);
       card.appendChild(defEl);
+
+      if (typeof entry === 'object' && entry.image) {
+        const thumbBtn = document.createElement('button');
+        thumbBtn.type = 'button';
+        thumbBtn.className = 'glossary-thumb-btn';
+        thumbBtn.title = 'Klik om de praktijkfoto te vergroten';
+        const thumbImg = document.createElement('img');
+        thumbImg.src = entry.image;
+        thumbImg.alt = entry.imageCaption || term;
+        thumbBtn.appendChild(thumbImg);
+        thumbBtn.addEventListener('click', function () {
+          openLightbox(term + ' — Praktijkvoorbeeld', entry.image, entry.imageCaption || defText);
+        });
+        card.appendChild(thumbBtn);
+      }
 
       if (extraText) {
         const extraEl = document.createElement('p');
@@ -556,6 +647,35 @@
 
   dom.popupClose.addEventListener('click', closeTermPopup);
 
+  function openCurrentBuildingLightbox() {
+    const ph = DATA.PHASES[state.currentPhaseIdx];
+    if (ph && ph.buildingSection && ph.buildingSection.image) {
+      openLightbox(
+        ph.buildingSection.title + ' — Bebouwing aan de kust',
+        ph.buildingSection.image,
+        ph.buildingSection.text
+      );
+    }
+  }
+  if (dom.buildingPhotoBtn) dom.buildingPhotoBtn.addEventListener('click', openCurrentBuildingLightbox);
+  if (dom.buildingPhotoZoom) dom.buildingPhotoZoom.addEventListener('click', openCurrentBuildingLightbox);
+
+  if (dom.popupPhotoBtn) {
+    dom.popupPhotoBtn.addEventListener('click', function () {
+      const entry = DATA.TERMS[state.selectedTermKey];
+      if (entry && entry.image) {
+        openLightbox(state.selectedTermKey + ' — Praktijkvoorbeeld', entry.image, entry.imageCaption || entry.def);
+      }
+    });
+  }
+
+  if (dom.lightboxClose) dom.lightboxClose.addEventListener('click', closeLightbox);
+  if (dom.photoLightbox) {
+    dom.photoLightbox.addEventListener('click', function (e) {
+      if (e.target === dom.photoLightbox) closeLightbox();
+    });
+  }
+
   dom.btnGlossary.addEventListener('click', openGlossaryModal);
   dom.glossaryClose.addEventListener('click', closeGlossaryModal);
   dom.glossaryModal.addEventListener('click', function (e) {
@@ -595,6 +715,7 @@
 
   window.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
+      closeLightbox();
       closeGlossaryModal();
       closeTermPopup();
       return;
@@ -694,7 +815,12 @@
       dom.loadingOverlay.classList.add('is-done');
       setTimeout(function () {
         dom.loadingOverlay.style.display = 'none';
-      }, 450);
-    }, 140);
+      }, 500);
+    }, 350);
   });
+  }
+
+  if (window.THREE) {
+    bootApp();
+  }
 })();

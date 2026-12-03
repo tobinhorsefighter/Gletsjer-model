@@ -1431,12 +1431,12 @@ img {
   background: var(--bg-paper-elevated);
 }
 
-/* Full embedded 3D simulation mode (Gletsjers & Subductiezones) */
+/* Full embedded 3D simulation mode (Gletsjers, Klifkust & Subductiezones) */
 .viewer-embed-wrap {
   flex: 1;
   min-height: 0;
   width: 100%;
-  background: var(--ink-ocean-deep);
+  background: var(--bg-paper);
 }
 
 .viewer-embed-frame {

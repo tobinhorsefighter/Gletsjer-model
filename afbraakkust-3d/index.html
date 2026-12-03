@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=20261203c" />
 </head>
 <body>
   <div id="viewport-container">
@@ -78,6 +78,22 @@
       <div id="panel-body">
         <p id="phase-summary" class="section-desc section-lead"></p>
         <p id="phase-detail" class="section-desc"></p>
+
+        <!-- Kopje Bebouwing / Huis (zichtbaar in Fase 4: Instorting) -->
+        <div id="phase-building-card" class="real-photo-card hidden">
+          <div class="real-photo-header">
+            <div>
+              <span class="legend-title" id="building-card-tag">BEBOUWING</span>
+              <h3 class="building-card-title" id="building-card-title">Huis</h3>
+            </div>
+            <button type="button" id="building-photo-zoom" class="real-photo-zoom-hint" title="Vergroot praktijkfoto">Vergroot</button>
+          </div>
+          <p id="building-card-text" class="building-card-text"></p>
+          <button type="button" id="building-photo-btn" class="real-photo-btn" title="Klik om de praktijkfoto te vergroten">
+            <img id="building-photo-img" alt="Kustwoningen aan een afbrokkelende klifkust" />
+          </button>
+          <p id="building-photo-caption" class="real-photo-caption"></p>
+        </div>
 
         <!-- Live meetwaarden -->
         <div class="metrics-grid" aria-live="polite">
@@ -155,7 +171,25 @@
         <button type="button" id="popup-close" class="mini-btn" aria-label="Sluiten">&times;</button>
       </div>
       <p id="popup-text" class="popup-text"></p>
+      <div id="popup-photo-wrap" class="popup-photo-wrap hidden">
+        <button type="button" id="popup-photo-btn" class="real-photo-btn" title="Klik om de praktijkfoto te vergroten">
+          <img id="popup-photo-img" alt="" />
+        </button>
+        <p id="popup-photo-caption" class="popup-photo-caption"></p>
+      </div>
       <div id="popup-details" class="popup-details"></div>
+    </div>
+
+    <!-- Praktijkfoto Lightbox Modal (identiek aan GletsjerSim 3D) -->
+    <div id="photo-lightbox" class="hidden" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+      <div class="lightbox-dialog glass-panel">
+        <div class="lightbox-header">
+          <h3 id="lightbox-title">In het echt: bebouwing aan een afbraakkust</h3>
+          <button type="button" id="lightbox-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+        </div>
+        <img id="lightbox-img" class="lightbox-img" alt="" />
+        <p id="lightbox-caption" class="lightbox-caption"></p>
+      </div>
     </div>
 
     <!-- Volledig Begrippenoverzicht Modal (identiek aan GletsjerSim 3D) -->
@@ -207,31 +241,63 @@
       <span>Sleep om te draaien &bull; Scroll om te zoomen &bull; Rechtermuisknop om te verschuiven</span>
     </div>
 
-    <!-- Laadscherm -->
+    <!-- Laadscherm (identieke stijl als GletsjerSim 3D) -->
     <div id="loading-overlay" role="status" aria-live="polite">
       <div class="loader-card">
         <div class="loader-spinner" aria-hidden="true"></div>
-        <h2>Kustlandschap opbouwen&hellip;</h2>
-        <p>3D-kliflagen, golfslag, kustwoning en zeegrot worden gegenereerd.</p>
+        <h2>Klifkust Opbouwen...</h2>
+        <p>Procedurele kliflagen, golfslag, brandingsnis en zeegrot worden gegenereerd.</p>
       </div>
     </div>
   </div>
 
-  <!-- Three.js r147 UMD (werkt zowel op een webserver als direct via file:// zonder build-stap) -->
-  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"
-          onerror="this.onerror=null;this.src='https://unpkg.com/three@0.147.0/build/three.min.js';"></script>
+  <!-- Three.js r147 UMD met betrouwbare multi-CDN fallback (jsDelivr -> unpkg -> cdnjs) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script>
+    (function () {
+      if (window.THREE) return;
+      var urls = [
+        'https://unpkg.com/three@0.147.0/build/three.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/three.js/r147/three.min.js'
+      ];
+      window.__waitForThree = true;
+      function tryNext(idx) {
+        if (window.THREE) {
+          if (typeof window.initAfbraakkustApp === 'function') window.initAfbraakkustApp();
+          return;
+        }
+        if (idx >= urls.length) {
+          var box = document.querySelector('#loading-overlay .loader-card');
+          if (box) {
+            box.innerHTML =
+              '<h2>3D-bibliotheek kon niet laden</h2>' +
+              '<p>Controleer je internetverbinding of herlaad de pagina (Ctrl+F5).</p>';
+          }
+          return;
+        }
+        var s = document.createElement('script');
+        s.src = urls[idx];
+        s.onload = function () {
+          if (typeof window.initAfbraakkustApp === 'function') window.initAfbraakkustApp();
+        };
+        s.onerror = function () { tryNext(idx + 1); };
+        document.head.appendChild(s);
+      }
+      tryNext(0);
+    })();
+  </script>
 
-  <!-- Modulaire simulatiebestanden -->
-  <script src="js/noise.js"></script>
-  <script src="js/data.js"></script>
-  <script src="js/textures.js"></script>
-  <script src="js/coastTerrain.js"></script>
-  <script src="js/ocean.js"></script>
-  <script src="js/rockfall.js"></script>
-  <script src="js/coastalHouse.js"></script>
-  <script src="js/seaCaveArch.js"></script>
-  <script src="js/camera.js"></script>
-  <script src="js/labels.js"></script>
-  <script src="js/app.js"></script>
+  <!-- Modulaire simulatiebestanden (met cache-busting zodat browser nooit oude/nieuwe bestanden mengt) -->
+  <script src="js/noise.js?v=20261203c"></script>
+  <script src="js/data.js?v=20261203d"></script>
+  <script src="js/textures.js?v=20261203c"></script>
+  <script src="js/coastTerrain.js?v=20261203c"></script>
+  <script src="js/ocean.js?v=20261203c"></script>
+  <script src="js/rockfall.js?v=20261203c"></script>
+  <script src="js/coastalHouse.js?v=20261203c"></script>
+  <script src="js/seaCaveArch.js?v=20261203c"></script>
+  <script src="js/camera.js?v=20261203c"></script>
+  <script src="js/labels.js?v=20261203d"></script>
+  <script src="js/app.js?v=20261203c"></script>
 </body>
 </html>

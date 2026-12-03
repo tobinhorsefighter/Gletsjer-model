@@ -102,6 +102,12 @@
       const info = this.seaCave.getLabelInfo(progress);
       outVec.set(info.x, info.y, info.z);
       return info;
+    } else if (id === 'huis') {
+      // Blijft in alle fasen op dezelfde vaste plek boven de oorspronkelijke huispositie
+      const z = -1.2;
+      const hx = this.terrain.getInitialCoastX(z) + 3.25;
+      const hy = this.terrain.getLandElevation(hx, z) + 3.2;
+      outVec.set(hx, hy, z);
     }
     return null;
   };

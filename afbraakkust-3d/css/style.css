@@ -52,7 +52,7 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: var(--ink-ocean-deep);
+  background: var(--bg-paper);
   color: var(--ink-ocean);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -792,6 +792,165 @@ input[type="range"].sim-slider::-webkit-slider-thumb:hover {
 
 .popup-details:empty {
   display: none;
+}
+
+/* Praktijkfoto-kaart (Bebouwing / Huis) & Lightbox (GletsjerSim 3D stijl) */
+.real-photo-card {
+  background: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+  border-left: 3px solid var(--sand-accent);
+  border-radius: var(--radius-xs);
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.real-photo-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.building-card-title {
+  font-family: var(--font-serif);
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink-ocean);
+  margin-top: 2px;
+}
+
+.building-card-text {
+  font-size: 12.2px;
+  line-height: 1.5;
+  color: var(--ink-ocean);
+  user-select: text;
+}
+
+.real-photo-zoom-hint {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--green-deep);
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  padding: 2px 7px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.real-photo-zoom-hint:hover {
+  background: var(--bg-paper-tint);
+  border-color: var(--ink-ocean);
+}
+
+.real-photo-btn,
+.glossary-thumb-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--ink-ocean-deep);
+  cursor: zoom-in;
+  transition: border-color 160ms ease;
+}
+
+.real-photo-btn:hover,
+.glossary-thumb-btn:hover {
+  border-color: var(--green-deep);
+}
+
+.real-photo-btn img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 168px;
+  object-fit: cover;
+}
+
+.glossary-thumb-btn {
+  margin-top: 2px;
+}
+
+.glossary-thumb-btn img {
+  display: block;
+  width: 100%;
+  height: 126px;
+  object-fit: cover;
+}
+
+.real-photo-caption,
+.popup-photo-caption {
+  font-size: 11px;
+  line-height: 1.42;
+  color: var(--slate-muted);
+}
+
+.popup-photo-wrap {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+#photo-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  background: rgba(13, 28, 39, 0.82);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+}
+
+.lightbox-dialog {
+  max-width: min(940px, 92vw);
+  max-height: 90vh;
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lightbox-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.lightbox-header h3 {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ink-ocean);
+}
+
+.lightbox-img {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  border-radius: 2px;
+  border: 1px solid var(--border-hairline);
+  background: var(--ink-ocean-deep);
+}
+
+.lightbox-caption {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--slate-volcanic);
 }
 
 /* ==========================================================================

@@ -1157,8 +1157,8 @@ window.GEO_ATLAS_DATA = {
       mapPin: { x: 500, y: 112, label: 'Étretat / Klifkust' },
       previewImage: 'assets/previews/klifkust.jpg',
       cardLayout: 'standard',
-      directSimUrl: 'afbraakkust-3d/index.html',
-      externalAppUrl: 'afbraakkust-3d/index.html',
+      directSimUrl: 'afbraakkust-3d/index.html?v=20261203d',
+      externalAppUrl: 'afbraakkust-3d/index.html?v=20261203d',
       externalAppLabel: 'Open in nieuw tabblad',
       overview: [
         'Kustlandschappen worden voortdurend gevormd door de wisselwerking tussen afbraak (mariene erosie) en opbouw (sedimentatie). Langs steile rotskusten slaan golven met grote kracht tegen de voet van het gesteente, waardoor een brandingsnis ontstaat en de bovenliggende klif geleidelijk instort.',
