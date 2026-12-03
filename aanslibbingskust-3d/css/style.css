@@ -1,0 +1,1350 @@
+/* ==========================================================================
+   Aanslibbingskust 3D — GeoAtlas 3D Rustige Onderwijsstijl
+   Volledig afgestemd op de eerdere interactieve modellen met transparante
+   informatiepanelen, afgeronde hoeken en blauwe & grijsblauwe accenten:
+     Gebroken wit / papier:  #F6F4EE / #FAF9F5 / #ECE8DD
+     Diep oceaanblauw:       #122634 / #0D1C27
+     Atlantisch blauw:       #1E5372 / #164059
+     Grijsblauw accent:      #46667B / #627B8C
+     Subtiel kustzand:       #C9B28A / #967D54
+   ========================================================================== */
+
+:root {
+  --bg-paper: #F6F4EE;
+  --bg-paper-elevated: #FAF9F5;
+  --bg-paper-tint: #ECE9E0;
+  --bg-panel: rgba(250, 249, 245, 0.90);
+  --bg-panel-solid: #FAF9F5;
+
+  --ink-ocean: #122634;
+  --ink-ocean-deep: #0D1C27;
+  --blue-primary: #1E5372;
+  --blue-hover: #164059;
+  --blue-slate: #46667B;
+  --blue-slate-muted: #5F7686;
+  --blue-tint: rgba(30, 83, 114, 0.09);
+
+  --sand-accent: #C9B28A;
+  --sand-deep: #8C724B;
+  --slate-text: #394852;
+  --slate-muted: #5A6B76;
+
+  --border-hairline: rgba(18, 38, 52, 0.13);
+  --border-strong: rgba(18, 38, 52, 0.24);
+
+  --radius-xs: 5px;
+  --radius-sm: 8px;
+  --radius-md: 11px;
+
+  --shadow-panel: 0 2px 8px rgba(18, 38, 52, 0.08), 0 12px 28px rgba(18, 38, 52, 0.14);
+  --shadow-subtle: 0 2px 10px rgba(18, 38, 52, 0.12);
+
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #dce6ee;
+  color: var(--ink-ocean);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#viewport-container {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+#scene-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+#scene-canvas.is-dragging {
+  cursor: grabbing;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Transparante informatiepanelen met afgeronde hoeken */
+.glass-panel {
+  background: var(--bg-panel);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-panel);
+  color: var(--ink-ocean);
+}
+
+.glass-pill {
+  background: rgba(18, 38, 52, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(246, 244, 238, 0.18);
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-subtle);
+  color: var(--bg-paper-elevated);
+}
+
+/* ==========================================================================
+   Bovenste navigatiebalk
+   ========================================================================== */
+#top-bar {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 11px;
+  background: var(--bg-panel);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-panel);
+  max-width: calc(100vw - 24px);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+}
+
+.brand-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-paper-tint);
+  border: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--blue-primary);
+  flex-shrink: 0;
+}
+
+.brand h1 {
+  font-family: var(--font-serif);
+  font-size: 16.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+  color: var(--ink-ocean);
+}
+
+.brand-sub {
+  font-size: 11px;
+  color: var(--slate-muted);
+  line-height: 1.2;
+}
+
+/* Voortgangsbalk in topbar */
+.progress-widget {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 148px;
+  max-width: 230px;
+  flex: 1 1 180px;
+}
+
+.progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.progress-text {
+  font-family: var(--font-mono);
+  font-size: 10.6px;
+  font-weight: 500;
+  color: var(--ink-ocean);
+  white-space: nowrap;
+}
+
+.progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(18, 38, 52, 0.12);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  background: var(--blue-primary);
+  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.summary-pill {
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--blue-primary);
+  background: var(--blue-tint);
+  color: var(--blue-primary);
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.summary-pill:hover {
+  background: var(--blue-primary);
+  color: var(--bg-paper-elevated);
+}
+
+/* Actieknoppen rechts */
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5.5px 9.5px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-paper);
+  color: var(--ink-ocean);
+  font-family: var(--font-sans);
+  font-size: 11.6px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.icon-btn:hover {
+  background: var(--bg-paper-tint);
+  border-color: var(--blue-primary);
+}
+
+.icon-btn.active {
+  background: var(--ink-ocean);
+  border-color: var(--ink-ocean);
+  color: var(--bg-paper-elevated);
+}
+
+.icon-btn.primary-btn {
+  background: var(--blue-primary);
+  border-color: var(--blue-primary);
+  color: var(--bg-paper-elevated);
+}
+
+.icon-btn.primary-btn:hover {
+  background: var(--blue-hover);
+  border-color: var(--blue-hover);
+}
+
+.icon-btn.playing {
+  background: var(--ink-ocean);
+  border-color: var(--ink-ocean);
+  color: var(--bg-paper-elevated);
+}
+
+.mini-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-paper);
+  color: var(--ink-ocean);
+  font-size: 15px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.mini-btn:hover {
+  background: var(--bg-paper-tint);
+  border-color: var(--blue-primary);
+}
+
+/* ==========================================================================
+   Linker inklapbaar informatiepaneel
+   ========================================================================== */
+#info-panel {
+  position: absolute;
+  top: 66px;
+  left: 12px;
+  z-index: 25;
+  width: 312px;
+  max-height: calc(100vh - 142px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+}
+
+#info-panel.collapsed {
+  transform: translateX(-368px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+#btn-reopen-panel {
+  position: absolute;
+  top: 72px;
+  left: 14px;
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  color: var(--ink-ocean);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+#btn-reopen-panel:hover {
+  background: var(--bg-paper-tint);
+  border-color: var(--blue-primary);
+}
+
+.panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 15px 10px;
+  background: rgba(246, 244, 238, 0.72);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.section-badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--blue-primary);
+  margin-bottom: 3px;
+}
+
+#phase-title {
+  font-family: var(--font-serif);
+  font-size: 18.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--ink-ocean);
+}
+
+/* Tabbladen binnen linkerpaneel */
+.panel-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 6px 10px 0;
+  background: rgba(246, 244, 238, 0.6);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.panel-tab {
+  flex: 1;
+  padding: 7px 6px 8px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--slate-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.panel-tab:hover {
+  color: var(--ink-ocean);
+}
+
+.panel-tab.active {
+  color: var(--blue-primary);
+  border-bottom-color: var(--blue-primary);
+  font-weight: 600;
+}
+
+#panel-body {
+  padding: 12px 15px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(18, 38, 52, 0.22) transparent;
+}
+
+.tab-pane {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tab-pane.active {
+  display: flex;
+}
+
+.section-desc {
+  font-size: 12.6px;
+  line-height: 1.54;
+  color: var(--slate-text);
+  user-select: text;
+}
+
+.section-lead {
+  color: var(--ink-ocean);
+  font-weight: 500;
+  padding-left: 10px;
+  border-left: 2.5px solid var(--blue-slate);
+}
+
+/* Meetwaarden */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+
+.metric-card {
+  background: rgba(246, 244, 238, 0.85);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+  padding: 7px 9px;
+}
+
+.metric-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.03em;
+  color: var(--slate-muted);
+  margin-bottom: 2px;
+}
+
+.metric-value {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-ocean);
+}
+
+.metric-value.accent { color: var(--blue-primary); }
+.metric-value.slate { color: var(--blue-slate); }
+.metric-value.warm { color: var(--sand-deep); }
+
+/* Tijdlijn controlebox */
+.control-box {
+  background: rgba(246, 244, 238, 0.85);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.control-label {
+  font-size: 11.8px;
+  font-weight: 600;
+  color: var(--ink-ocean);
+}
+
+.control-val {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--blue-slate);
+  text-align: right;
+}
+
+input[type="range"].sim-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border-strong);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].sim-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--blue-primary);
+  border: 2px solid var(--bg-paper-elevated);
+  outline: 1px solid var(--blue-primary);
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+input[type="range"].sim-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--blue-primary);
+  border: 2px solid var(--bg-paper-elevated);
+  cursor: pointer;
+}
+
+.slider-ticks {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.tick-btn {
+  padding: 2px 5px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--slate-muted);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.tick-btn:hover {
+  background: var(--blue-tint);
+  color: var(--blue-primary);
+}
+
+.tick-btn.active {
+  background: var(--blue-primary);
+  color: var(--bg-paper-elevated);
+}
+
+.speed-row {
+  margin-top: 2px;
+}
+
+.speed-group {
+  display: flex;
+  gap: 4px;
+}
+
+.seg-btn {
+  padding: 5px 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-paper-elevated);
+  color: var(--ink-ocean);
+  font-family: var(--font-sans);
+  font-size: 11.2px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.seg-btn:hover {
+  background: var(--bg-paper-tint);
+  border-color: var(--blue-primary);
+}
+
+.seg-btn.active,
+.seg-btn.seg-primary {
+  background: var(--blue-primary);
+  border-color: var(--blue-primary);
+  color: var(--bg-paper-elevated);
+}
+
+.seg-btn.seg-primary:hover {
+  background: var(--blue-hover);
+}
+
+/* Lijstjes en begrips-chips */
+.legend-box {
+  background: rgba(246, 244, 238, 0.85);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.legend-title {
+  font-family: var(--font-mono);
+  font-size: 9.8px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--slate-muted);
+}
+
+.phase-points {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.phase-points li {
+  position: relative;
+  padding-left: 13px;
+  font-size: 12px;
+  line-height: 1.44;
+  color: var(--slate-text);
+  user-select: text;
+}
+
+.phase-points li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  width: 5px;
+  height: 5px;
+  border-radius: 2px;
+  background: var(--blue-slate);
+}
+
+.term-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.term-chip {
+  padding: 4px 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-paper-elevated);
+  color: var(--ink-ocean);
+  font-family: var(--font-sans);
+  font-size: 11.4px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.term-chip:hover {
+  background: var(--blue-tint);
+  border-color: var(--blue-primary);
+  color: var(--blue-primary);
+}
+
+/* Hotspot-overzichtslijst in tabblad 2 */
+.hotspot-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hotspot-list-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-hairline);
+  background: rgba(246, 244, 238, 0.85);
+  color: var(--ink-ocean);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.hotspot-list-item:hover {
+  border-color: var(--blue-primary);
+  background: var(--bg-paper-elevated);
+}
+
+.hotspot-list-item.active {
+  border-color: var(--blue-primary);
+  background: var(--blue-tint);
+}
+
+.hotspot-list-num {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-xs);
+  background: var(--ink-ocean);
+  color: var(--bg-paper-elevated);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hotspot-list-item.visited .hotspot-list-num {
+  background: var(--blue-primary);
+}
+
+.hotspot-list-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hotspot-list-title {
+  font-size: 12.4px;
+  font-weight: 600;
+  color: var(--ink-ocean);
+}
+
+.hotspot-list-loc {
+  font-size: 11px;
+  color: var(--slate-muted);
+}
+
+/* Leerdoelenlijst in tabblad 3 */
+.goals-list {
+  list-style: none;
+  counter-reset: goal-counter;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.goals-list li {
+  counter-increment: goal-counter;
+  display: flex;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: var(--radius-xs);
+  background: rgba(246, 244, 238, 0.85);
+  border: 1px solid var(--border-hairline);
+  font-size: 12.2px;
+  line-height: 1.46;
+  color: var(--slate-text);
+  user-select: text;
+}
+
+.goals-list li::before {
+  content: counter(goal-counter);
+  width: 19px;
+  height: 19px;
+  border-radius: 4px;
+  background: var(--blue-tint);
+  color: var(--blue-primary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* Footer knoppen linkerpaneel */
+.panel-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 15px 12px;
+  border-top: 1px solid var(--border-hairline);
+  background: rgba(246, 244, 238, 0.72);
+  flex-shrink: 0;
+}
+
+.nav-step-btn {
+  flex: 1;
+  padding: 7.5px 11px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-paper-elevated);
+  color: var(--ink-ocean);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.nav-step-btn:hover:not(:disabled) {
+  background: var(--bg-paper-tint);
+  border-color: var(--blue-primary);
+}
+
+.nav-step-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.nav-step-primary {
+  background: var(--blue-primary);
+  border-color: var(--blue-primary);
+  color: var(--bg-paper-elevated);
+}
+
+.nav-step-primary:hover:not(:disabled) {
+  background: var(--blue-hover);
+  border-color: var(--blue-hover);
+}
+
+/* ==========================================================================
+   3D-Hotspot markeringen op het canvas
+   ========================================================================== */
+#hotspots-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 18;
+  overflow: hidden;
+}
+
+.hotspot-marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+  transform: translate3d(-9999px, -9999px, 0) translate(-50%, -50%);
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px 4px 5px;
+  border-radius: var(--radius-xs);
+  background: rgba(18, 38, 52, 0.88);
+  border: 1px solid rgba(182, 206, 222, 0.52);
+  color: var(--bg-paper-elevated);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 3px 12px rgba(13, 28, 39, 0.32);
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, opacity 180ms ease;
+  white-space: nowrap;
+}
+
+.hotspot-marker.is-hidden-label {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hotspot-marker:hover {
+  background: rgba(30, 83, 114, 0.96);
+  border-color: var(--bg-paper-elevated);
+  z-index: 22;
+}
+
+.hotspot-marker.visited {
+  background: rgba(30, 83, 114, 0.86);
+  border-color: rgba(201, 178, 138, 0.72);
+}
+
+.hotspot-marker.selected {
+  background: var(--bg-paper-elevated);
+  color: var(--ink-ocean);
+  border-color: var(--blue-primary);
+  z-index: 24;
+}
+
+.hotspot-num {
+  width: 19px;
+  height: 19px;
+  border-radius: 3px;
+  background: rgba(246, 244, 238, 0.16);
+  color: var(--bg-paper-elevated);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hotspot-marker.visited .hotspot-num {
+  background: var(--sand-accent);
+  color: var(--ink-ocean);
+}
+
+.hotspot-marker.selected .hotspot-num {
+  background: var(--blue-primary);
+  color: var(--bg-paper-elevated);
+}
+
+/* ==========================================================================
+   Hotspot Uitlegvenster rechtsboven
+   ========================================================================== */
+#hotspot-popup {
+  position: absolute;
+  top: 72px;
+  right: 14px;
+  z-index: 28;
+  width: 344px;
+  padding: 15px 16px;
+  border-left: 3px solid var(--blue-primary);
+  animation: popupFadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes popupFadeIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.popup-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+#popup-title {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--ink-ocean);
+  line-height: 1.2;
+}
+
+.popup-quote {
+  font-size: 13.4px;
+  font-weight: 500;
+  line-height: 1.54;
+  color: var(--ink-ocean);
+  padding: 9px 11px;
+  border-radius: var(--radius-xs);
+  background: var(--blue-tint);
+  border-left: 2.5px solid var(--blue-primary);
+  margin-bottom: 10px;
+  user-select: text;
+}
+
+.popup-detail {
+  font-size: 12.4px;
+  line-height: 1.56;
+  color: var(--slate-text);
+  margin-bottom: 10px;
+  user-select: text;
+}
+
+.popup-process-note {
+  font-family: var(--font-mono);
+  font-size: 10.6px;
+  line-height: 1.45;
+  color: var(--blue-slate);
+  padding-top: 8px;
+  border-top: 1px solid var(--border-hairline);
+  margin-bottom: 12px;
+}
+
+.popup-footer {
+  display: flex;
+  gap: 8px;
+}
+
+/* ==========================================================================
+   Onderste camerabalk (6 presets + Vliegen + Zoom)
+   ========================================================================== */
+#camera-bar {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  max-width: calc(100vw - 28px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+#camera-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.cam-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.cam-group-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--slate-muted);
+  margin-right: 3px;
+}
+
+.cam-btn {
+  padding: 5.5px 10px;
+  border-radius: var(--radius-xs);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--slate-text);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.cam-btn:hover {
+  background: var(--bg-paper-tint);
+  color: var(--ink-ocean);
+  border-color: var(--border-hairline);
+}
+
+.cam-btn.active {
+  background: var(--blue-primary);
+  color: var(--bg-paper-elevated);
+  border-color: var(--blue-primary);
+}
+
+.cam-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border-hairline);
+  flex-shrink: 0;
+}
+
+#controls-hint {
+  position: absolute;
+  bottom: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  padding: 4px 12px;
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0.86;
+}
+
+/* ==========================================================================
+   Modals (Begrippenlijst & Eindscherm Samenvatting)
+   ========================================================================== */
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  background: rgba(13, 28, 39, 0.46);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeBackdrop 0.2s ease;
+}
+
+@keyframes fadeBackdrop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-dialog {
+  width: min(640px, 100%);
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 18px 12px;
+  background: rgba(246, 244, 238, 0.85);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.modal-header h2 {
+  font-family: var(--font-serif);
+  font-size: 21px;
+  font-weight: 500;
+  color: var(--ink-ocean);
+}
+
+/* Begrippenlijst */
+.glossary-toolbar {
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.glossary-search {
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-paper-elevated);
+  color: var(--ink-ocean);
+  font-family: var(--font-sans);
+  font-size: 12.8px;
+  outline: none;
+  user-select: text;
+}
+
+.glossary-search:focus {
+  border-color: var(--blue-primary);
+}
+
+.glossary-list {
+  padding: 12px 18px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.glossary-card {
+  padding: 10px 12px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-hairline);
+  background: rgba(246, 244, 238, 0.8);
+}
+
+.glossary-card h3 {
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--ink-ocean);
+  margin-bottom: 3px;
+}
+
+.glossary-card p {
+  font-size: 12.4px;
+  line-height: 1.5;
+  color: var(--slate-text);
+  user-select: text;
+}
+
+.glossary-card .glossary-extra {
+  margin-top: 5px;
+  font-size: 11.6px;
+  color: var(--slate-muted);
+}
+
+/* Eindscherm Samenvatting & Infographic */
+.summary-dialog {
+  width: min(560px, 100%);
+}
+
+.summary-body {
+  padding: 16px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.infographic-chain {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.chain-node {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 14px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-hairline);
+  background: rgba(246, 244, 238, 0.9);
+}
+
+.chain-node.is-final {
+  background: var(--blue-primary);
+  border-color: var(--blue-primary);
+  color: var(--bg-paper-elevated);
+}
+
+.chain-node-title {
+  font-size: 13.4px;
+  font-weight: 600;
+  color: var(--ink-ocean);
+}
+
+.chain-node.is-final .chain-node-title {
+  color: var(--bg-paper-elevated);
+}
+
+.chain-node-sub {
+  font-size: 11.4px;
+  color: var(--slate-muted);
+  text-align: right;
+}
+
+.chain-node.is-final .chain-node-sub {
+  color: rgba(250, 249, 245, 0.85);
+}
+
+.chain-arrow {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1;
+  color: var(--blue-slate);
+  padding: 1px 0;
+}
+
+.summary-text-card {
+  padding: 12px 14px;
+  border-radius: var(--radius-xs);
+  background: var(--blue-tint);
+  border-left: 3px solid var(--blue-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.summary-paragraph {
+  font-size: 13px;
+  line-height: 1.58;
+  color: var(--ink-ocean);
+  user-select: text;
+}
+
+.summary-footer {
+  display: flex;
+  gap: 10px;
+  padding: 12px 20px 15px;
+  border-top: 1px solid var(--border-hairline);
+  background: rgba(246, 244, 238, 0.72);
+}
+
+/* ==========================================================================
+   Laadscherm
+   ========================================================================== */
+#loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  background: #dce6ee;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.45s ease;
+}
+
+#loading-overlay.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loader-card {
+  width: min(380px, calc(100vw - 32px));
+  padding: 24px 26px;
+  text-align: center;
+  background: var(--bg-panel-solid);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-panel);
+}
+
+.loader-spinner {
+  width: 30px;
+  height: 30px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(30, 83, 114, 0.18);
+  border-top-color: var(--blue-primary);
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.loader-card h2 {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--ink-ocean);
+  margin-bottom: 6px;
+}
+
+.loader-card p {
+  font-size: 12.6px;
+  line-height: 1.5;
+  color: var(--slate-muted);
+}
+
+/* ==========================================================================
+   Responsieve aanpassingen voor kleinere schermen / Chromebooks
+   ========================================================================== */
+@media (max-width: 1080px) {
+  #info-panel {
+    width: 308px;
+  }
+  #hotspot-popup {
+    width: 304px;
+  }
+  .progress-widget {
+    min-width: 150px;
+  }
+}
+
+@media (max-width: 820px) {
+  .brand-sub,
+  #controls-hint {
+    display: none;
+  }
+  #info-panel {
+    width: calc(100vw - 28px);
+    max-height: 46vh;
+  }
+  #hotspot-popup {
+    top: auto;
+    bottom: 72px;
+    right: 14px;
+    left: 14px;
+    width: auto;
+  }
+}

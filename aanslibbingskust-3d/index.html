@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aanslibbingskust 3D — La Dune du Pilat</title>
+  <meta name="description" content="Interactief 3D-leermodel over het ontstaan van een aanslibbingskust gebaseerd op La Dune du Pilat: sedimentaanvoer, afzetting, kustgroei, duinvorming en duinmigratie." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=20261203b" />
+</head>
+<body>
+  <div id="viewport-container">
+    <!-- 3D WebGL-viewport -->
+    <canvas id="scene-canvas" aria-label="Interactief 3D-leermodel van een aanslibbingskust gebaseerd op La Dune du Pilat"></canvas>
+
+    <!-- Interactieve 3D-Hotspots -->
+    <div id="hotspots-layer" aria-label="Interactieve 3D-hotspots"></div>
+
+    <!-- Bovenste navigatiebalk -->
+    <header id="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 18c2.2 0 3.2-1.2 5.2-1.2s3 1.2 5.2 1.2" stroke="#1E5372" />
+            <path d="M8 17.5C11.5 14 14.5 8 17.2 7.5c1.6-.3 2.8 4.2 4.8 10" />
+            <line x1="2" y1="20" x2="22" y2="20" stroke-opacity="0.4" />
+          </svg>
+        </div>
+        <div>
+          <h1>Aanslibbingskust 3D</h1>
+          <p class="brand-sub">La Dune du Pilat &middot; Kustaanwas &amp; duinmigratie</p>
+        </div>
+      </div>
+
+      <!-- Voortgangsbalk: 0/6 hotspots bezocht -->
+      <div class="progress-widget" aria-live="polite">
+        <div class="progress-meta">
+          <span class="progress-text" id="progress-text">0/6 hotspots bezocht</span>
+          <button type="button" id="btn-open-summary" class="summary-pill hidden" title="Bekijk samenvattende infographic">
+            Samenvatting
+          </button>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" id="progress-bar">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- Actieknoppen rechts -->
+      <div class="top-actions">
+        <button type="button" id="btn-play-evolution" class="icon-btn primary-btn" title="Speel de 7 ontwikkelingsfasen af (Spatie)">
+          <svg id="icon-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <svg id="icon-pause" class="hidden" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          <span id="play-label">Ontwikkeling bekijken</span>
+        </button>
+
+        <button type="button" id="btn-glossary" class="icon-btn" title="Begrippenlijst openen">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Begrippen</span>
+        </button>
+
+        <button type="button" id="btn-toggle-hotspots" class="icon-btn active" aria-pressed="true" title="3D-hotspots tonen/verbergen (H)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9" stroke-dasharray="4 3"/></svg>
+          <span>Hotspots</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Linker inklapbaar informatiepaneel -->
+    <aside id="info-panel" class="glass-panel" aria-label="Informatie en tijdreeks">
+      <div class="panel-header">
+        <div>
+          <span id="phase-badge" class="section-badge">Fase 7 / 7</span>
+          <h2 id="phase-title">Huidige situatie — La Dune du Pilat</h2>
+        </div>
+        <button type="button" id="btn-collapse-panel" class="mini-btn" title="Paneel inklappen (I)" aria-label="Paneel inklappen">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+
+      <!-- Rustige tabbladen binnen het linkerpaneel -->
+      <div class="panel-tabs" role="tablist" aria-label="Onderdelen">
+        <button type="button" class="panel-tab active" data-tab="ontwikkeling" role="tab" aria-selected="true">Ontwikkeling</button>
+        <button type="button" class="panel-tab" data-tab="hotspots" role="tab" aria-selected="false">Hotspots</button>
+        <button type="button" class="panel-tab" data-tab="leerdoelen" role="tab" aria-selected="false">Leerdoelen</button>
+      </div>
+
+      <div id="panel-body">
+        <!-- TAB 1: ONTWIKKELING (7 fasen + meetwaarden + tijdlijn) -->
+        <div class="tab-pane active" id="tab-ontwikkeling" role="tabpanel">
+          <p id="phase-summary" class="section-desc section-lead"></p>
+          <p id="phase-detail" class="section-desc"></p>
+
+          <!-- Live kust-meetwaarden -->
+          <div class="metrics-grid" aria-live="polite">
+            <div class="metric-card">
+              <div class="metric-label">DUINHOOGTE</div>
+              <div class="metric-value accent" id="metric-height">105 m</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">STRANDBREEDTE</div>
+              <div class="metric-value" id="metric-beach">90 m</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">KUSTAANWAS</div>
+              <div class="metric-value slate" id="metric-growth">+105 m</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">DUINMIGRATIE</div>
+              <div class="metric-value warm" id="metric-migration">115 m oost</div>
+            </div>
+          </div>
+
+          <!-- Tijdanimatie & schuifregelaar (7 fasen) -->
+          <div class="control-box">
+            <div class="control-row">
+              <span class="control-label">Tijdreeks (7 fasen)</span>
+              <span class="control-val" id="phase-epoch">Heden</span>
+            </div>
+            <input id="timeline-slider" class="sim-slider" type="range" min="0" max="6" step="0.005" value="6" aria-label="Tijdlijn kustontwikkeling van fase 1 tot 7" />
+            <div class="slider-ticks" id="phase-ticks">
+              <button type="button" class="tick-btn" data-phase="0">F1</button>
+              <button type="button" class="tick-btn" data-phase="1">F2</button>
+              <button type="button" class="tick-btn" data-phase="2">F3</button>
+              <button type="button" class="tick-btn" data-phase="3">F4</button>
+              <button type="button" class="tick-btn" data-phase="4">F5</button>
+              <button type="button" class="tick-btn" data-phase="5">F6</button>
+              <button type="button" class="tick-btn active" data-phase="6">F7</button>
+            </div>
+            <div class="control-row speed-row">
+              <div class="speed-group" role="group" aria-label="Afspeelsnelheid">
+                <button type="button" class="seg-btn speed-btn" data-speed="0.6">0,5&times;</button>
+                <button type="button" class="seg-btn speed-btn active" data-speed="1.0">1&times;</button>
+                <button type="button" class="seg-btn speed-btn" data-speed="1.7">2&times;</button>
+              </div>
+              <button type="button" id="btn-panel-play" class="seg-btn seg-primary">Ontwikkeling bekijken</button>
+            </div>
+          </div>
+
+          <div class="legend-box">
+            <span class="legend-title">KENMERKEN IN DEZE FASE</span>
+            <ul id="phase-points" class="phase-points"></ul>
+          </div>
+
+          <div class="legend-box">
+            <span class="legend-title">KERNBEGRIPPEN</span>
+            <div id="phase-terms" class="term-chips"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: HOTSPOTS (6 interactieve locaties) -->
+        <div class="tab-pane" id="tab-hotspots" role="tabpanel">
+          <p class="section-desc">
+            Klik op een hotspot in het 3D-landschap of in de lijst hieronder om de camera te richten en het geografische proces in 3D te bekijken.
+          </p>
+          <div id="hotspot-list" class="hotspot-list"></div>
+        </div>
+
+        <!-- TAB 3: LEERDOELEN -->
+        <div class="tab-pane" id="tab-leerdoelen" role="tabpanel">
+          <p class="section-desc">
+            Na het verkennen van dit 3D-model en de 6 hotspots kun je de volgende onderdelen uitleggen:
+          </p>
+          <ol id="learning-goals-list" class="goals-list"></ol>
+        </div>
+      </div>
+
+      <!-- Vorige / Volgende faseknoppen onderaan paneel -->
+      <div class="panel-footer">
+        <button type="button" id="btn-prev-phase" class="nav-step-btn">&larr; Vorige fase</button>
+        <button type="button" id="btn-next-phase" class="nav-step-btn nav-step-primary">Volgende fase &rarr;</button>
+      </div>
+    </aside>
+
+    <!-- Knop om ingeklapt paneel weer te openen -->
+    <button type="button" id="btn-reopen-panel" class="glass-pill hidden" title="Informatiepaneel openen (I)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+      <span>Informatie</span>
+    </button>
+
+    <!-- Hotspot Uitlegvenster rechtsboven -->
+    <section id="hotspot-popup" class="glass-panel hidden" role="dialog" aria-modal="false" aria-labelledby="popup-title">
+      <div class="popup-header">
+        <div>
+          <span class="section-badge" id="popup-badge">Hotspot 1 / 6</span>
+          <h3 id="popup-title">Sedimentaanvoer</h3>
+        </div>
+        <button type="button" id="popup-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+      </div>
+      <p id="popup-quote" class="popup-quote"></p>
+      <p id="popup-detail" class="popup-detail"></p>
+      <div id="popup-process-note" class="popup-process-note"></div>
+      <div class="popup-footer">
+        <button type="button" id="popup-prev" class="nav-step-btn">&larr; Vorige</button>
+        <button type="button" id="popup-next" class="nav-step-btn nav-step-primary">Volgende &rarr;</button>
+      </div>
+    </section>
+
+    <!-- Begrippenlijst Modal -->
+    <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-title">
+      <div class="modal-dialog glass-panel">
+        <div class="modal-header">
+          <div>
+            <span class="section-badge" id="glossary-count">Begrippenlijst &middot; Aanslibbingskust</span>
+            <h2 id="glossary-title">Belangrijke begrippen</h2>
+          </div>
+          <button type="button" id="glossary-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+        </div>
+        <div class="glossary-toolbar">
+          <input id="glossary-search" class="glossary-search" type="search" placeholder="Zoek op begrip of uitleg..." aria-label="Zoek een begrip" />
+        </div>
+        <div id="glossary-list" class="glossary-list"></div>
+      </div>
+    </div>
+
+    <!-- Eindscherm: Samenvattende Infographic (automatisch wanneer 6/6 hotspots bezocht zijn) -->
+    <div id="summary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+      <div class="modal-dialog summary-dialog glass-panel">
+        <div class="modal-header">
+          <div>
+            <span class="section-badge">6/6 hotspots bezocht &middot; Overzicht</span>
+            <h2 id="summary-title">Hoe ontstaat een aanslibbingskust?</h2>
+          </div>
+          <button type="button" id="summary-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+        </div>
+
+        <div class="summary-body">
+          <div class="infographic-chain" id="summary-chain" aria-label="Procesketen aanslibbingskust">
+            <!-- Gevuld door app.js -->
+          </div>
+
+          <div class="summary-text-card">
+            <span class="legend-title">SAMENVATTING</span>
+            <p id="summary-text" class="summary-paragraph"></p>
+          </div>
+        </div>
+
+        <div class="summary-footer">
+          <button type="button" id="btn-summary-evolution" class="nav-step-btn">Ontwikkeling bekijken</button>
+          <button type="button" id="btn-summary-continue" class="nav-step-btn nav-step-primary">Verder verkennen in 3D</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Onderste camerabalk met alle 6 camerapresets + Vrij vliegen + Zoom -->
+    <div id="camera-bar" class="glass-panel" aria-label="Camerastandpunten en navigatie">
+      <div class="cam-group">
+        <span class="cam-group-label">Standpunt</span>
+        <button type="button" class="cam-btn active" data-preset="overzicht" title="Vogelvlucht over oceaan, strand, duin en bos (1)">Overzicht</button>
+        <button type="button" class="cam-btn" data-preset="strand" title="Breed zandstrand en branding (2)">Strand</button>
+        <button type="button" class="cam-btn" data-preset="duinvoet" title="Duinvoet en helmgras (3)">Duinvoet</button>
+        <button type="button" class="cam-btn" data-preset="duintop" title="Bovenop de hoge duinkam (4)">Duintop</button>
+        <button type="button" class="cam-btn" data-preset="bosrand" title="Steile afschuivingswand bij het bos (5)">Bosrand</button>
+        <button type="button" class="cam-btn" data-preset="zeezijde" title="Zicht vanaf de Atlantische Oceaan (6)">Zeezijde</button>
+      </div>
+      <div class="cam-divider"></div>
+      <div class="cam-group">
+        <button type="button" id="btn-fly-mode" class="cam-btn" title="Schakel vrij vliegen in/uit (F — bestuur met muis en WASD/Q/E)">Vliegen</button>
+      </div>
+      <div class="cam-divider"></div>
+      <div class="cam-group cam-zoom-group">
+        <button type="button" id="btn-zoom-in" class="mini-btn" aria-label="Inzoomen" title="Inzoomen">+</button>
+        <button type="button" id="btn-zoom-out" class="mini-btn" aria-label="Uitzoomen" title="Uitzoomen">&minus;</button>
+      </div>
+    </div>
+
+    <!-- Subtiele bedieningstip -->
+    <div id="controls-hint" class="glass-pill">
+      <span id="controls-hint-text">Sleep om te draaien &bull; Scroll om te zoomen &bull; Rechtermuisknop om te pannen &bull; WASD om te vliegen</span>
+    </div>
+
+    <!-- Laadscherm -->
+    <div id="loading-overlay" role="status" aria-live="polite">
+      <div class="loader-card">
+        <div class="loader-spinner" aria-hidden="true"></div>
+        <h2>La Dune du Pilat opbouwen...</h2>
+        <p>Kustreliëf, windribbels, Atlantische branding, helmgras en dennenbos worden geladen.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js r147 UMD met multi-CDN fallback -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script>
+    (function () {
+      if (window.THREE) return;
+      var urls = [
+        'https://unpkg.com/three@0.147.0/build/three.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/three.js/r147/three.min.js'
+      ];
+      window.__waitForThree = true;
+      function tryNext(idx) {
+        if (window.THREE) {
+          if (typeof window.initAanslibbingskustApp === 'function') window.initAanslibbingskustApp();
+          return;
+        }
+        if (idx >= urls.length) {
+          var box = document.querySelector('#loading-overlay .loader-card');
+          if (box) {
+            box.innerHTML =
+              '<h2>3D-bibliotheek kon niet laden</h2>' +
+              '<p>Controleer je internetverbinding of herlaad de pagina (Ctrl+F5).</p>';
+          }
+          return;
+        }
+        var s = document.createElement('script');
+        s.src = urls[idx];
+        s.onload = function () {
+          if (typeof window.initAanslibbingskustApp === 'function') window.initAanslibbingskustApp();
+        };
+        s.onerror = function () { tryNext(idx + 1); };
+        document.head.appendChild(s);
+      }
+      tryNext(0);
+    })();
+  </script>
+
+  <!-- Modulaire 3D-simulatiebestanden -->
+  <script src="js/noise.js?v=20261203b"></script>
+  <script src="js/data.js?v=20261203b"></script>
+  <script src="js/textures.js?v=20261203b"></script>
+  <script src="js/terrain.js?v=20261203b"></script>
+  <script src="js/ocean.js?v=20261203b"></script>
+  <script src="js/vegetation.js?v=20261203b"></script>
+  <script src="js/atmosphere.js?v=20261203b"></script>
+  <script src="js/processes.js?v=20261203b"></script>
+  <script src="js/camera.js?v=20261203b"></script>
+  <script src="js/hotspots.js?v=20261203b"></script>
+  <script src="js/app.js?v=20261203b"></script>
+</body>
+</html>

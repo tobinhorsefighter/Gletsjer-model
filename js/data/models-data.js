@@ -1322,6 +1322,61 @@ window.GEO_ATLAS_DATA = {
           focusLocationId: 'kus-baai'
         }
       ]
+    },
+
+    {
+      id: 'aanslibbingskust',
+      plate: 'Plaat 08',
+      title: 'Aanslibbingskust (La Dune du Pilat)',
+      subtitle: 'Sedimentatie, kustaanwas, duinvorming & duinmigratie',
+      shortDesc: 'Ontdek in een grote ruimtelijke 3D-kustomgeving hoe sedimentaanvoer, aanslibbing, windtransport en duinmigratie La Dune du Pilat vormgeven.',
+      difficulty: 'Onderbouw',
+      theme: 'Exogene krachten',
+      region: 'Bassin d’Arcachon · La Dune du Pilat (Frankrijk)',
+      coordinates: '44°35′N 1°12′W',
+      scale: '1 : 10.000',
+      continents: ['europa'],
+      mapPin: { x: 494, y: 126, label: 'La Dune du Pilat' },
+      previewImage: 'assets/previews/aanslibbingskust.jpg',
+      cardLayout: 'standard',
+      directSimUrl: 'aanslibbingskust-3d/index.html?v=20261203b',
+      externalAppUrl: 'aanslibbingskust-3d/index.html?v=20261203b',
+      externalAppLabel: 'Open in nieuw tabblad',
+      overview: [
+        'Een aanslibbingskust ontstaat wanneer rivieren en zeestromingen meer sediment aanvoeren en afzetten dan golven kunnen wegslijten. Hierdoor groeit het strand geleidelijk zeewaarts en ontstaat een brede, zandige kustzone.',
+        'Wanneer het droge strandzand door aanlandige wind landinwaarts wordt geblazen, hoopt het zich op tot steeds grotere kustduinen. Bij La Dune du Pilat in Zuidwest-Frankrijk beweegt deze gigantische duin nog altijd langzaam landinwaarts over het achterliggende dennenbos.'
+      ],
+      caseStudy: 'La Dune du Pilat (ca. 105 m hoog en bijna 3 km lang) is het hoogste duin van Europa en verplaatst zich door aanlandige westenwind jaarlijks 1 tot 5 meter richting het Forêt des Landes.',
+      learningGoals: [
+        'Uitleggen hoe rivieren en zeestromingen sediment aanvoeren naar de kust.',
+        'Beschrijven waarom sediment wordt afgezet wanneer water energie verliest.',
+        'Verklaren hoe de kust door aanslibbing geleidelijk zeewaarts groeit.',
+        'Uitleggen hoe wind zand landinwaarts verplaatst waardoor duinen ontstaan en migreren.'
+      ],
+      glossary: [
+        {
+          term: 'Aanslibbingskust',
+          def: 'Een kust waar meer sediment wordt afgezet dan afgevoerd, waardoor de kustlijn zeewaarts groeit.',
+          focusLocationId: 'aan-aanslibbing'
+        },
+        {
+          term: 'Sedimentaanvoer',
+          def: 'Toevoer van zand en slib naar de kustzone door rivieren en zeestromingen.',
+          focusLocationId: 'aan-sediment'
+        },
+        {
+          term: 'Duinmigratie',
+          def: 'Langzame landinwaartse verplaatsing van een duin door zandtransport over de kam.',
+          focusLocationId: 'aan-migratie'
+        },
+        {
+          term: 'Afschuivingswand',
+          def: 'De steile, windluwe landzijde van een duin waarlangs zand omlaag schuift en bos kan bedekken.',
+          focusLocationId: 'aan-bos'
+        }
+      ],
+      locations: [],
+      timeline: []
     }
   ]
 };
