@@ -7,7 +7,7 @@ window.GEO_ATLAS_DATA = {
     {
       id: 'all',
       name: 'Wereldwijd overzicht',
-      subtitle: 'Alle zes interactieve 3D-modellen',
+      subtitle: 'Alle zeven interactieve 3D-modellen',
       viewBox: [0, 0, 1000, 500],
       description: 'Selecteer een continent op de kaart om direct naar de bijbehorende geologische en klimatologische 3D-modellen in te zoomen.'
     },
@@ -1137,6 +1137,189 @@ window.GEO_ATLAS_DATA = {
           cameraPos: [2.0, -2.6, 5.8],
           cameraTarget: [0.0, -0.3, 0.0],
           focusLocationId: 'kli-zuid'
+        }
+      ]
+    },
+
+    {
+      id: 'kustvormen',
+      plate: 'Plaat 07',
+      workInProgress: true,
+      title: 'Klifkust (Afbraakkust)',
+      subtitle: 'Golfslag, brandingsnis, klifinstorting & abrasieplatform',
+      shortDesc: 'Volg stap voor stap hoe golfslag een steile rotskust uitholt tot een brandingsnis, de klif laat instorten en de kustlijn landinwaarts doet terugwijken.',
+      difficulty: 'Onderbouw',
+      theme: 'Exogene krachten',
+      region: 'Normandië (Étretat) & Krijtkliffen van Dover',
+      coordinates: '49°42′N 0°12′O',
+      scale: '1 : 5.000',
+      continents: ['europa', 'noord-amerika', 'oceanie', 'azie'],
+      mapPin: { x: 500, y: 112, label: 'Étretat / Klifkust' },
+      previewImage: 'assets/previews/klifkust.jpg',
+      cardLayout: 'standard',
+      directSimUrl: 'afbraakkust-3d/index.html',
+      externalAppUrl: 'afbraakkust-3d/index.html',
+      externalAppLabel: 'Open in nieuw tabblad',
+      overview: [
+        'Kustlandschappen worden voortdurend gevormd door de wisselwerking tussen afbraak (mariene erosie) en opbouw (sedimentatie). Langs steile rotskusten slaan golven met grote kracht tegen de voet van het gesteente, waardoor een brandingsnis ontstaat en de bovenliggende klif geleidelijk instort.',
+        'Waar zeestromingen langs de kust vertragen — bijvoorbeeld bij een baai — bezinkt meegevoerd zand. Zo groeien stranden, schoorwallen (landtongen) en lagunes aan, terwijl aanlandige wind fijn strandzand opstuift tot begroeide kustduinen.'
+      ],
+      caseStudy: 'De krijtkliffen van Étretat in Normandië tonen klassieke afbraakvormen zoals brandingsbogen en brandingspilaren, terwijl de Nederlandse Noordzeekust een schoolvoorbeeld is van een aanslibbings- en duinkust.',
+      learningGoals: [
+        'Het verschil tussen een afbraakkust (klifkust) en een opbouwkust (strand- en duinkust) uitleggen.',
+        'De volgorde van mariene erosie beschrijven: brandingsnis → grot → brandingsboog → brandingspilaar.',
+        'Verklaren hoe het abrasieplatform ontstaat naarmate de klif landinwaarts terugwijkt.',
+        'Begrijpen hoe kuststroming en wind samen schoorwallen, lagunes en duinen opbouwen.'
+      ],
+      glossary: [
+        {
+          term: 'Afbraakkust',
+          def: 'Steile rots- of klifkust waar golfslag en erosie sneller gesteente wegslaan dan er wordt aangevoerd.',
+          focusLocationId: 'kus-klif'
+        },
+        {
+          term: 'Brandingsnis',
+          def: 'Uitgeholde inkeping aan de voet van een klif op zeeniveau door het voortdurend beuken van golven en stenen.',
+          focusLocationId: 'kus-nis'
+        },
+        {
+          term: 'Abrasieplatform',
+          def: 'Vlakke, bij eb zichtbare rotsplaat voor de voet van een terugwijkende klif.',
+          focusLocationId: 'kus-nis'
+        },
+        {
+          term: 'Brandingsboog & pilaar',
+          def: 'Een doorgebroken zeegrot (boog) waarvan het dak uiteindelijk instort, zodat een vrijstaande rotspilaar achterblijft.',
+          focusLocationId: 'kus-boog'
+        },
+        {
+          term: 'Schoorwal',
+          def: 'Smalle, door kuststroming opgebouwde zandtong die voor een baai uitgroeit en vaak een lagune afsluit.',
+          focusLocationId: 'kus-baai'
+        },
+        {
+          term: 'Duinvorming',
+          def: 'Opstuiving van droog strandzand door aanlandige wind, vastgehouden door helmgras en kustvegetatie.',
+          focusLocationId: 'kus-duin'
+        }
+      ],
+      locations: [
+        {
+          id: 'kus-klif',
+          index: '01',
+          name: 'Gelaagde klifkust',
+          position: [-2.4, 1.45, -0.8],
+          cameraPos: [-5.8, 3.8, 4.8],
+          cameraTarget: [-2.1, 0.9, -0.5],
+          summary: 'Steile kustwand opgebouwd uit horizontale lagen kalk- en zandsteen.',
+          details: 'Naarmate de voet van de klif wordt ondermijnd door golfslag, verliest de bovenliggende gesteentelaag zijn steun en stort omlaag. Zo wijkt de hele kustlijn stap voor stap landinwaarts terug.',
+          metrics: [
+            { label: 'Kusttype', value: 'Afbraakkust' },
+            { label: 'Terugwijking', value: '0,1 – 1,5 m / jaar' },
+            { label: 'Gesteente', value: 'Krijt- & zandsteen' }
+          ]
+        },
+        {
+          id: 'kus-nis',
+          index: '02',
+          name: 'Brandingsnis & abrasieplatform',
+          position: [-1.75, 0.28, 0.85],
+          cameraPos: [-3.8, 2.2, 5.4],
+          cameraTarget: [-1.6, 0.25, 0.6],
+          summary: 'Inkeping op golfhoogte met daarvoor een vlak weggeschuurd rotsplateau.',
+          details: 'Zand en kiezels die door de branding worden opgetild werken als schuurmiddel tegen de klifvoet. Wat na het terugwijken van de klif onder water overblijft is een vlak abrasieplatform.',
+          metrics: [
+            { label: 'Erosiezone', value: 'Tussen eb & vloed' },
+            { label: 'Proces', value: 'Golfslag & abrasie' },
+            { label: 'Zichtbaar', value: 'Vooral bij laagwater' }
+          ]
+        },
+        {
+          id: 'kus-boog',
+          index: '03',
+          name: 'Brandingsboog & brandingspilaar',
+          position: [-0.35, 0.55, 1.35],
+          cameraPos: [0.8, 2.5, 6.0],
+          cameraTarget: [-0.35, 0.4, 1.0],
+          summary: 'Natuurlijke rotsboog en vrijstaande pilaar als restanten van de vroegere kaap.',
+          details: 'Zwakke spleten in een vooruitstekende rotspunt worden aan beide zijden uitgehold tot een zeegrot en daarna een boog. Stort het dak van de boog in, dan blijft een losse brandingspilaar in zee staan.',
+          metrics: [
+            { label: 'Stadium', value: 'Grot → boog → pilaar' },
+            { label: 'Voorbeeld', value: 'Étretat / Twelve Apostles' },
+            { label: 'Hoogte', value: '15 – 60 m' }
+          ]
+        },
+        {
+          id: 'kus-baai',
+          index: '04',
+          name: 'Baai, schoorwal & lagune',
+          position: [2.0, 0.16, 0.85],
+          cameraPos: [5.4, 3.6, 5.2],
+          cameraTarget: [1.6, 0.1, 0.5],
+          summary: 'Opbouwkust waar kuststroming een gebogen zandtong voor de baai legt.',
+          details: 'Waar het reliëf wijkt, neemt de golfenergie af en zakt meegevoerd zand naar de bodem. De aangroeiende schoorwal sluit het kalme water erachter deels af tot een ondiepe lagune.',
+          metrics: [
+            { label: 'Dominant proces', value: 'Sedimentatie' },
+            { label: 'Transport', value: 'Langs- & brandingsstroom' },
+            { label: 'Materiaal', value: 'Fijn kustzand' }
+          ]
+        },
+        {
+          id: 'kus-duin',
+          index: '05',
+          name: 'Kustduinen & begroeiing',
+          position: [1.35, 1.05, -1.35],
+          cameraPos: [4.6, 3.8, -4.6],
+          cameraTarget: [1.0, 0.7, -1.0],
+          summary: 'Door zeewind opgestoven zandruggen vastgelegd door helmgras en dennen.',
+          details: 'Bij laagwater droogt het brede zandstrand op en blaast aanlandige wind zandkorrels landinwaarts. Achter pionierplanten zoals helmgras blijft het zand hangen en groeien hoge zeeweringen.',
+          metrics: [
+            { label: 'Vormer', value: 'Eolisch (wind)' },
+            { label: 'Vegetatie', value: 'Helmgras & kustbos' },
+            { label: 'Functie', value: 'Natuurlijke kustverdediging' }
+          ]
+        }
+      ],
+      timeline: [
+        {
+          step: 1,
+          period: 'Fase I · Jonge kaap',
+          title: 'Golfslag langs oorspronkelijke rotskaap',
+          description: 'Oceaangolven concentreren hun energie op de vooruitstekende rotspunt en beginnen scheuren op zeeniveau uit te slijten tot een brandingsnis.',
+          stateValue: 0.15,
+          cameraPos: [-5.4, 3.6, 5.8],
+          cameraTarget: [-1.2, 0.6, 0.2],
+          focusLocationId: 'kus-klif'
+        },
+        {
+          step: 2,
+          period: 'Fase II · Uitholling',
+          title: 'Vorming van brandingsnis en zeegrot',
+          description: 'Door het voortdurende schuren van golven en stenen ontstaat een diepe nis. De bovenkant van de klif raakt ondermijnd en het eerste abrasieplatform wordt zichtbaar.',
+          stateValue: 0.45,
+          cameraPos: [-3.6, 2.4, 6.2],
+          cameraTarget: [-1.4, 0.35, 0.6],
+          focusLocationId: 'kus-nis'
+        },
+        {
+          step: 3,
+          period: 'Fase III · Doorbraak & zandtransport',
+          title: 'Brandingsboog en groeiende schoorwal',
+          description: 'De zeegrot breekt door tot een natuurlijke rotsboog, terwijl vrijgekomen zand langs de baai wordt afgezet tot een steeds langere schoorwal.',
+          stateValue: 0.78,
+          cameraPos: [2.2, 3.4, 6.6],
+          cameraTarget: [0.2, 0.35, 0.6],
+          focusLocationId: 'kus-boog'
+        },
+        {
+          step: 4,
+          period: 'Fase IV · Rijpe kust',
+          title: 'Brandingspilaar, lagune en duinenrij',
+          description: 'De vrijstaande brandingspilaar getuigt van de vroegere kustlijn. In de beschutte baai omsluit de schoorwal een kalme lagune voor de begroeide duinen.',
+          stateValue: 1.0,
+          cameraPos: [5.8, 4.2, 6.0],
+          cameraTarget: [0.4, 0.3, 0.0],
+          focusLocationId: 'kus-baai'
         }
       ]
     }

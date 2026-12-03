@@ -471,7 +471,8 @@ window.GeoWorldMap = (function () {
     'gletsjers': { lon: 8.1, lat: 46.4, dx: -7, dy: 8, anchor: 'end', hideWorldLabel: true },
     'karstlandschappen': { lon: 14.3, lat: 45.7, dx: 7, dy: 5, anchor: 'start', hideWorldLabel: true },
     'zuid-limburg': { lon: 5.8, lat: 50.8, dx: 7, dy: -4, anchor: 'start', hideWorldLabel: true },
-    'klimaatzones': { lon: 18.0, lat: 0.5, dx: 7, dy: 3, anchor: 'start' }
+    'klimaatzones': { lon: 18.0, lat: 0.5, dx: 7, dy: 3, anchor: 'start' },
+    'kustvormen': { lon: 0.2, lat: 49.7, dx: -7, dy: 6, anchor: 'end', hideWorldLabel: true }
   };
 
   function easeOutCubic(t) {

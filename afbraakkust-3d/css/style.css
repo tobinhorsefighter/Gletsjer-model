@@ -1,0 +1,945 @@
+/* ==========================================================================
+   Afbraakkust 3D — Rustige educatieve vormgeving (Aardrijkskunde VO)
+   Natuurlijk kustpalet, hoge leesbaarheid op desktop en Chromebook (1366x768)
+   ========================================================================== */
+
+:root {
+  --bg-sky: #dce6ec;
+  --panel-bg: rgba(248, 246, 240, 0.91);
+  --panel-solid: #f7f4ec;
+  --panel-subtle: #ede8dc;
+  --border-soft: rgba(42, 46, 48, 0.16);
+  --border-strong: rgba(42, 46, 48, 0.32);
+
+  --ink-primary: #1f2528;
+  --ink-secondary: #434c50;
+  --ink-muted: #6a7378;
+
+  --accent-sea: #27586b;
+  --accent-sea-dark: #1d4454;
+  --accent-sea-soft: rgba(39, 88, 107, 0.11);
+  --accent-sand: #9e8259;
+  --accent-sand-soft: rgba(158, 130, 89, 0.15);
+  --accent-cliff: #6d5c4a;
+  --accent-grass: #4d674d;
+
+  --shadow-panel: 0 8px 26px rgba(24, 34, 40, 0.11), 0 1px 3px rgba(24, 34, 40, 0.06);
+  --radius-panel: 8px;
+  --radius-btn: 6px;
+
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-sky);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+#app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+#scene-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+#scene-canvas.is-dragging {
+  cursor: grabbing;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Algemene panelen & knoppen
+   ========================================================================== */
+.ui-panel {
+  background: var(--panel-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+.ui-btn {
+  appearance: none;
+  border: 1px solid var(--border-soft);
+  background: rgba(255, 255, 255, 0.65);
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  padding: 6px 11px;
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  white-space: nowrap;
+}
+
+.ui-btn:hover {
+  background: #ffffff;
+  border-color: var(--border-strong);
+  color: var(--ink-primary);
+}
+
+.ui-btn.is-active {
+  background: var(--accent-sea);
+  border-color: var(--accent-sea);
+  color: #f7f9fa;
+}
+
+.ui-btn.is-active:hover {
+  background: var(--accent-sea-dark);
+}
+
+/* ==========================================================================
+   Bovenbalk
+   ========================================================================== */
+#top-bar {
+  position: fixed;
+  top: 12px;
+  left: 14px;
+  right: 14px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 8px 14px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  background: var(--accent-sea-soft);
+  border: 1px solid rgba(39, 88, 107, 0.24);
+  color: var(--accent-sea);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.brand-text h1 {
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.brand-text .subtitle {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.metrics-strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 12px;
+  background: rgba(235, 231, 221, 0.65);
+  border: 1px solid rgba(42, 46, 48, 0.1);
+  border-radius: 6px;
+}
+
+.metric-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.metric-label {
+  font-size: 0.64rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+}
+
+.metric-value {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.metric-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--border-soft);
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ==========================================================================
+   Informatiepaneel (links)
+   ========================================================================== */
+#info-panel {
+  position: fixed;
+  top: 74px;
+  left: 14px;
+  width: 328px;
+  max-height: calc(100vh - 208px);
+  overflow-y: auto;
+  z-index: 25;
+  padding: 15px 16px 16px;
+  transition: transform 0.24s ease, opacity 0.24s ease;
+  user-select: text;
+}
+
+#info-panel.is-collapsed {
+  transform: translateX(-360px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.phase-badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--accent-sea);
+  background: var(--accent-sea-soft);
+  border: 1px solid rgba(39, 88, 107, 0.2);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.phase-epoch {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+}
+
+#phase-title {
+  font-family: var(--font-serif);
+  font-size: 1.32rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.2;
+  margin-bottom: 8px;
+}
+
+.phase-summary {
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--ink-primary);
+  line-height: 1.48;
+  padding-left: 10px;
+  border-left: 3px solid var(--accent-sea);
+  margin-bottom: 13px;
+}
+
+.panel-section {
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(42, 46, 48, 0.1);
+}
+
+.section-heading {
+  font-size: 0.71rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+  margin-bottom: 6px;
+}
+
+.phase-detail {
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+  line-height: 1.54;
+}
+
+.phase-points {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.phase-points li {
+  position: relative;
+  padding-left: 14px;
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+  line-height: 1.42;
+}
+
+.phase-points li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent-sand);
+}
+
+.term-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.term-chip {
+  appearance: none;
+  border: 1px solid rgba(109, 92, 74, 0.25);
+  background: rgba(235, 229, 217, 0.7);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 500;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.term-chip:hover,
+.term-chip.is-selected {
+  background: var(--accent-sea);
+  border-color: var(--accent-sea);
+  color: #ffffff;
+}
+
+.term-callout {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid rgba(39, 88, 107, 0.28);
+  box-shadow: 0 3px 10px rgba(24, 34, 40, 0.07);
+}
+
+.term-callout-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.term-callout-header strong {
+  font-size: 0.82rem;
+  color: var(--accent-sea-dark);
+}
+
+.icon-close {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 3px;
+}
+
+.icon-close:hover {
+  color: var(--ink-primary);
+}
+
+#term-callout-body {
+  font-size: 0.79rem;
+  color: var(--ink-secondary);
+  line-height: 1.48;
+}
+
+/* ==========================================================================
+   Camerastandpunten (rechtsboven)
+   ========================================================================== */
+#camera-dock {
+  position: fixed;
+  top: 74px;
+  right: 14px;
+  z-index: 25;
+  width: 184px;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.dock-label {
+  font-size: 0.66rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+}
+
+.cam-preset-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.cam-btn {
+  appearance: none;
+  border: 1px solid var(--border-soft);
+  background: rgba(255, 255, 255, 0.68);
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 5px 6px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.cam-btn:hover {
+  background: #ffffff;
+  border-color: var(--border-strong);
+  color: var(--ink-primary);
+}
+
+.cam-btn.is-active {
+  background: var(--accent-sea);
+  border-color: var(--accent-sea);
+  color: #ffffff;
+}
+
+.zoom-row {
+  display: flex;
+  gap: 5px;
+}
+
+.mini-btn {
+  appearance: none;
+  border: 1px solid var(--border-soft);
+  background: rgba(255, 255, 255, 0.68);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  height: 27px;
+  min-width: 28px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.mini-btn:hover {
+  background: #ffffff;
+  border-color: var(--border-strong);
+}
+
+.mini-btn-wide {
+  flex: 1;
+  font-size: 0.71rem;
+  font-weight: 500;
+}
+
+.nav-hint {
+  font-size: 0.65rem;
+  color: var(--ink-muted);
+  line-height: 1.35;
+  padding-top: 3px;
+  border-top: 1px solid rgba(42, 46, 48, 0.08);
+}
+
+/* ==========================================================================
+   3D-Geprojecteerde educatieve labels
+   ========================================================================== */
+#labels-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.coast-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -100%);
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: opacity 0.25s ease;
+  will-change: transform, opacity;
+}
+
+.coast-label.is-hidden-label {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.coast-label-pill {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(31, 37, 40, 0.25);
+  background: rgba(250, 248, 243, 0.93);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow: 0 3px 10px rgba(20, 30, 36, 0.16);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.coast-label-pill:hover {
+  background: #ffffff;
+  border-color: var(--accent-sea);
+  transform: translateY(-1px);
+}
+
+.coast-label.is-emphasized .coast-label-pill {
+  background: var(--accent-sea);
+  border-color: #ffffff;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(29, 68, 84, 0.34);
+}
+
+.coast-label-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-sea);
+  flex-shrink: 0;
+}
+
+.coast-label.is-emphasized .coast-label-dot {
+  background: #e9d9b4;
+}
+
+.coast-label-stem {
+  width: 1.5px;
+  height: 18px;
+  background: linear-gradient(to bottom, rgba(31, 37, 40, 0.65), rgba(31, 37, 40, 0.2));
+}
+
+.coast-label-anchor {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #faf8f3;
+  border: 2px solid var(--accent-sea);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+}
+
+/* ==========================================================================
+   Onderste tijdlijn & bediening
+   ========================================================================== */
+#timeline-bar {
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  z-index: 30;
+  padding: 10px 14px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.timeline-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.transport-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.ctrl-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border-soft);
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 0.79rem;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+  white-space: nowrap;
+}
+
+.ctrl-btn:hover:not(:disabled) {
+  background: #ffffff;
+  border-color: var(--border-strong);
+}
+
+.ctrl-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.ctrl-primary {
+  background: var(--accent-sea);
+  border-color: var(--accent-sea);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.ctrl-primary:hover:not(:disabled) {
+  background: var(--accent-sea-dark);
+  border-color: var(--accent-sea-dark);
+  color: #ffffff;
+}
+
+.ctrl-quiet {
+  background: rgba(235, 231, 221, 0.72);
+  color: var(--ink-secondary);
+}
+
+.speed-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.speed-label {
+  font-size: 0.71rem;
+  color: var(--ink-muted);
+  margin-right: 4px;
+}
+
+.speed-btn {
+  appearance: none;
+  border: 1px solid var(--border-soft);
+  background: rgba(255, 255, 255, 0.65);
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 4px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.speed-btn.is-active {
+  background: var(--accent-sea);
+  border-color: var(--accent-sea);
+  color: #ffffff;
+}
+
+/* Tijdlijn-slider en 6 fasestappen */
+.timeline-track-area {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.slider-container {
+  position: relative;
+  height: 18px;
+  display: flex;
+  align-items: center;
+}
+
+.slider-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(42, 46, 48, 0.14);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.slider-progress-fill {
+  height: 100%;
+  width: 6%;
+  background: linear-gradient(90deg, #3c7388, #27586b);
+  border-radius: 999px;
+}
+
+#timeline-slider {
+  position: relative;
+  width: 100%;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  cursor: pointer;
+  z-index: 2;
+}
+
+#timeline-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent-sea);
+  border: 2.5px solid #faf8f3;
+  box-shadow: 0 1px 5px rgba(20, 30, 36, 0.35);
+  cursor: grab;
+}
+
+#timeline-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent-sea);
+  border: 2.5px solid #faf8f3;
+  box-shadow: 0 1px 5px rgba(20, 30, 36, 0.35);
+  cursor: grab;
+}
+
+.phase-steps {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.phase-step-btn {
+  appearance: none;
+  text-align: left;
+  border: 1px solid rgba(42, 46, 48, 0.11);
+  background: rgba(255, 255, 255, 0.56);
+  border-radius: 6px;
+  padding: 5px 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.phase-step-btn:hover {
+  background: #ffffff;
+  border-color: var(--border-strong);
+}
+
+.phase-step-btn.is-passed {
+  background: rgba(39, 88, 107, 0.08);
+  border-color: rgba(39, 88, 107, 0.22);
+}
+
+.phase-step-btn.is-current {
+  background: var(--accent-sea);
+  border-color: var(--accent-sea);
+  color: #ffffff;
+}
+
+.phase-step-num {
+  font-family: var(--font-mono);
+  font-size: 0.63rem;
+  font-weight: 600;
+  opacity: 0.72;
+}
+
+.phase-step-name {
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   Laadscherm
+   ========================================================================== */
+#loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #dbe4ea;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.45s ease;
+}
+
+#loading-overlay.is-done {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loader-box {
+  background: var(--panel-solid);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  padding: 24px 30px;
+  text-align: center;
+  box-shadow: var(--shadow-panel);
+  max-width: 340px;
+}
+
+.loader-spinner {
+  width: 30px;
+  height: 30px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  border: 3px solid rgba(39, 88, 107, 0.18);
+  border-top-color: var(--accent-sea);
+  animation: spin 0.85s linear infinite;
+}
+
+.loader-box h2 {
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  margin-bottom: 5px;
+}
+
+.loader-box p {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ==========================================================================
+   Responsief voor Chromebooks (1366x768) en smallere schermen
+   ========================================================================== */
+@media (max-height: 800px) {
+  #info-panel {
+    width: 300px;
+    top: 66px;
+    max-height: calc(100vh - 184px);
+    padding: 11px 13px 12px;
+  }
+
+  #phase-title {
+    font-size: 1.14rem;
+    margin-bottom: 6px;
+  }
+
+  .phase-summary {
+    font-size: 0.81rem;
+    margin-bottom: 9px;
+  }
+
+  .panel-section {
+    margin-top: 9px;
+    padding-top: 8px;
+  }
+
+  .phase-detail,
+  .phase-points li {
+    font-size: 0.77rem;
+    line-height: 1.42;
+  }
+
+  #timeline-bar {
+    padding: 8px 12px 9px;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 1120px) {
+  .brand-text .subtitle {
+    display: none;
+  }
+
+  .metrics-strip {
+    gap: 10px;
+    padding: 3px 9px;
+  }
+
+  #camera-dock {
+    width: 168px;
+  }
+}
+
+@media (max-width: 860px) {
+  .metrics-strip {
+    display: none;
+  }
+
+  #info-panel {
+    width: 280px;
+  }
+
+  .phase-steps {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Subtiele scrollbar in informatiepaneel */
+#info-panel::-webkit-scrollbar {
+  width: 6px;
+}
+
+#info-panel::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#info-panel::-webkit-scrollbar-thumb {
+  background: rgba(42, 46, 48, 0.22);
+  border-radius: 3px;
+}
