@@ -317,43 +317,41 @@
   };
 
   /**
-   * Bouwt de rotsplug onder de boogbrug zodat:
-   * - in Fase 1 de kaap nog massief dicht is (alleen een zwakke rotsspleet),
-   * - in Fase 2 aan de zee-/voorflank (+Z) een echte diepe donkere ZEEGROT ontstaat
-   *   terwijl de achterkant (-Z) nog dicht is,
-   * - in Fase 3 de achterwand doorbreekt en volledig verdwijnt, zodat een
-   *   echte open, doorzichtige 3D-ROTSBOOG overblijft!
+   * Bouwt de rotspluggen onder de boogbrug (met dezelfde gelaagde rotstextuur):
+   * - In Fase 1 sluiten twee zijwaartse rotsschouders + kern de ruimte volledig af (dichte kaap).
+   * - In Fase 2 slijt de kern helemaal weg zodat de ZEEGROT als echte open tunnel
+   *   dwars door de hele kolom loopt, met nog bredere rotsschouders aan beide zijkanten.
+   * - In Fase 3 slijten ook de zijwaartse schouders verder weg zodat een wijde,
+   *   hoge NATUURLIJKE BOOG overblijft.
    */
   SeaCaveArchSystem.prototype._buildCavePlugAndDarkInterior = function () {
-    // Voorste rotswand (slijt in Fase 2 weg om de grot te openen)
-    const frontPlugGeom = createSculptedRockPillar(3.6, 1.8, 3.2, 1.6, 8.2, 11.2);
-    applyStrataVertexColors(frontPlugGeom, null, 8.2, 1.5);
-    this.frontPlugMesh = new THREE.Mesh(frontPlugGeom, this.rockMat);
-    this.frontPlugMesh.position.set(this.archCenterX, -1.5, HEADLAND_Z + 1.15);
-    this.frontPlugMesh.castShadow = true;
-    this.frontPlugMesh.receiveShadow = true;
-    this.group.add(this.frontPlugMesh);
+    // Middenkern die in Fase 1 de kaap dichthoudt en in Fase 2 volledig wegslaat
+    // zodat de zeegrot helemaal door de hele kolom heen openstaat!
+    const corePlugGeom = createSculptedRockPillar(3.1, 2.75, 2.9, 2.55, 8.0, 11.2);
+    applyStrataVertexColors(corePlugGeom, null, 8.0, 1.5);
+    this.corePlugMesh = new THREE.Mesh(corePlugGeom, this.rockMat);
+    this.corePlugMesh.position.set(this.archCenterX, -1.5, HEADLAND_Z);
+    this.corePlugMesh.castShadow = true;
+    this.corePlugMesh.receiveShadow = true;
+    this.group.add(this.corePlugMesh);
 
-    // Achterste rotswand (blijft dicht in Fase 2 als achterwand van de zeegrot,
-    // en breekt in Fase 3 door zodat de grot een open boog wordt!)
-    const backPlugGeom = createSculptedRockPillar(3.7, 1.85, 3.3, 1.65, 8.2, 13.7);
-    applyStrataVertexColors(backPlugGeom, null, 8.2, 1.5);
-    this.backPlugMesh = new THREE.Mesh(backPlugGeom, this.rockMat);
-    this.backPlugMesh.position.set(this.archCenterX, -1.5, HEADLAND_Z - 1.15);
-    this.backPlugMesh.castShadow = true;
-    this.backPlugMesh.receiveShadow = true;
-    this.group.add(this.backPlugMesh);
+    // Twee zijwaartse rotsschouders binnen de opening: maken de doorlopende zeegrot in Fase 2
+    // realistisch smaller en lager, en slijten in Fase 3 weg voor een brede open boog.
+    const shoulderLGeom = createSculptedRockPillar(1.85, 2.55, 1.65, 2.35, 7.2, 13.7);
+    applyStrataVertexColors(shoulderLGeom, null, 7.2, 1.5);
+    this.shoulderLeftMesh = new THREE.Mesh(shoulderLGeom, this.rockMat);
+    this.shoulderLeftMesh.position.set(this.archCenterX - 2.35, -1.5, HEADLAND_Z);
+    this.shoulderLeftMesh.castShadow = true;
+    this.shoulderLeftMesh.receiveShadow = true;
+    this.group.add(this.shoulderLeftMesh);
 
-    // Donkere grot-uitholling (schaduwkoepel zichtbaar in de mond van de grot in Fase 2)
-    const caveGeom = new THREE.SphereGeometry(2.75, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.65);
-    const cPos = caveGeom.attributes.position;
-    for (let i = 0; i < cPos.count; i++) {
-      cPos.setXYZ(i, cPos.getX(i) * 1.12, cPos.getY(i) * 1.75, cPos.getZ(i) * 0.72);
-    }
-    caveGeom.computeVertexNormals();
-    this.caveDarkMesh = new THREE.Mesh(caveGeom, this.darkCaveMat);
-    this.caveDarkMesh.position.set(this.archCenterX, -0.35, HEADLAND_Z + 0.15);
-    this.group.add(this.caveDarkMesh);
+    const shoulderRGeom = createSculptedRockPillar(1.85, 2.55, 1.65, 2.35, 7.2, 16.4);
+    applyStrataVertexColors(shoulderRGeom, null, 7.2, 1.5);
+    this.shoulderRightMesh = new THREE.Mesh(shoulderRGeom, this.rockMat);
+    this.shoulderRightMesh.position.set(this.archCenterX + 2.35, -1.5, HEADLAND_Z);
+    this.shoulderRightMesh.castShadow = true;
+    this.shoulderRightMesh.receiveShadow = true;
+    this.group.add(this.shoulderRightMesh);
   };
 
   /**
@@ -499,8 +497,8 @@
         text: 'Zeegrot',
         termKey: 'Zeegrot',
         x: this.archCenterX,
-        y: 4.0,
-        z: HEADLAND_Z + 2.4,
+        y: 5.5,
+        z: HEADLAND_Z + 1.4,
         emphasized: progress >= 1.0 && progress < 2.0
       };
     } else if (progress < ARCH_COLLAPSE_P) {
@@ -550,34 +548,29 @@
     const innerErode = 1.0 - lateRetreat * 0.22;
     this.innerPillarMesh.scale.set(innerErode, 1.0 - lateRetreat * 0.06, innerErode);
 
-    // --- 2. FASE 1 -> 2 -> 3: DICHTE KAAP -> ZEEGROT -> OPEN NATUURLIJKE BOOG ---
-    // Fase 1->2: voorste rotsplug wijkt weg zodat de donkere zeegrot opengaat
-    const caveOpen = N.smoothstep(0.65, 1.65, p);
-    // Fase 2->3: achterste rotsplug breekt volledig door vóór Fase 3 doelpositie (p=2.65)
-    const archBreakthrough = N.smoothstep(1.92, 2.48, p);
+    // --- 2. FASE 1 -> 2 -> 3: DICHTE KAAP -> DOORLOPENDE ZEEGROT -> BREDE NATUURLIJKE BOOG ---
+    // Fase 1->2: middenkern slijt helemaal weg zodat de zeegrot dwars door de hele kolom opengaat
+    const caveBreakthrough = N.smoothstep(0.75, 1.38, p);
+    // Fase 2->3: de zijwaartse rotsschouders slijten verder weg -> brede, hoge natuurlijke boog
+    const archWidening = N.smoothstep(1.95, 2.52, p);
 
-    // Voorste plug (dicht in Fase 1, verdwijnt in Fase 2)
-    const frontScale = 1.0 - caveOpen;
-    this.frontPlugMesh.visible = frontScale > 0.04 && p < ARCH_COLLAPSE_P;
-    if (this.frontPlugMesh.visible) {
-      this.frontPlugMesh.scale.set(1.0, 0.65 + frontScale * 0.35, frontScale);
-      this.frontPlugMesh.position.z = HEADLAND_Z + 1.15 - caveOpen * 0.8;
+    const coreScale = 1.0 - caveBreakthrough;
+    this.corePlugMesh.visible = coreScale > 0.04 && p < ARCH_COLLAPSE_P;
+    if (this.corePlugMesh.visible) {
+      this.corePlugMesh.scale.set(coreScale, 0.72 + coreScale * 0.28, 1.0);
     }
 
-    // Achterste plug (vormt achterwand van de zeegrot in Fase 2, breekt volledig weg in Fase 3)
-    const backScale = 1.0 - archBreakthrough;
-    this.backPlugMesh.visible = backScale > 0.05 && p < ARCH_COLLAPSE_P;
-    if (this.backPlugMesh.visible) {
-      this.backPlugMesh.scale.set(1.0, 0.6 + backScale * 0.4, backScale);
-      this.backPlugMesh.position.z = HEADLAND_Z - 1.15 - archBreakthrough * 0.6;
-    }
+    const shoulderScale = 1.0 - archWidening;
+    const showShoulders = shoulderScale > 0.05 && p < ARCH_COLLAPSE_P;
+    this.shoulderLeftMesh.visible = showShoulders;
+    this.shoulderRightMesh.visible = showShoulders;
+    if (showShoulders) {
+      // Trekken in Fase 2->3 zijwaarts terug de pijlers in zodat de doorgang breder wordt
+      this.shoulderLeftMesh.position.x = this.archCenterX - 2.25 - archWidening * 1.45;
+      this.shoulderLeftMesh.scale.set(0.45 + shoulderScale * 0.55, 0.75 + shoulderScale * 0.25, 1.0);
 
-    // Donkere grotmond: zichtbaar in Fase 2 en verdwijnt zodra de boog volledig doorbreekt
-    const caveMouthFactor = N.smoothstep(0.35, 1.5, p) * (1.0 - N.smoothstep(1.95, 2.42, p));
-    this.caveDarkMesh.visible = caveMouthFactor > 0.03;
-    if (this.caveDarkMesh.visible) {
-      const s = 0.38 + caveMouthFactor * 0.72;
-      this.caveDarkMesh.scale.set(s, s, 0.6 + caveMouthFactor * 0.5);
+      this.shoulderRightMesh.position.x = this.archCenterX + 2.25 + archWidening * 1.45;
+      this.shoulderRightMesh.scale.set(0.45 + shoulderScale * 0.55, 0.75 + shoulderScale * 0.25, 1.0);
     }
 
     // --- 3. NIEUWE GROT AAN DE BINNENKAAP (FASE 4 -> 6) ---
@@ -598,10 +591,11 @@
       this.bridgeFallAge = -1;
       this.bridgeSplashed = false;
       this.archBridgeMesh.visible = true;
-      // In Fase 3 wordt de brug heel subtiel dunner/verweerder vlak voor instorting
-      const thin = N.smoothstep(2.1, 3.2, p);
-      this.archBridgeMesh.scale.set(1.0, 1.0 - thin * 0.05, 1.0 - thin * 0.14);
-      this.archBridgeMesh.position.set(this.archCenterX, thin * 0.25, HEADLAND_Z);
+      // In Fase 2 ligt het grotdak iets lager (smalle/lagere zeegrot); in Fase 3 slijt de boog hoger en slanker uit
+      const thin = N.smoothstep(2.0, 3.2, p);
+      const caveRoofDrop = (1.0 - archWidening) * 1.15;
+      this.archBridgeMesh.scale.set(1.0, 1.0 - thin * 0.06, 1.0 - thin * 0.14);
+      this.archBridgeMesh.position.set(this.archCenterX, thin * 0.35 - caveRoofDrop, HEADLAND_Z);
 
       // Verberg de vallende boogblokken
       for (let i = 0; i < this.archBoulders.length; i++) {
