@@ -18,6 +18,7 @@ $MimeTypes = @{
   ".ico"  = "image/x-icon"
 }
 
+[System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
 [System.Net.ServicePointManager]::DefaultConnectionLimit = 16
 $WbCache = @{}
 
@@ -31,9 +32,14 @@ try {
     $Response = $Context.Response
 
     $RelPath = $Request.Url.AbsolutePath.TrimStart('/')
-    if ($RelPath.StartsWith("api/worldbank/")) {
-      $WbSubPath = $Request.Url.PathAndQuery.Substring("/api/worldbank".Length)
-      $WbUrl = "https://api.worldbank.org/v2$WbSubPath"
+    if ($RelPath.StartsWith("api/worldbank/") -or $RelPath.StartsWith("api/data360/")) {
+      if ($RelPath.StartsWith("api/data360/")) {
+        $SubPath = $Request.Url.PathAndQuery.Substring("/api/data360".Length)
+        $WbUrl = "https://data360api.worldbank.org/data360$SubPath"
+      } else {
+        $WbSubPath = $Request.Url.PathAndQuery.Substring("/api/worldbank".Length)
+        $WbUrl = "https://api.worldbank.org/v2$WbSubPath"
+      }
       try {
         if ($WbCache.ContainsKey($WbUrl)) {
           $WbBytes = $WbCache[$WbUrl]

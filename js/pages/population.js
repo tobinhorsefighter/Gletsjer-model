@@ -6,8 +6,10 @@
 (function () {
   'use strict';
 
+  const DATA360_BASE = 'https://data360api.worldbank.org/data360/data';
   const WB_BASE = 'https://api.worldbank.org/v2';
   const IS_LOCALHOST = /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+  const FETCH_TIMEOUT_MS = 12000;
 
   const REGION_NL = {
     ECS: 'Europa & Centraal-Azië',
@@ -83,6 +85,10 @@
     isoNlNames: {},          // iso3 -> Dutch name from Natural Earth
     indicatorLatest: {},     // indicatorId -> { iso3: { value, year } }
     seriesCache: {},         // `${iso3}_${indicatorId}` -> [{ year, value }]
+    inFlightLatest: {},      // indicatorId -> Promise
+    inFlightSeries: {},      // `${iso3}_${indicatorId}` -> Promise
+    profileSeq: 0,
+    chartSeq: 0,
     activeMapIndicator: 'SP.POP.TOTL',
     primaryIso: 'WLD',
     compareIso: '',
@@ -110,18 +116,65 @@
     });
   }
 
-  async function wbFetch(endpoint) {
-    // On localhost (start-server.ps1), try same-origin live proxy first and fall back to direct API (for VS Code Live Server / GitHub Pages)
+  async function fetchJsonWithTimeout(url, timeoutMs = FETCH_TIMEOUT_MS) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      const res = await fetch(url, controller ? { signal: controller.signal } : undefined);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  function toData360Indicator(indicatorId) {
+    return `WB_WDI_${indicatorId.replace(/\./g, '_')}`;
+  }
+
+  async function fetchData360Page(queryString) {
+    // Data360 API serves Access-Control-Allow-Origin: * directly; fall back to local proxy only if direct fails
     const urls = IS_LOCALHOST
-      ? [`/api/worldbank${endpoint}`, `${WB_BASE}${endpoint}`]
+      ? [`${DATA360_BASE}?${queryString}`, `/api/data360/data?${queryString}`]
+      : [`${DATA360_BASE}?${queryString}`];
+
+    let lastErr = null;
+    for (const url of urls) {
+      try {
+        const json = await fetchJsonWithTimeout(url, FETCH_TIMEOUT_MS);
+        if (json && Array.isArray(json.value)) return json;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr || new Error('World Bank Data360 API request failed');
+  }
+
+  async function fetchData360Rows(baseQuery, maxPages = 3) {
+    const allRows = [];
+    let skip = 0;
+    for (let page = 0; page < maxPages; page++) {
+      const qs = skip > 0 ? `${baseQuery}&skip=${skip}` : baseQuery;
+      const json = await fetchData360Page(qs);
+      const batch = json.value || [];
+      allRows.push(...batch);
+      const total = Number(json.count || 0);
+      if (batch.length === 0 || allRows.length >= total) break;
+      skip += batch.length;
+    }
+    return allRows;
+  }
+
+  async function wbFetch(endpoint) {
+    // Secondary fallback to classic World Bank API v2 (direct CORS first, local proxy fallback)
+    const urls = IS_LOCALHOST
+      ? [`${WB_BASE}${endpoint}`, `/api/worldbank${endpoint}`]
       : [`${WB_BASE}${endpoint}`];
 
     let lastErr = null;
     for (const url of urls) {
       try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`World Bank API HTTP ${res.status}`);
-        const json = await res.json();
+        const json = await fetchJsonWithTimeout(url, 9000);
         if (Array.isArray(json) && json.length > 1) return json[1] || [];
       } catch (err) {
         lastErr = err;
@@ -130,31 +183,128 @@
     throw lastErr || new Error('World Bank API request failed');
   }
 
+  function getRecentYearsParam() {
+    const cur = new Date().getFullYear();
+    return [cur - 3, cur - 2, cur - 1, cur].join(',');
+  }
+
   async function fetchIndicatorLatestAll(indicatorId) {
     if (state.indicatorLatest[indicatorId]) return state.indicatorLatest[indicatorId];
-    // Narrowing to 2018:2025 with mrnev=1 avoids scanning 1960-2017 and makes World Bank API much faster
-    const rows = await wbFetch(`/country/all/indicator/${indicatorId}?format=json&date=2018:2025&mrnev=1&per_page=350`);
-    const map = {};
-    rows.forEach((r) => {
-      const iso = r.countryiso3code;
-      if (iso && r.value !== null && r.value !== undefined) {
-        map[iso] = { value: Number(r.value), year: r.date };
+    if (state.inFlightLatest[indicatorId]) return state.inFlightLatest[indicatorId];
+
+    const promise = (async () => {
+      const map = {};
+
+      // Primary: World Bank Data360 API (fast, live, CORS-enabled)
+      try {
+        const indCode = toData360Indicator(indicatorId);
+        const yearsParam = getRecentYearsParam();
+        const rows = await fetchData360Rows(
+          `DATABASE_ID=WB_WDI&INDICATOR=${encodeURIComponent(indCode)}&TIME_PERIOD=${yearsParam}`,
+          3
+        );
+        rows.forEach((r) => {
+          if (r.SEX && r.SEX !== '_T') return;
+          const iso = r.REF_AREA;
+          if (!iso || r.OBS_VALUE === null || r.OBS_VALUE === undefined || r.OBS_VALUE === '') return;
+          const val = Number(r.OBS_VALUE);
+          const yr = String(r.TIME_PERIOD || '');
+          if (!Number.isFinite(val) || !yr) return;
+          if (!map[iso] || Number(yr) > Number(map[iso].year)) {
+            map[iso] = { value: val, year: yr };
+          }
+        });
+      } catch (_) {
+        // Fall through to classic API v2 fallback
       }
-    });
-    state.indicatorLatest[indicatorId] = map;
-    return map;
+
+      // Fallback: Classic World Bank API v2
+      if (Object.keys(map).length === 0) {
+        const rows = await wbFetch(`/country/all/indicator/${indicatorId}?format=json&mrnev=1&per_page=350`);
+        rows.forEach((r) => {
+          const iso = r.countryiso3code;
+          if (iso && r.value !== null && r.value !== undefined) {
+            const val = Number(r.value);
+            if (Number.isFinite(val)) {
+              map[iso] = { value: val, year: String(r.date) };
+            }
+          }
+        });
+      }
+
+      if (Object.keys(map).length === 0) {
+        throw new Error(`No data returned for ${indicatorId}`);
+      }
+
+      state.indicatorLatest[indicatorId] = map;
+      return map;
+    })();
+
+    state.inFlightLatest[indicatorId] = promise;
+    try {
+      return await promise;
+    } finally {
+      delete state.inFlightLatest[indicatorId];
+    }
   }
 
   async function fetchCountrySeries(iso3, indicatorId) {
     const key = `${iso3}_${indicatorId}`;
     if (state.seriesCache[key]) return state.seriesCache[key];
-    const rows = await wbFetch(`/country/${iso3}/indicator/${indicatorId}?format=json&date=1960:2025&per_page=100`);
-    const series = rows
-      .filter((r) => r.value !== null && r.value !== undefined)
-      .map((r) => ({ year: parseInt(r.date, 10), value: Number(r.value) }))
-      .sort((a, b) => a.year - b.year);
-    state.seriesCache[key] = series;
-    return series;
+    if (state.inFlightSeries[key]) return state.inFlightSeries[key];
+
+    const promise = (async () => {
+      const byYear = new Map();
+
+      // Primary: World Bank Data360 API
+      try {
+        const indCode = toData360Indicator(indicatorId);
+        const rows = await fetchData360Rows(
+          `DATABASE_ID=WB_WDI&INDICATOR=${encodeURIComponent(indCode)}&REF_AREA=${encodeURIComponent(iso3)}`,
+          2
+        );
+        rows.forEach((r) => {
+          if (r.SEX && r.SEX !== '_T') return;
+          if (r.OBS_VALUE === null || r.OBS_VALUE === undefined || r.OBS_VALUE === '') return;
+          const yr = parseInt(r.TIME_PERIOD, 10);
+          const val = Number(r.OBS_VALUE);
+          if (Number.isFinite(yr) && yr >= 1960 && Number.isFinite(val)) {
+            byYear.set(yr, val);
+          }
+        });
+      } catch (_) {
+        // Fall through to classic API v2 fallback
+      }
+
+      // Fallback: Classic World Bank API v2 (without brittle date range filter)
+      if (byYear.size === 0) {
+        const rows = await wbFetch(`/country/${encodeURIComponent(iso3)}/indicator/${indicatorId}?format=json&per_page=100`);
+        rows.forEach((r) => {
+          if (r.value === null || r.value === undefined) return;
+          const yr = parseInt(r.date, 10);
+          const val = Number(r.value);
+          if (Number.isFinite(yr) && yr >= 1960 && Number.isFinite(val)) {
+            byYear.set(yr, val);
+          }
+        });
+      }
+
+      const series = Array.from(byYear.entries())
+        .map(([year, value]) => ({ year, value }))
+        .sort((a, b) => a.year - b.year);
+
+      if (series.length > 0) {
+        state.seriesCache[key] = series;
+      }
+      return series;
+    })();
+
+    state.inFlightSeries[key] = promise;
+    try {
+      return await promise;
+    } finally {
+      delete state.inFlightSeries[key];
+    }
   }
 
   function getCountryName(iso3) {
@@ -326,6 +476,7 @@
   }
 
   async function renderCountryProfile(iso3) {
+    const seq = ++state.profileSeq;
     const nameEl = document.getElementById('profile-name');
     const regEl = document.getElementById('profile-region');
     const gridEl = document.getElementById('profile-metrics-grid');
@@ -349,6 +500,7 @@
       fetchCountrySeries(iso3, 'SP.DYN.CBRT.IN').catch(() => []),
       fetchCountrySeries(iso3, 'SP.DYN.CDRT.IN').catch(() => [])
     ]);
+    if (seq !== state.profileSeq) return;
     const latestBirth = birthSeries.length ? birthSeries[birthSeries.length - 1] : null;
     const latestDeath = deathSeries.length ? deathSeries[deathSeries.length - 1] : null;
 
@@ -402,6 +554,7 @@
   }
 
   async function renderActiveChart() {
+    const seq = ++state.chartSeq;
     const stageEl = document.getElementById('chart-stage');
     const legendEl = document.getElementById('chart-series-legend');
     const sourceEl = document.getElementById('chart-source-code');
@@ -425,6 +578,7 @@
           fetchCountrySeries(iso1, 'SP.DYN.CBRT.IN'),
           fetchCountrySeries(iso1, 'SP.DYN.CDRT.IN')
         ]);
+        if (seq !== state.chartSeq) return;
         datasets = [
           { label: `${name1} · Geboortecijfer (‰)`, color: '#214037', data: birth },
           { label: `${name1} · Sterftecijfer (‰)`, color: '#A84232', data: death }
@@ -439,10 +593,13 @@
           urban: { code: 'SP.URB.TOTL.IN.ZS', fmt: (v) => `${formatNumberNl(v, 1)}%`, unit: '% stedelijk' }
         };
         const cfg = modeMap[state.chartMode] || modeMap.population;
-        const s1 = await fetchCountrySeries(iso1, cfg.code);
+        const [s1, s2] = await Promise.all([
+          fetchCountrySeries(iso1, cfg.code),
+          iso2 ? fetchCountrySeries(iso2, cfg.code) : Promise.resolve(null)
+        ]);
+        if (seq !== state.chartSeq) return;
         datasets.push({ label: name1, color: '#122634', data: s1 });
-        if (iso2) {
-          const s2 = await fetchCountrySeries(iso2, cfg.code);
+        if (iso2 && s2) {
           datasets.push({ label: name2, color: '#B5894B', data: s2 });
         }
         yFormatter = cfg.fmt;
@@ -460,6 +617,7 @@
 
       drawSvgLineChart(stageEl, datasets, yFormatter, unitLabel, hoverReadout);
     } catch (err) {
+      if (seq !== state.chartSeq) return;
       stageEl.innerHTML = '<div class="pop-loading-note">Kon de tijdreeks niet laden van World Bank. Probeer een ander land of ververs de pagina.</div>';
     }
   }
@@ -869,6 +1027,35 @@
     });
   }
 
+  async function loadCountriesDirectory() {
+    const bundled = window.WB_COUNTRIES_DIRECTORY;
+    if (bundled && typeof bundled === 'object') {
+      Object.entries(bundled).forEach(([iso3, tuple]) => {
+        if (!Array.isArray(tuple) || tuple.length < 2) return;
+        const [name, regionId] = tuple;
+        state.countriesMap[iso3] = {
+          iso3,
+          name,
+          regionId,
+          regionName: REGION_NL[regionId] || regionId
+        };
+      });
+      return;
+    }
+
+    // Fallback to live API v2 country directory if local directory script is unavailable
+    const countriesRaw = await wbFetch('/country?format=json&per_page=400');
+    countriesRaw.forEach((c) => {
+      if (!c.id || !c.region || c.region.id === 'NA') return;
+      state.countriesMap[c.id] = {
+        iso3: c.id,
+        name: c.name,
+        regionId: c.region.id,
+        regionName: REGION_NL[c.region.id] || c.region.value
+      };
+    });
+  }
+
   async function init() {
     if (window.GeoHeroRelief) window.GeoHeroRelief.init();
     buildChoroplethSvg();
@@ -877,40 +1064,31 @@
     const syncEl = document.getElementById('wb-sync-status');
 
     try {
-      // Phase 1: Load countries + Total Population FIRST so the map, KPI and table appear immediately!
-      const [countriesRaw] = await Promise.all([
-        wbFetch('/country?format=json&per_page=400'),
-        fetchIndicatorLatestAll('SP.POP.TOTL')
-      ]);
+      // Load countries directory immediately so dropdowns & names are ready right away
+      await loadCountriesDirectory();
+      populateCountrySelects();
 
-      countriesRaw.forEach((c) => {
-        if (!c.id || !c.region || c.region.id === 'NA') return;
-        state.countriesMap[c.id] = {
-          iso3: c.id,
-          name: c.name,
-          regionId: c.region.id,
-          regionName: REGION_NL[c.region.id] || c.region.value
-        };
+      // Phase 1: Load Total Population + default World chart & profile in parallel!
+      const popPromise = fetchIndicatorLatestAll('SP.POP.TOTL').then(async () => {
+        updateGlobalKpis();
+        await updateChoroplethIndicator('SP.POP.TOTL');
+        renderCountriesTable();
       });
 
-      populateCountrySelects();
-      updateGlobalKpis();
-      await updateChoroplethIndicator('SP.POP.TOTL');
-      renderCountriesTable();
+      const secondaryIds = ['SP.POP.GROW', 'SP.DYN.LE00.IN', 'SP.URB.TOTL.IN.ZS', 'EN.POP.DNST', 'SP.DYN.TFRT.IN'];
+      const secondaryPromises = secondaryIds.map((id) =>
+        fetchIndicatorLatestAll(id)
+          .then(() => {
+            updateGlobalKpis();
+            renderCountriesTable();
+          })
+          .catch(() => {})
+      );
 
-      // Phase 2: Load remaining demographic indicators progressively (resilient to any single slow endpoint)
-      const secondaryIds = ['SP.POP.GROW', 'SP.DYN.LE00.IN', 'SP.URB.TOTL.IN.ZS', 'EN.POP.DNST'];
-      for (const id of secondaryIds) {
-        try {
-          await fetchIndicatorLatestAll(id);
-          updateGlobalKpis();
-          renderCountriesTable();
-        } catch (_) {
-          // Continue cleanly if one indicator times out
-        }
-      }
+      // Start chart & profile immediately instead of waiting behind all table indicators
+      const profilePromise = selectPrimaryCountry('WLD', false);
 
-      await selectPrimaryCountry('WLD', false);
+      await Promise.all([popPromise, profilePromise, ...secondaryPromises]);
 
       if (syncEl) {
         const now = new Date();
@@ -918,10 +1096,22 @@
         syncEl.textContent = `Live gesynchroniseerd (${tijd})`;
       }
     } catch (err) {
-      if (syncEl) syncEl.textContent = 'Geen verbinding met api.worldbank.org';
+      if (syncEl) syncEl.textContent = 'Geen verbinding met World Bank API';
       const tbody = document.getElementById('countries-table-body');
       if (tbody) {
         tbody.innerHTML = '<tr><td colspan="8" class="pop-table-loading">Kon geen verbinding maken met de World Bank API. Controleer de internetverbinding en herlaad de pagina.</td></tr>';
+      }
+      const dtmTextEl = document.getElementById('profile-dtm-text');
+      if (dtmTextEl) {
+        dtmTextEl.textContent = 'Geen verbinding met World Bank Open Data. Herlaad de pagina om het opnieuw te proberen.';
+      }
+      const gridEl = document.getElementById('profile-metrics-grid');
+      if (gridEl && !gridEl.querySelector('.pop-metric-tile')) {
+        gridEl.innerHTML = '<div class="pop-loading-note">Kon kerncijfers niet laden.</div>';
+      }
+      const stageEl = document.getElementById('chart-stage');
+      if (stageEl && !stageEl.querySelector('svg')) {
+        stageEl.innerHTML = '<div class="pop-loading-note">Kon de tijdreeks niet laden van World Bank. Controleer de internetverbinding en herlaad de pagina.</div>';
       }
     }
   }
