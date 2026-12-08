@@ -45,10 +45,7 @@
       hotspotsVisible: true,
       panelCollapsed: false,
       activePreset: 'overzicht',
-      selectedHotspotId: null,
-      visitedHotspots: new Set(),
-      summaryAutoShown: false,
-      pendingSummaryTimer: null
+      selectedHotspotId: null
     };
 
     const dom = {
@@ -56,9 +53,6 @@
       hotspotsLayer: document.getElementById('hotspots-layer'),
       loadingOverlay: document.getElementById('loading-overlay'),
 
-      progressText: document.getElementById('progress-text'),
-      progressBar: document.getElementById('progress-bar'),
-      progressFill: document.getElementById('progress-fill'),
       btnOpenSummary: document.getElementById('btn-open-summary'),
 
       btnPlayEvolution: document.getElementById('btn-play-evolution'),
@@ -98,14 +92,10 @@
       learningGoalsList: document.getElementById('learning-goals-list'),
 
       hotspotPopup: document.getElementById('hotspot-popup'),
-      popupBadge: document.getElementById('popup-badge'),
       popupTitle: document.getElementById('popup-title'),
-      popupQuote: document.getElementById('popup-quote'),
-      popupDetail: document.getElementById('popup-detail'),
-      popupProcessNote: document.getElementById('popup-process-note'),
+      popupText: document.getElementById('popup-text'),
+      popupDetails: document.getElementById('popup-details'),
       popupClose: document.getElementById('popup-close'),
-      popupPrev: document.getElementById('popup-prev'),
-      popupNext: document.getElementById('popup-next'),
 
       glossaryModal: document.getElementById('glossary-modal'),
       glossaryClose: document.getElementById('glossary-close'),
@@ -198,7 +188,8 @@
     const processes = new window.CoastalProcesses(scene, terrain, textures);
     const camCtrl = new window.CoastalCamera(camera, dom.canvas, terrain);
     const hotspotMgr = new window.HotspotManager(dom.hotspotsLayer, camera, terrain, function (id) {
-      selectHotspot(id, true);
+      // Exact als in het gletsjermodel: klikken op een 3D-kopje opent/sluit de uitleg zonder de camera weg te trekken
+      toggleHotspot(id, false);
     });
 
     camCtrl.onUserInteract = function () {
@@ -233,13 +224,13 @@
         btn.className = 'hotspot-list-item';
         btn.dataset.hotspotId = hs.id;
         btn.innerHTML =
-          '<span class="hotspot-list-num">' + hs.number + '</span>' +
+          '<span class="hotspot-list-dot" aria-hidden="true"></span>' +
           '<span class="hotspot-list-info">' +
             '<span class="hotspot-list-title">' + hs.title + '</span>' +
             '<span class="hotspot-list-loc">' + hs.locationLabel + '</span>' +
           '</span>';
         btn.addEventListener('click', function () {
-          selectHotspot(hs.id, true);
+          toggleHotspot(hs.id, true);
         });
         dom.hotspotList.appendChild(btn);
       }
@@ -356,83 +347,40 @@
     }
 
     // =========================================================================
-    // 6. Hotspots, Voortgang (0/6) & Automatisch Eindscherm
+    // 6. Hotspots (identiek aan GletsjerSim 3D: toggle open/sluiten)
     // =========================================================================
-    function updateProgressUI() {
-      const count = state.visitedHotspots.size;
-      const total = DATA.HOTSPOTS.length;
-      dom.progressText.textContent = count + '/' + total + ' hotspots bezocht';
-      dom.progressBar.setAttribute('aria-valuenow', String(count));
-      dom.progressFill.style.width = ((count / total) * 100) + '%';
-
-      if (count >= total) {
-        dom.btnOpenSummary.classList.remove('hidden');
-      }
-
-      // Update lijst-items in tabblad Hotspots
+    function syncHotspotListUI() {
       const items = dom.hotspotList.querySelectorAll('.hotspot-list-item');
       items.forEach(function (el) {
         const id = el.dataset.hotspotId;
-        const visited = state.visitedHotspots.has(id);
-        const active = state.selectedHotspotId === id;
-        el.classList.toggle('visited', visited);
-        el.classList.toggle('active', active);
-        const numEl = el.querySelector('.hotspot-list-num');
-        const def = DATA.HOTSPOTS.find(function (h) { return h.id === id; });
-        if (numEl && def) {
-          numEl.textContent = visited ? '✓' : String(def.number);
-        }
+        el.classList.toggle('active', state.selectedHotspotId === id);
       });
     }
 
-    function selectHotspot(id, flyCamera) {
-      const idx = DATA.HOTSPOTS.findIndex(function (h) { return h.id === id; });
-      if (idx === -1) return;
-      const hs = DATA.HOTSPOTS[idx];
-
-      // Zorg dat het landschap op de huidige La Dune du Pilat-stand staat als gebruiker in vroege fase zat
-      if (state.progress < 5.5 && !state.isPlaying) {
-        state.targetProgress = 6.0;
-      } else if (state.isPlaying) {
-        setPlaying(false);
-        state.targetProgress = 6.0;
+    function toggleHotspot(id, flyCamera) {
+      if (state.selectedHotspotId === id) {
+        closeHotspotPopup();
+        return;
       }
 
-      const wasAllVisited = state.visitedHotspots.size >= DATA.HOTSPOTS.length;
-      state.selectedHotspotId = hs.id;
-      state.visitedHotspots.add(hs.id);
+      const hs = DATA.HOTSPOTS.find(function (h) { return h.id === id; });
+      if (!hs) return;
 
+      state.selectedHotspotId = hs.id;
       hotspotMgr.setSelected(hs.id);
-      hotspotMgr.markVisited(hs.id);
       processes.setActiveHotspot(hs.id);
 
-      // Vul uitlegvenster rechtsboven
-      dom.popupBadge.textContent = 'Hotspot ' + hs.number + ' / ' + DATA.HOTSPOTS.length + ' · ' + hs.locationLabel;
       dom.popupTitle.textContent = hs.title;
-      dom.popupQuote.textContent = hs.explanation;
-      dom.popupDetail.textContent = hs.detail;
-      dom.popupProcessNote.textContent = hs.processNote;
-
-      dom.popupPrev.disabled = idx === 0;
-      dom.popupNext.textContent = idx === DATA.HOTSPOTS.length - 1 ? 'Samenvatting →' : 'Volgende →';
-
+      dom.popupText.textContent = hs.explanation;
+      dom.popupDetails.textContent = hs.detail || '';
       dom.hotspotPopup.classList.remove('hidden');
 
-      if (flyCamera) {
+      if (flyCamera && hs.camera) {
         setActiveCamButton(null);
         camCtrl.flyToConfig(hs.camera);
       }
 
-      updateProgressUI();
-
-      // Wanneer alle 6 hotspots voor het eerst zijn bezocht: toon het eindscherm na een korte rustpauze
-      if (!wasAllVisited && state.visitedHotspots.size >= DATA.HOTSPOTS.length && !state.summaryAutoShown) {
-        state.summaryAutoShown = true;
-        if (state.pendingSummaryTimer) clearTimeout(state.pendingSummaryTimer);
-        state.pendingSummaryTimer = setTimeout(function () {
-          openSummaryModal();
-        }, 1600);
-      }
+      syncHotspotListUI();
     }
 
     function closeHotspotPopup() {
@@ -440,7 +388,7 @@
       hotspotMgr.setSelected(null);
       processes.setActiveHotspot(null);
       dom.hotspotPopup.classList.add('hidden');
-      updateProgressUI();
+      syncHotspotListUI();
     }
 
     // =========================================================================
@@ -479,10 +427,6 @@
     }
 
     function openSummaryModal() {
-      if (state.pendingSummaryTimer) {
-        clearTimeout(state.pendingSummaryTimer);
-        state.pendingSummaryTimer = null;
-      }
       dom.summaryModal.classList.remove('hidden');
     }
 
@@ -543,11 +487,14 @@
     dom.btnToggleHotspots.addEventListener('click', function () {
       state.hotspotsVisible = !state.hotspotsVisible;
       hotspotMgr.setEnabled(state.hotspotsVisible);
+      if (!state.hotspotsVisible) closeHotspotPopup();
       dom.btnToggleHotspots.classList.toggle('active', state.hotspotsVisible);
       dom.btnToggleHotspots.setAttribute('aria-pressed', String(state.hotspotsVisible));
     });
 
-    dom.btnOpenSummary.addEventListener('click', openSummaryModal);
+    if (dom.btnOpenSummary) {
+      dom.btnOpenSummary.addEventListener('click', openSummaryModal);
+    }
 
     // Linkerpaneel inklappen/openen & tabs
     dom.btnCollapsePanel.addEventListener('click', function () {
@@ -605,20 +552,8 @@
       goToPhase(state.currentPhaseIdx + 1);
     });
 
-    // Hotspot popup acties
+    // Hotspot popup sluiten
     dom.popupClose.addEventListener('click', closeHotspotPopup);
-    dom.popupPrev.addEventListener('click', function () {
-      const idx = DATA.HOTSPOTS.findIndex(function (h) { return h.id === state.selectedHotspotId; });
-      if (idx > 0) selectHotspot(DATA.HOTSPOTS[idx - 1].id, true);
-    });
-    dom.popupNext.addEventListener('click', function () {
-      const idx = DATA.HOTSPOTS.findIndex(function (h) { return h.id === state.selectedHotspotId; });
-      if (idx >= 0 && idx < DATA.HOTSPOTS.length - 1) {
-        selectHotspot(DATA.HOTSPOTS[idx + 1].id, true);
-      } else {
-        openSummaryModal();
-      }
-    });
 
     // Modals sluiten
     dom.glossaryClose.addEventListener('click', closeGlossaryModal);
@@ -674,7 +609,7 @@
     // Initiële UI-status
     renderPhasePanel(state.currentPhaseIdx);
     updateMetrics(state.progress);
-    updateProgressUI();
+    syncHotspotListUI();
 
     // =========================================================================
     // 9. Animatielus (60 FPS)

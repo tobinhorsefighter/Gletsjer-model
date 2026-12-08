@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Subductiezone — Isometrisch 3D Geologisch Blokdiagram</title>
+  <title>Subductiezone 3D — Interactieve Geologische Simulatie</title>
+  <meta name="description" content="Interactieve 3D-simulatie over platentektoniek en subductie: convergente plaatgrenzen, diepzeetrog, waterafgifte, mantelsmelting, magmakamers en vulkanische boog." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=20261208a" />
   <script type="importmap">
     {
       "imports": {
@@ -18,114 +19,231 @@
   </script>
 </head>
 <body>
-  <div id="app">
-    <canvas id="scene-canvas"></canvas>
+  <div id="viewport-container">
+    <!-- 3D WebGL-viewport -->
+    <canvas id="scene-canvas" aria-label="Interactieve 3D-simulatie van een subductiezone"></canvas>
 
-    <!-- 3D Geprojecteerde Atlaslabels -->
-    <div id="labels-layer"></div>
+    <!-- Interactieve 3D-Hotspots / Labels -->
+    <div id="labels-layer" aria-label="Interactieve geologische labels"></div>
 
-    <!-- Cartografische Bovenbalk -->
-    <header id="top-bar" class="sci-panel">
+    <!-- Bovenste navigatiebalk (identiek aan GletsjerSim 3D & Afbraakkust 3D) -->
+    <header id="top-bar">
       <div class="brand">
-        <div class="sci-mark" aria-hidden="true">
-          <span></span><span></span><span></span>
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12h6c2.5 0 4.2 1.8 6.8 6.8" />
+            <path d="M9.5 11.5L13 10l4-4 5 5.5" />
+            <path d="M16.5 19v-5.5" stroke="#967D54" />
+            <circle cx="16.5" cy="14" r="2" stroke="#967D54" />
+          </svg>
         </div>
         <div>
-          <h1>Subductiezone · Geologisch Blokdiagram</h1>
-          <p class="subtitle">Convergente plaatgrens, diepzeetrog &amp; vulkanische boog</p>
+          <h1>Subductiezone 3D</h1>
+          <p class="brand-sub">Convergente plaatgrens &amp; vulkanische boog</p>
         </div>
       </div>
 
-      <!-- Visuele Oorzakelijke Keten -->
-      <nav class="causal-chain" id="causal-chain" aria-label="Geologische oorzakelijke keten">
-        <span class="chain-node" data-phase="0">Oceanische Plaat</span>
-        <span class="chain-arrow">→</span>
-        <span class="chain-node" data-phase="2">Subductie</span>
-        <span class="chain-arrow">→</span>
-        <span class="chain-node" data-phase="4">Waterafgifte</span>
-        <span class="chain-arrow">→</span>
-        <span class="chain-node" data-phase="5">Mantelsmelting</span>
-        <span class="chain-arrow">→</span>
-        <span class="chain-node" data-phase="6">Magmavorming</span>
-        <span class="chain-arrow">→</span>
-        <span class="chain-node" data-phase="7">Magmakamer</span>
-        <span class="chain-arrow">→</span>
-        <span class="chain-node" data-phase="8">Vulkaan</span>
+      <!-- Genummerde fasetabs in het midden -->
+      <nav id="section-nav" aria-label="Fasen van het subductieproces">
+        <!-- Gevuld door main.js -->
       </nav>
 
-      <div class="top-controls">
-        <button id="btn-labels" class="sci-btn active" title="Labels aan/uit zetten (L)">Labels: AAN</button>
-        <button id="btn-reset-cam" class="sci-btn" title="Herstel isometrisch blokoverzicht (R)">Isometrisch</button>
+      <!-- Actieknoppen rechts -->
+      <div class="top-actions">
+        <button type="button" id="btn-glossary" class="icon-btn" title="Overzicht van alle begrippen in dit model">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Begrippen</span>
+        </button>
+
+        <button type="button" id="btn-play" class="icon-btn" title="Automatisch afspelen / pauzeren (Spatie)">
+          <svg id="icon-play" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <svg id="icon-pause" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          <span id="play-label">Afspelen</span>
+        </button>
+
+        <button type="button" id="btn-toggle-labels" class="icon-btn active" aria-pressed="true" title="Labels tonen/verbergen (L)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9" stroke-dasharray="4 3"/></svg>
+          <span>Labels</span>
+        </button>
       </div>
     </header>
 
-    <!-- Fase-uitlegpaneel -->
-    <aside id="phase-panel" class="sci-panel">
-      <div class="phase-header">
-        <span class="phase-badge" id="phase-badge">FASE 1 VAN 10</span>
-        <span class="phase-tag" id="phase-tag">GESCHEIDEN PLATEN</span>
+    <!-- Linker inklapbaar uitlegpaneel -->
+    <aside id="info-panel" class="glass-panel" aria-label="Uitleg bij huidige fase">
+      <div class="panel-header">
+        <div>
+          <span id="phase-badge" class="section-badge">Fase 10 / 10</span>
+          <h2 id="phase-title">Actief Vulkanisch Systeem</h2>
+        </div>
+        <button type="button" id="btn-collapse-panel" class="mini-btn" title="Paneel inklappen (I)" aria-label="Paneel inklappen">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
       </div>
-      <h2 id="phase-title">Gescheiden Platen</h2>
-      <p id="phase-text" class="phase-lead">
-        "De oceanische en continentale platen bewegen naar elkaar toe."
-      </p>
-      <p id="phase-detail" class="phase-detail"></p>
 
-      <div class="legend-grid">
-        <div class="legend-item"><i class="swatch oceanic"></i> Oceanische Plaat</div>
-        <div class="legend-item"><i class="swatch continent"></i> Continentale Korst</div>
-        <div class="legend-item"><i class="swatch mantle"></i> Bovenmantel</div>
-        <div class="legend-item"><i class="swatch astheno"></i> Asthenosfeer</div>
-        <div class="legend-item"><i class="swatch melt"></i> Smelting / Magma</div>
-        <div class="legend-item"><i class="swatch water"></i> Water (H₂O)</div>
+      <div id="panel-body">
+        <p id="phase-summary" class="section-desc section-lead"></p>
+        <p id="phase-detail" class="section-desc"></p>
+
+        <!-- Live geologische meetwaarden -->
+        <div class="metrics-grid" aria-live="polite">
+          <div class="metric-card">
+            <div class="metric-label">PLAATDIEPTE</div>
+            <div class="metric-value accent" id="metric-depth">185 km</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">TROGDIEPTE</div>
+            <div class="metric-value" id="metric-trench">10,4 km</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">SMELTPUNT MANTEL</div>
+            <div class="metric-value warm" id="metric-melt">H₂O · 1.050 °C</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">VULKAANHOOGTE</div>
+            <div class="metric-value success" id="metric-volcano">4.850 m</div>
+          </div>
+        </div>
+
+        <!-- Tijdlijn & snelheidsregeling -->
+        <div class="control-box">
+          <div class="control-row">
+            <span class="control-label">Tijdlijn (miljoenen jaren)</span>
+            <span class="control-val" id="phase-epoch">45 mln jaar · Actief</span>
+          </div>
+          <input id="timeline-slider" class="sim-slider" type="range" min="0" max="10" step="0.01" value="9.5" aria-label="Geologische tijdlijn subductie" />
+          <div class="slider-ticks">
+            <span>F1</span><span>F2</span><span>F3</span><span>F4</span><span>F5</span><span>F6</span><span>F7</span><span>F8</span><span>F9</span><span>F10</span>
+          </div>
+          <div class="control-row speed-row">
+            <div class="speed-group" role="group" aria-label="Afspeelsnelheid">
+              <button type="button" class="seg-btn speed-btn" data-speed="0.5">0,5&times;</button>
+              <button type="button" class="seg-btn speed-btn active" data-speed="1.0">1&times;</button>
+              <button type="button" class="seg-btn speed-btn" data-speed="1.8">2&times;</button>
+            </div>
+            <button type="button" id="btn-restart" class="seg-btn" title="Herstart simulatie vanaf fase 1">↺ Herstart</button>
+          </div>
+        </div>
+
+        <!-- Kenmerken van deze fase -->
+        <div class="legend-box">
+          <span class="legend-title">BELANGRIJKSTE PROCESSEN &amp; KENMERKEN</span>
+          <ul id="phase-points" class="phase-points"></ul>
+        </div>
+
+        <!-- Klikbare begrippen bij deze fase -->
+        <div class="legend-box">
+          <span class="legend-title">BEGRIPPEN IN DEZE FASE</span>
+          <div id="phase-terms" class="term-chips"></div>
+        </div>
+
+        <!-- Compacte kleurensleutel aardlagen -->
+        <div class="legend-box">
+          <span class="legend-title">LEGENDA AARDLAGEN</span>
+          <div class="layer-legend-grid">
+            <div class="layer-legend-item"><i class="swatch oceanic"></i>Oceanische Plaat</div>
+            <div class="layer-legend-item"><i class="swatch continent"></i>Continentale Korst</div>
+            <div class="layer-legend-item"><i class="swatch mantle"></i>Bovenmantel</div>
+            <div class="layer-legend-item"><i class="swatch astheno"></i>Asthenosfeer</div>
+            <div class="layer-legend-item"><i class="swatch melt"></i>Smelting / Magma</div>
+            <div class="layer-legend-item"><i class="swatch water"></i>Water (H₂O)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Altijd zichtbare Vorige / Volgende knoppen onderaan paneel -->
+      <div class="panel-footer">
+        <button type="button" id="btn-prev" class="nav-step-btn">&larr; Vorige</button>
+        <button type="button" id="btn-next" class="nav-step-btn nav-step-primary">Volgende &rarr;</button>
       </div>
     </aside>
 
-    <!-- Klik-voor-uitleg Onderdelenpaneel -->
-    <aside id="feature-panel" class="sci-panel hidden">
-      <div class="feature-header">
-        <span class="feature-tag" id="feature-tag">GEOLOGISCH ONDERDEEL</span>
-        <button id="btn-close-feature" class="icon-btn" aria-label="Sluit paneel">&times;</button>
-      </div>
-      <h3 id="feature-title">Oceanische Plaat</h3>
-      <div class="explain-stack" id="feature-explain"></div>
-      <div class="feature-metrics" id="feature-metrics"></div>
-    </aside>
+    <!-- Zwevende knop om het linkerpaneel weer te openen -->
+    <button type="button" id="btn-reopen-panel" class="glass-pill hidden" title="Uitlegpaneel openen (I)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+      <span>Uitleg</span>
+    </button>
 
-    <!-- Aanwijstooltip -->
-    <div id="hover-toast" class="hidden">
+    <!-- Educatieve begrips-popup rechtsboven (opent bij klik op 3D-label, laag of begrip) -->
+    <div id="hotspot-popup" class="glass-panel hidden" role="dialog" aria-modal="false" aria-labelledby="popup-title">
+      <div class="popup-header">
+        <div class="popup-title-wrap">
+          <span class="popup-dot"></span>
+          <div>
+            <span id="popup-tag" class="popup-tag">GEOLOGISCH ONDERDEEL</span>
+            <h3 id="popup-title">Oceanische Plaat</h3>
+          </div>
+        </div>
+        <button type="button" id="popup-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+      </div>
+      <p id="popup-text" class="popup-text"></p>
+      <div id="popup-details" class="popup-details"></div>
+      <div id="popup-metrics" class="popup-metrics"></div>
+    </div>
+
+    <!-- Aanwijstooltip bij zweven over 3D-onderdeel -->
+    <div id="hover-toast" class="glass-pill hidden">
       Klik om te inspecteren: <strong id="hover-name">Onderdeel</strong>
     </div>
 
-    <!-- Onderste Tijdlijn & Camera-bediening -->
-    <footer id="timeline-bar" class="sci-panel">
-      <div class="timeline-top-row">
-        <div class="timeline-controls">
-          <button id="btn-prev" class="ctrl-btn" title="Vorige fase">⏮ Vorige</button>
-          <button id="btn-play" class="ctrl-btn primary" title="Simulatie afspelen">▶ Afspelen</button>
-          <button id="btn-pause" class="ctrl-btn" title="Simulatie pauzeren">⏸ Pauze</button>
-          <button id="btn-next" class="ctrl-btn" title="Volgende fase">Volgende ⏭</button>
+    <!-- Volledig Begrippenoverzicht Modal (identiek aan GletsjerSim 3D & Afbraakkust 3D) -->
+    <div id="glossary-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-title">
+      <div class="glossary-dialog glass-panel">
+        <div class="glossary-header">
+          <div>
+            <span class="section-badge" id="glossary-count">Begrippenlijst · 8 begrippen</span>
+            <h2 id="glossary-title">Alle begrippen in dit subductiemodel</h2>
+          </div>
+          <button type="button" id="glossary-close" class="mini-btn" aria-label="Sluiten">&times;</button>
         </div>
 
-        <div class="slider-wrap">
-          <label for="timeline-slider" class="sr-only">Geologische Tijdlijn</label>
-          <input id="timeline-slider" type="range" min="0" max="10" step="0.01" value="0.5" />
-          <div class="phase-ticks" id="phase-ticks"></div>
+        <div class="glossary-toolbar">
+          <input id="glossary-search" class="glossary-search" type="search" placeholder="Zoek op begrip, proces of uitleg..." aria-label="Zoek een begrip" />
+          <div id="glossary-filters" class="glossary-filters" role="tablist" aria-label="Filter op fase"></div>
         </div>
 
-        <div class="camera-presets">
-          <button class="cam-btn active" data-preset="overview">Isometrisch</button>
-          <button class="cam-btn" data-preset="trench">Diepzeetrog</button>
-          <button class="cam-btn" data-preset="mantle">Doorsnede</button>
-          <button class="cam-btn" data-preset="volcano">Vulkaanboog</button>
-        </div>
+        <div id="glossary-list" class="glossary-list"></div>
       </div>
-      <div class="controls-hint">
-        Isometrisch blokdiagram: Sleep om te draaien • Scroll om te zoomen • Rechtermuisknop om te pannen • Klik op een aardlaag of vulkaan voor uitleg
+    </div>
+
+    <!-- Onderste bedieningsbalk (Camera + compacte tijdlijn + zoom, identiek aan Afbraakkust 3D & GletsjerSim 3D) -->
+    <div id="camera-bar" class="glass-panel" aria-label="Camerastandpunten en tijdlijn">
+      <div class="cam-group">
+        <span class="cam-group-label">Standpunt</span>
+        <button type="button" class="cam-btn active" data-preset="overview" title="Isometrisch blokoverzicht (1)">Isometrisch</button>
+        <button type="button" class="cam-btn" data-preset="trench" title="Detailzicht op diepzeetrog en plaatbuiging (2)">Diepzeetrog</button>
+        <button type="button" class="cam-btn" data-preset="mantle" title="Dwarsdoorsnede met mantelwig en magmakamers (3)">Doorsnede</button>
+        <button type="button" class="cam-btn" data-preset="volcano" title="Detailzicht op de vulkanische boog (4)">Vulkaanboog</button>
+        <button type="button" id="btn-reset-cam" class="cam-preset-btn" title="Herstel standaard isometrisch overzicht (R)">Reset</button>
       </div>
-    </footer>
+      <div class="cam-divider"></div>
+      <div class="cam-group cam-timeline-group">
+        <span class="cam-group-label">Tijdlijn</span>
+        <button type="button" id="btn-bar-play" class="cam-preset-btn" title="Automatisch afspelen / pauzeren">&#9654;</button>
+        <input id="bottom-timeline-slider" class="sim-slider bottom-slider" type="range" min="0" max="10" step="0.01" value="9.5" aria-label="Tijdlijn onderin" />
+        <button type="button" id="btn-bar-restart" class="cam-preset-btn" title="Herstart vanaf fase 1">&#8634;</button>
+      </div>
+      <div class="cam-divider"></div>
+      <div class="cam-group cam-zoom-group">
+        <button type="button" id="btn-zoom-in" class="mini-btn" aria-label="Inzoomen" title="Inzoomen">+</button>
+        <button type="button" id="btn-zoom-out" class="mini-btn" aria-label="Uitzoomen" title="Uitzoomen">&minus;</button>
+      </div>
+    </div>
+
+    <!-- Subtiele camerabediening-tip boven onderste balk -->
+    <div id="controls-hint" class="glass-pill">
+      <span>Sleep om te draaien &bull; Scroll om te zoomen &bull; Rechtermuisknop om te verschuiven</span>
+    </div>
+
+    <!-- Laadscherm (identiek aan GletsjerSim 3D & Afbraakkust 3D) -->
+    <div id="loading-overlay" role="status" aria-live="polite">
+      <div class="loader-card">
+        <div class="loader-spinner" aria-hidden="true"></div>
+        <h2>Subductiezone Opbouwen...</h2>
+        <p>Isometrische aardlagen, hoogtelijnen, diepzeetrog en vulkanische boog worden gegenereerd.</p>
+      </div>
+    </div>
   </div>
 
-  <script type="module" src="main.js"></script>
+  <script type="module" src="main.js?v=20261208a"></script>
 </body>
 </html>

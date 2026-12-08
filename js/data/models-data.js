@@ -72,8 +72,8 @@ window.GEO_ATLAS_DATA = {
       mapPin: { x: 282, y: 318, label: 'Peru-Chilitrog' },
       previewImage: 'assets/previews/subductiezones.jpg',
       cardLayout: 'standard',
-      directSimUrl: 'subduction-zone-3d/index.html',
-      externalAppUrl: 'subduction-zone-3d/index.html',
+      directSimUrl: 'subduction-zone-3d/index.html?v=20261208a',
+      externalAppUrl: 'subduction-zone-3d/index.html?v=20261208a',
       externalAppLabel: 'Open in nieuw tabblad',
       overview: [
         'Wanneer een oceanische plaat met een hoge soortelijke massa (basalt) botst op een lichtere continentale plaat (graniet), duikt de oceanische plaat de aardmantel in. Dit proces heet subductie en vindt plaats met een snelheid van enkele centimeters per jaar.',
@@ -1327,7 +1327,7 @@ window.GEO_ATLAS_DATA = {
     {
       id: 'aanslibbingskust',
       plate: 'Plaat 08',
-      title: 'Aanslibbingskust (La Dune du Pilat)',
+      title: 'Aanslibbingskust',
       subtitle: 'Sedimentatie, kustaanwas, duinvorming & duinmigratie',
       shortDesc: 'Ontdek in een grote ruimtelijke 3D-kustomgeving hoe sedimentaanvoer, aanslibbing, windtransport en duinmigratie La Dune du Pilat vormgeven.',
       difficulty: 'Onderbouw',
@@ -1339,8 +1339,8 @@ window.GEO_ATLAS_DATA = {
       mapPin: { x: 494, y: 126, label: 'La Dune du Pilat' },
       previewImage: 'assets/previews/aanslibbingskust.jpg',
       cardLayout: 'standard',
-      directSimUrl: 'aanslibbingskust-3d/index.html?v=20261203b',
-      externalAppUrl: 'aanslibbingskust-3d/index.html?v=20261203b',
+      directSimUrl: 'aanslibbingskust-3d/index.html?v=20261208b',
+      externalAppUrl: 'aanslibbingskust-3d/index.html?v=20261208b',
       externalAppLabel: 'Open in nieuw tabblad',
       overview: [
         'Een aanslibbingskust ontstaat wanneer rivieren en zeestromingen meer sediment aanvoeren en afzetten dan golven kunnen wegslijten. Hierdoor groeit het strand geleidelijk zeewaarts en ontstaat een brede, zandige kustzone.',

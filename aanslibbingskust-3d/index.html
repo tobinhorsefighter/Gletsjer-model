@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261203b" />
+  <link rel="stylesheet" href="css/style.css?v=20261208b" />
 </head>
 <body>
   <div id="viewport-container">
@@ -34,21 +34,12 @@
         </div>
       </div>
 
-      <!-- Voortgangsbalk: 0/6 hotspots bezocht -->
-      <div class="progress-widget" aria-live="polite">
-        <div class="progress-meta">
-          <span class="progress-text" id="progress-text">0/6 hotspots bezocht</span>
-          <button type="button" id="btn-open-summary" class="summary-pill hidden" title="Bekijk samenvattende infographic">
-            Samenvatting
-          </button>
-        </div>
-        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" id="progress-bar">
-          <div class="progress-fill" id="progress-fill"></div>
-        </div>
-      </div>
-
       <!-- Actieknoppen rechts -->
       <div class="top-actions">
+        <button type="button" id="btn-open-summary" class="icon-btn" title="Bekijk samenvattende infographic">
+          <span>Samenvatting</span>
+        </button>
+
         <button type="button" id="btn-play-evolution" class="icon-btn primary-btn" title="Speel de 7 ontwikkelingsfasen af (Spatie)">
           <svg id="icon-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
           <svg id="icon-pause" class="hidden" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
@@ -179,22 +170,17 @@
       <span>Informatie</span>
     </button>
 
-    <!-- Hotspot Uitlegvenster rechtsboven -->
+    <!-- Hotspot Uitlegvenster rechtsboven (GletsjerSim 3D stijl) -->
     <section id="hotspot-popup" class="glass-panel hidden" role="dialog" aria-modal="false" aria-labelledby="popup-title">
       <div class="popup-header">
-        <div>
-          <span class="section-badge" id="popup-badge">Hotspot 1 / 6</span>
-          <h3 id="popup-title">Sedimentaanvoer</h3>
+        <div class="popup-title-wrap">
+          <span class="popup-dot" aria-hidden="true"></span>
+          <h3 id="popup-title">Hotspot</h3>
         </div>
         <button type="button" id="popup-close" class="mini-btn" aria-label="Sluiten">&times;</button>
       </div>
-      <p id="popup-quote" class="popup-quote"></p>
-      <p id="popup-detail" class="popup-detail"></p>
-      <div id="popup-process-note" class="popup-process-note"></div>
-      <div class="popup-footer">
-        <button type="button" id="popup-prev" class="nav-step-btn">&larr; Vorige</button>
-        <button type="button" id="popup-next" class="nav-step-btn nav-step-primary">Volgende &rarr;</button>
-      </div>
+      <p id="popup-text" class="popup-text"></p>
+      <div id="popup-details" class="popup-details"></div>
     </section>
 
     <!-- Begrippenlijst Modal -->
@@ -219,7 +205,7 @@
       <div class="modal-dialog summary-dialog glass-panel">
         <div class="modal-header">
           <div>
-            <span class="section-badge">6/6 hotspots bezocht &middot; Overzicht</span>
+            <span class="section-badge">Aanslibbingskust &middot; Overzicht</span>
             <h2 id="summary-title">Hoe ontstaat een aanslibbingskust?</h2>
           </div>
           <button type="button" id="summary-close" class="mini-btn" aria-label="Sluiten">&times;</button>
@@ -326,7 +312,7 @@
   <script src="js/atmosphere.js?v=20261203b"></script>
   <script src="js/processes.js?v=20261203b"></script>
   <script src="js/camera.js?v=20261203b"></script>
-  <script src="js/hotspots.js?v=20261203b"></script>
-  <script src="js/app.js?v=20261203b"></script>
+  <script src="js/hotspots.js?v=20261208b"></script>
+  <script src="js/app.js?v=20261208b"></script>
 </body>
 </html>

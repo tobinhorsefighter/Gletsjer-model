@@ -1,9 +1,10 @@
 /* ==========================================================================
-   GeoAtlas — Bosatlas-Stijl Interactieve Wereldkaart (Natural Earth 110m)
-   - Echte Natural Earth kustlijnen, landsgrenzen, meren en rivieren
-   - Bosatlas-oceaan met continentaal plat (bathymetrie), graadnet & zeenamen
-   - Vloeiende organische hoogtelijnen (reliëflijnen), bergkammen & bergtoppen ▲
-   - Volledig interactieve kaartlagen: Reliëf, Plaatgrenzen & Klimaatzones
+   GeoAtlas — Bosatlas-Stijl Interactieve Wereldkaart (OSM / Terrarium DEM + Natural Earth)
+   - Echt hoogteprofiel & schaduwreliëf uit OpenStreetMap / Terrarium DEM (SRTM & ETOPO)
+   - Echte oceaanbathymetrie (Mid-Atlantische Rug, diepzeetroggen, continentaal plat)
+   - Live hoogte-aflezing in meters bij hover + Interactief Hoogteprofiel (doorsnede A -> B)
+   - Echte Natural Earth kustlijnen, landsgrenzen, meren, rivieren & PB2002-plaatgrenzen
+   - Volledig interactieve kaartlagen: Reliëf, Plaatgrenzen, Klimaatzones & Hoogteprofiel
    ========================================================================== */
 
 window.GeoWorldMap = (function () {
@@ -15,410 +16,235 @@ window.GeoWorldMap = (function () {
     return [x, y];
   }
 
-  // Smooth closed Catmull-Rom spline converted to cubic Bezier SVG path
-  // Produces natural, organic cartographic contours instead of angular boxes
-  function smoothClosedPath(coords, tension = 0.22) {
-    const pts = coords.map(([lon, lat]) => proj(lon, lat));
-    const n = pts.length;
-    if (n < 3) return '';
-    let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
-    for (let i = 0; i < n; i++) {
-      const p0 = pts[(i - 1 + n) % n];
-      const p1 = pts[i];
-      const p2 = pts[(i + 1) % n];
-      const p3 = pts[(i + 2) % n];
-
-      const cp1x = p1[0] + (p2[0] - p0[0]) * tension;
-      const cp1y = p1[1] + (p2[1] - p0[1]) * tension;
-      const cp2x = p2[0] - (p3[0] - p1[0]) * tension;
-      const cp2y = p2[1] - (p3[1] - p1[1]) * tension;
-
-      d += ` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
-    }
-    return d + ' Z';
+  function unproj(x, y) {
+    const lon = (x / 1000) * 360 - 180;
+    const lat = 90 - (y / 500) * 180;
+    return [lon, lat];
   }
 
-  // Smooth open spline for mountain ridges, rivers and plate boundaries
-  function smoothOpenPath(coords, tension = 0.2) {
-    const pts = coords.map(([lon, lat]) => proj(lon, lat));
-    const n = pts.length;
-    if (n < 2) return '';
-    let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
-    for (let i = 0; i < n - 1; i++) {
-      const p0 = pts[Math.max(0, i - 1)];
-      const p1 = pts[i];
-      const p2 = pts[i + 1];
-      const p3 = pts[Math.min(n - 1, i + 2)];
-
-      const cp1x = p1[0] + (p2[0] - p0[0]) * tension;
-      const cp1y = p1[1] + (p2[1] - p0[1]) * tension;
-      const cp2x = p2[0] - (p3[0] - p1[0]) * tension;
-      const cp2y = p2[1] - (p3[1] - p1[1]) * tension;
-
-      d += ` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
-    }
-    return d;
+  // Haversine great-circle distance in km between two [lon, lat] points
+  function haversineKm(lon1, lat1, lon2, lat2) {
+    const R = 6371;
+    const toRad = (d) => (d * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
-  // Generate topographic hachure relief strokes (korte dwarsstreepjes langs bergkammen)
-  function buildMountainHachures(ridgeCoords, spacingPx = 5.5, lenPx = 3.2) {
-    const pts = ridgeCoords.map(([lon, lat]) => proj(lon, lat));
-    const lines = [];
-    for (let i = 0; i < pts.length - 1; i++) {
-      const [x1, y1] = pts[i];
-      const [x2, y2] = pts[i + 1];
-      const dx = x2 - x1;
-      const dy = y2 - y1;
-      const dist = Math.hypot(dx, dy);
-      if (dist < 1) continue;
-      const nx = -dy / dist;
-      const ny = dx / dist;
-      const steps = Math.max(1, Math.floor(dist / spacingPx));
-      for (let s = 1; s < steps; s++) {
-        const t = s / steps;
-        const cx = x1 + dx * t;
-        const cy = y1 + dy * t;
-        const side = s % 2 === 0 ? 1 : -1;
-        const hx = cx + nx * lenPx * side;
-        const hy = cy + ny * lenPx * side;
-        lines.push(`M${cx.toFixed(1)},${cy.toFixed(1)}L${hx.toFixed(1)},${hy.toFixed(1)}`);
-      }
-    }
-    return lines.join(' ');
+  function formatCoordNl(lon, lat) {
+    const latStr = `${Math.abs(lat).toFixed(1).replace('.', ',')}°${lat >= 0 ? 'N' : 'Z'}`;
+    const lonStr = `${Math.abs(lon).toFixed(1).replace('.', ',')}°${lon >= 0 ? 'O' : 'W'}`;
+    return `${latStr} ${lonStr}`;
   }
 
   // ========================================================================
-  // Bosatlas Physical Relief Zones (organic splines + crisp elevation contour strokes)
+  // Bosatlas Elevation Legend Metadata (matches world-relief-osm.png & world-dem-grid.png bands 0..6)
   // ========================================================================
-  const RELIEF_ZONES = [
+  const RELIEF_BANDS = [
     {
       id: 'laagland',
+      bandIdx: 0,
       name: 'Laagland',
       code: '0 – 200 m',
       color: '#7AB856',
-      contour: 'none',
-      info: 'Vlakke kust- en riviergebieden onder 200 m: Nederland & Noord-Europees Laagland, Amazonebekken, West-Siberië en Mississippi-vallei.',
-      polys: [
-        [[-180, 85], [180, 85], [180, -61], [-180, -61]]
-      ]
+      rgb: [122, 184, 86],
+      info: 'Vlakke kust- en riviergebieden onder 200 m: Nederland & Noord-Europees Laagland, Amazonebekken, West-Siberië en Mississippi-vallei.'
     },
     {
       id: 'heuvelland',
+      bandIdx: 1,
       name: 'Heuvelland',
       code: '200 – 500 m',
       color: '#C2D583',
-      contour: '#8CA358',
-      info: 'Zacht glooiende heuvels en lage plateaus: Canadees Schild, Midden-Europa, Sahara-laagvlakten, Midden-Rusland en binnenland Australië.',
-      polys: [
-        // North America interior & Canadian Shield
-        [[-158, 67], [-134, 68], [-112, 65], [-96, 61], [-78, 57], [-62, 57], [-63, 47], [-76, 41], [-88, 37], [-95, 32], [-104, 24], [-112, 23], [-122, 36], [-128, 49], [-146, 61]],
-        // South America upland borders
-        [[-78, 9], [-66, 8], [-55, 4], [-46, -2], [-36, -6], [-38, -16], [-43, -24], [-54, -31], [-62, -40], [-66, -54], [-74, -52], [-76, -34], [-75, -14], [-80, -3]],
-        // Central/Southern Europe, Scandinavia & European Russia hills
-        [[-10, 44], [-2, 47], [8, 50], [20, 51], [34, 60], [50, 67], [65, 67], [62, 53], [48, 47], [34, 46], [22, 41], [12, 44], [2, 43], [-9, 37]],
-        [[4, 60], [16, 69], [28, 70], [26, 61], [14, 57]],
-        // Siberia, Central & East Asia hills
-        [[80, 72], [116, 73], [156, 69], [174, 66], [164, 55], [140, 45], [122, 34], [114, 22], [96, 17], [78, 22], [66, 26], [54, 38], [68, 50], [78, 60]],
-        // Africa vast continental plateau + Madagascar
-        [[-16, 31], [-4, 35], [12, 35], [26, 30], [36, 26], [44, 15], [50, 10], [43, -4], [38, -18], [32, -32], [18, -34], [13, -20], [12, -6], [6, 5], [-8, 8], [-15, 19]],
-        [[45, -14], [50, -14], [48, -25], [44, -24]],
-        // Arabia & India
-        [[35, 33], [48, 30], [59, 24], [55, 15], [43, 12], [38, 21]],
-        [[72, 26], [84, 23], [82, 13], [77, 8], [74, 14]],
-        // Australia interior plateau
-        [[114, -20], [128, -15], [145, -16], [152, -26], [149, -37], [137, -36], [122, -34], [114, -29]]
-      ]
+      rgb: [194, 213, 131],
+      info: 'Zacht glooiende heuvels en lage plateaus: Canadees Schild, Midden-Europa, Sahara-laagvlakten, Midden-Rusland en binnenland Australië.'
     },
     {
       id: 'hoogvlakte',
+      bandIdx: 2,
       name: 'Hoogvlakte',
       code: '500 – 1.000 m',
       color: '#E6D084',
-      contour: '#B79F56',
-      info: 'Uitgestrekte hoogvlakten en middelgebergten: Great Plains, Braziliaans Hoogland, Zuidelijk Afrika, Deccan, Arabisch Plateau en Oeral.',
-      polys: [
-        // Western North America Great Plains & Rockies foothills
-        [[-158, 65], [-136, 64], [-120, 56], [-105, 50], [-99, 41], [-99, 30], [-102, 19], [-111, 22], [-118, 33], [-125, 44], [-136, 56]],
-        // Appalachians
-        [[-84, 34], [-79, 39], [-72, 46], [-70, 44], [-77, 37], [-83, 33]],
-        // Brazilian Highlands & Guiana Shield
-        [[-67, 6], [-58, 4.5], [-59, 1.5], [-66, 2.5]],
-        [[-54, -7], [-41, -6], [-39, -14], [-43, -23], [-52, -27], [-57, -19], [-56, -12]],
-        // Andean Foreland
-        [[-79, 7], [-72, 3], [-66, -12], [-64, -26], [-66, -42], [-69, -53], [-74, -52], [-74, -36], [-72, -20], [-78, -8]],
-        // Scandinavia, Iberia, Alps-Carpathians-Balkans, Urals
-        [[6, 60], [14, 66], [22, 69], [23, 66], [14, 61]],
-        [[-8.5, 42.5], [-2, 42.8], [-1, 38], [-6.5, 37.5]],
-        [[4.5, 46.5], [14, 48.2], [25, 48], [26, 41], [18, 40], [12, 43], [6, 44.5]],
-        [[58, 66], [62, 65], [60, 53], [57, 53]],
-        // Sahara massifs (Ahaggar, Tibesti) + East & Southern Africa Plateau
-        [[2.5, 26.5], [10.5, 25.5], [9.5, 21], [3.5, 22]],
-        [[14.5, 23.5], [21.5, 21.5], [19.5, 17], [14.5, 18.5]],
-        [[14, -9], [26, -7], [36, 3], [44, 11], [41, -3], [37, -17], [31, -31], [21, -33], [15, -26], [13, -17]],
-        [[46.5, -16], [49, -16], [48, -23], [46, -23]],
-        // Arabian Plateau, Anatolia, Iran, Deccan, Central Asia & Siberia uplands
-        [[36, 30], [48, 28], [55, 23], [51, 15], [42, 13], [37, 22]],
-        [[28, 41], [44, 42], [62, 39], [65, 30], [56, 26], [43, 30], [29, 37]],
-        [[73.5, 22.5], [82.5, 20.5], [79, 10.5], [74.5, 14]],
-        [[68, 44], [92, 54], [124, 58], [160, 66], [157, 56], [138, 46], [120, 38], [112, 25], [98, 22], [82, 29], [72, 36]],
-        // Australia Western Plateau & Great Dividing Range
-        [[116, -22], [133, -21], [134, -30], [117, -30]],
-        [[144, -18], [151.5, -26], [149.5, -37], [145, -36.5], [146, -26]]
-      ]
+      rgb: [230, 208, 132],
+      info: 'Uitgestrekte hoogvlakten en middelgebergten: Great Plains, Braziliaans Hoogland, Zuidelijk Afrika, Deccan, Arabisch Plateau en Oeral.'
     },
     {
       id: 'gebergte',
+      bandIdx: 3,
       name: 'Gebergte',
       code: '1.000 – 2.000 m',
       color: '#D29250',
-      contour: '#9A622B',
-      info: 'Belangrijke plooiings- en breukgebergten: Rocky Mountains, Sierra Madre, Andes, Atlas, Alpen, Kaukasus, Iran, Altaj en Ethiopië.',
-      polys: [
-        // Western North America Cordillera & Sierra Madre
-        [[-153, 63], [-136, 61], [-122, 54], [-110, 47], [-104, 39], [-103, 30], [-97, 19], [-86, 11], [-90, 14], [-105, 22], [-115, 33], [-122, 44], [-132, 56]],
-        // Full Andes Cordillera
-        [[-77.5, 7], [-72, 5], [-68, -6], [-65, -17], [-66, -32], [-69.5, -49], [-73.5, -49], [-72, -32], [-71.5, -18], [-78, -6], [-78.5, 4]],
-        // Atlas Mountains
-        [[-9, 31.8], [0, 34.5], [8, 36.2], [8.5, 34.5], [0, 32.5], [-8, 30]],
-        // Ethiopian Highlands, East African Rift & Drakensberg
-        [[35.5, 14.5], [42.5, 11], [40.5, 5], [34.5, 5.5]],
-        [[29, 0.5], [36.5, -2], [35, -13], [29, -10]],
-        [[24, -24], [30.5, -24.5], [29, -31.5], [21, -32.5], [18, -27]],
-        // Yemen & Hejaz Mountains
-        [[39.5, 23.5], [45.5, 16.5], [48.5, 14.5], [43.5, 13], [38.5, 21.5]],
-        // Pyrenees, Alps, Carpathians & Dinarides
-        [[-2, 43.2], [2.8, 42.7], [2.4, 42.1], [-1.8, 42.4]],
-        [[5.8, 46.6], [11.5, 47.4], [16, 47.2], [15.5, 45.6], [10.5, 45.6], [6.2, 44.6]],
-        [[18.5, 49.0], [25.5, 47.5], [25, 44.9], [21.5, 46.2]],
-        // Anatolia, Caucasus, Zagros & Iranian Plateau
-        [[30, 40.2], [44, 42.2], [58, 37.5], [63, 34], [58, 27.5], [47, 31.5], [32, 37.2]],
-        // Central Asian Mountains, Himalayas, Tibet, Yunnan, Altai & NE Siberia
-        [[67, 41], [82, 48], [100, 51], [114, 50], [112, 38], [104, 26], [92, 26], [78, 30], [70, 35]],
-        [[129, 68], [148, 67], [159, 64], [154, 58], [136, 59]],
-        // Japan Alps, New Guinea & NZ Southern Alps
-        [[137, 36.8], [139.2, 36.4], [138.2, 35.2], [136.8, 35.7]],
-        [[135, -3.5], [145.5, -7.2], [144.5, -8.1], [134.5, -4.4]],
-        [[168, -45.4], [172, -42.2], [171, -41.7], [167.3, -44.9]]
-      ]
+      rgb: [210, 146, 80],
+      info: 'Belangrijke plooiings- en breukgebergten: Rocky Mountains, Sierra Madre, Andes, Atlas, Alpen, Kaukasus, Iran, Altaj en Ethiopië.'
     },
     {
       id: 'hooggebergte',
+      bandIdx: 4,
       name: 'Hooggebergte',
       code: '2.000 – 4.000 m',
       color: '#A55C32',
-      contour: '#6F3A1B',
-      info: 'Steile bergketens boven 2.000 m: hoge Rocky Mountains, Andes, Alpen, Kaukasus, Hindoekoesj, Tiensjan en het Tibetaans Plateau.',
-      polys: [
-        // High Rockies & Mexican Highlands
-        [[-121, 53], [-115, 50], [-106, 41], [-106.5, 35.5], [-111, 37.5], [-116, 46]],
-        [[-106.5, 26.5], [-98.5, 19.2], [-101, 18.2], [-107.5, 24.8]],
-        // High Andes Spine
-        [[-77, 4], [-73, -4], [-67, -17], [-68.5, -33], [-71.5, -47], [-73.2, -47], [-71.4, -32], [-71, -18], [-77.2, -6], [-78.2, 3]],
-        // High Alps & Caucasus
-        [[6.6, 46.4], [10.5, 46.9], [13.4, 47.0], [13.0, 46.1], [7.0, 45.3]],
-        [[40.6, 43.5], [48.2, 41.4], [47.3, 40.6], [40.1, 42.8]],
-        // High Atlas & Ethiopian Peak Plateau
-        [[-7.8, 31.6], [-3.8, 32.7], [-3.8, 31.8], [-7.6, 30.8]],
-        [[37.2, 12.8], [40.2, 11], [39.2, 7.2], [36.8, 8.2]],
-        // Zagros, Hindu Kush, Tian Shan, Pamir, Kunlun & Tibetan Plateau
-        [[46.5, 34.8], [52.8, 30.2], [51.5, 29.2], [45.5, 34.0]],
-        [[67, 36.5], [76, 42.5], [90, 43], [102, 35], [100, 27.5], [85, 27.5], [73, 33]],
-        // New Guinea high crest
-        [[137, -3.8], [143.2, -5.8], [142.8, -6.3], [136.6, -4.3]]
-      ]
+      rgb: [165, 92, 50],
+      info: 'Steile bergketens boven 2.000 m: hoge Rocky Mountains, Andes, Alpen, Kaukasus, Hindoekoesj, Tiensjan en het Tibetaans Plateau.'
     },
     {
       id: 'extreem-hoog',
+      bandIdx: 5,
       name: 'Hoogste pieken',
       code: '> 4.000 m',
       color: '#703920',
-      contour: '#432010',
-      info: 'De hoogste gebergten en hoogvlakten op aarde boven 4.000 m: de Himalaya, Karakoram, Pamir, kern van Tibet en de centrale Andes.',
-      polys: [
-        [[73, 38.5], [82, 37.2], [97, 35], [96, 29.2], [86, 28.2], [76, 33.8]],
-        [[-75, -10.5], [-68, -16], [-67.2, -24.5], [-69.5, -33.5], [-70.8, -33.5], [-69.4, -24], [-71, -16], [-76.2, -10.5]]
-      ]
+      rgb: [112, 57, 32],
+      info: 'De hoogste gebergten en hoogvlakten op aarde boven 4.000 m: de Himalaya, Karakoram, Pamir, kern van Tibet en de centrale Andes.'
     },
     {
       id: 'landijs',
+      bandIdx: 6,
       name: 'Landijs & sneeuw',
       code: 'IJskappen',
       color: '#EFF4F7',
-      contour: '#9BBCD0',
-      info: 'Permanente continentale landijskappen van kilometers dik ijs op Groenland en Antarctica.',
-      polys: [
-        [[-52, 81.5], [-21, 80.5], [-26, 70], [-42, 62], [-49, 63], [-54, 72], [-61, 77]],
-        [[-180, -61], [180, -61], [180, -90], [-180, -90]]
-      ]
+      rgb: [239, 244, 247],
+      info: 'Permanente continentale landijskappen van kilometers dik ijs op Groenland en Antarctica.'
     }
   ];
 
-  // Clear Bosatlas mountain crest ridges (reliëflijnen + hachures)
-  const MOUNTAIN_RIDGES = [
-    [[-150, 63], [-136, 60], [-123, 54], [-115, 48], [-108, 41], [-106, 35], [-102, 23]],
-    [[-77, 5], [-76, -5], [-71, -15], [-68.5, -24], [-70, -35], [-72, -47]],
-    [[6.5, 45.7], [9.5, 46.5], [13.5, 46.9], [16.0, 46.7]],
-    [[-8, 31.3], [-2, 33.2], [6, 35.4]],
-    [[41, 43.2], [47.5, 41.2]],
-    [[72, 36.5], [78, 33], [84, 28.6], [91, 28.2], [97, 29.3]],
-    [[73, 40.5], [82, 42.2], [90, 42.8]],
-    [[84, 48.5], [94, 46.5], [102, 44.5]],
-    [[59, 65], [59.5, 59], [58.5, 53.5]],
-    [[8, 61.5], [14, 65.5], [20, 68.5]],
-    [[149, -24], [149.5, -31], [147.5, -36.5]]
+  // Classic geography cross-section presets for the interactive Hoogteprofiel tool
+  const PROFILE_PRESETS = {
+    alpen: {
+      title: 'Nederland → Alpen → Italië',
+      a: [4.9, 52.3],
+      b: [11.5, 43.8]
+    },
+    andes: {
+      title: 'Peru-Chilitrog → Andes → Amazone',
+      a: [-76.5, -16.5],
+      b: [-60.5, -16.5]
+    },
+    himalaya: {
+      title: 'Gangesvlakte → Himalaya → Tibetaans Plateau',
+      a: [85.5, 24.5],
+      b: [85.5, 38.5]
+    },
+    atlantic: {
+      title: 'Noord-Amerika → Mid-Atlantische Rug → Afrika',
+      a: [-76.0, 26.0],
+      b: [-10.0, 26.0]
+    }
+  };
+
+  // Iconic mountain peaks (exact OpenStreetMap coordinates & ele=* values)
+  const OSM_PEAKS = [
+    { name: 'Mount Everest 8.849 m', lon: 86.925, lat: 27.988, dx: 4, dy: 2 },
+    { name: 'Aconcagua 6.961 m', lon: -70.011, lat: -32.653, dx: 4, dy: 2 },
+    { name: 'Denali 6.190 m', lon: -151.007, lat: 63.069, dx: 4, dy: 2 },
+    { name: 'Kilimanjaro 5.895 m', lon: 37.355, lat: -3.067, dx: 4, dy: 2 },
+    { name: 'Elbroes 5.642 m', lon: 42.445, lat: 43.35, dx: 4, dy: -2 },
+    { name: 'Mont Blanc 4.808 m', lon: 6.865, lat: 45.832, dx: 4, dy: 7, anchor: 'start' }
   ];
 
-  // Iconic Bosatlas peak markers (▲)
-  const BOSATLAS_PEAKS = [
-    { name: 'Everest 8.849 m', lon: 86.9, lat: 28.0, dx: 4, dy: 2 },
-    { name: 'Aconcagua 6.961 m', lon: -70.0, lat: -32.6, dx: 4, dy: 2 },
-    { name: 'Denali 6.190 m', lon: -151.0, lat: 63.1, dx: 4, dy: 2 },
-    { name: 'Kilimanjaro 5.895 m', lon: 37.3, lat: -3.1, dx: 4, dy: 2 },
-    { name: 'Mont Blanc 4.808 m', lon: 6.86, lat: 45.8, dx: -4, dy: -3, anchor: 'end' }
+  // Exact 30 Köppen-Geiger class codes from GloH2O – Beck et al. (2023) legend.txt
+  const BECK_KG_CODES = [
+    '', 'Af', 'Am', 'Aw', 'BWh', 'BWk', 'BSh', 'BSk',
+    'Csa', 'Csb', 'Csc', 'Cwa', 'Cwb', 'Cwc', 'Cfa', 'Cfb', 'Cfc',
+    'Dsa', 'Dsb', 'Dsc', 'Dsd', 'Dwa', 'Dwb', 'Dwc', 'Dwd', 'Dfa', 'Dfb', 'Dfc', 'Dfd',
+    'ET', 'EF'
   ];
 
   // ========================================================================
-  // Realistic Köppen Climate Zones (smooth organic splines, clipped to landmasses)
+  // Real GloH2O – Beck et al. (2023) Köppen-Geiger (1991–2020) Climate Zones
+  // Matches world-climate-beck2023.png & world-climate-grid.png (zoneIdx 1..10, ZERO overlap)
   // ========================================================================
   const CLIMATE_ZONES = [
     {
-      id: 'land',
-      name: 'Landklimaat',
-      code: 'D · Taiga & continentaal',
-      color: '#438996',
-      info: 'Koude winters (< −3 °C), warme tot milde zomers en grote temperatuurverschillen (Canada, Rusland, Scandinavië).',
-      polys: [
-        [[-170, 66], [-50, 66], [-50, 41], [-72, 41], [-88, 39], [-104, 42], [-120, 48], [-132, 54], [-170, 56]],
-        [[4, 70], [180, 70], [180, 43], [136, 40], [122, 40], [110, 44], [80, 50], [45, 49], [25, 50], [15, 54], [6, 58]]
-      ]
-    },
-    {
-      id: 'zeeklimaat',
-      name: 'Zeeklimaat',
-      code: 'Cfb / Cfa · Gematigd',
-      color: '#73BC4E',
-      info: 'Milde winters, koele tot warme zomers en het hele jaar door neerslag (West-Europa, Oost-VS, Oost-China, Nieuw-Zeeland).',
-      polys: [
-        [[-11, 60], [16, 60], [32, 52], [44, 48], [44, 41], [20, 41], [6, 44], [-11, 43]],
-        [[-96, 41], [-68, 42], [-68, 24], [-96, 25]],
-        [[-128, 52], [-119, 52], [-119, 39], [-128, 39]],
-        [[102, 39], [148, 44], [148, 21], [104, 21]],
-        [[-64, -24], [-42, -22], [-42, -39], [-65, -39]],
-        [[139, -24], [180, -24], [180, -49], [139, -49]]
-      ]
+      id: 'tropisch-regenwoud',
+      zoneIdx: 1,
+      name: 'Tropisch regenwoud',
+      code: 'Af / Am · Altijd nat & warm',
+      color: '#135924',
+      rgb: [19, 89, 36],
+      info: 'Constant warm (> 18 °C) met hoge neerslag het hele jaar of sterke moesson (Amazone, Congo, Indonesië, West-India).'
     },
     {
       id: 'savanne',
+      zoneIdx: 2,
       name: 'Savanneklimaat',
       code: 'Aw · Tropisch grasland',
       color: '#8DA93B',
-      info: 'Het hele jaar warm (> 18 °C) met een duidelijke natte regentijd en droge tijd (Afrika, Brazilië, India, Noord-Australië).',
-      polys: [
-        [[-108, 24], [-72, 24], [-34, -2], [-34, -26], [-68, -26], [-78, -6], [-108, 12]],
-        [[-18, 14], [46, 12], [52, -26], [30, -32], [12, -22], [-18, 4]],
-        [[68, 28], [112, 24], [112, 8], [72, 6]],
-        [[114, -10], [154, -10], [154, -24], [142, -25], [130, -18], [114, -18]]
-      ]
-    },
-    {
-      id: 'tropisch-regenwoud',
-      name: 'Tropisch regenwoud',
-      code: 'Af · Altijd nat & warm',
-      color: '#135924',
-      info: 'Constant warm (≈ 26 °C) en zeer veel neerslag in alle maanden rond de evenaar (Amazone, Congo, Indonesië).',
-      polys: [
-        [[-88, 16], [-76, 11], [-60, 8], [-46, 1], [-48, -9], [-64, -13], [-75, -10], [-80, 2], [-90, 12]],
-        [[-14, 9], [-2, 7], [10, 6], [29, 4], [30, -6], [16, -7], [8, 0], [-10, 4]],
-        [[47.5, -13], [51, -13], [50, -24], [46.5, -24]],
-        [[94, 14], [154, 14], [154, -11], [94, -11]],
-        [[79, 10], [82, 10], [82, 5.5], [79, 5.5]]
-      ]
-    },
-    {
-      id: 'steppe',
-      name: 'Steppeklimaat',
-      code: 'BS · Halfdroog grasland',
-      color: '#D8AD42',
-      info: 'Te weinig neerslag voor dichte bossen, maar voldoende voor steppegroei (Grote Vlakten, Sahel, Centraal-Azië, Patagonië).',
-      polys: [
-        [[-116, 49], [-96, 49], [-95, 29], [-100, 19], [-112, 21], [-120, 38]],
-        [[-74, -36], [-61, -37], [-64, -55], [-74, -54]],
-        [[-44, -4], [-35, -4], [-37, -14], [-45, -12]],
-        [[-18, 17.5], [52, 14], [52, 1], [36, 4], [20, 11], [-18, 12]],
-        [[14, -18], [30, -18], [30, -33], [14, -33]],
-        [[28, 49], [122, 48], [116, 36], [96, 32], [68, 25], [46, 31], [30, 36]],
-        [[113, -17], [148, -17], [148, -36], [113, -35]]
-      ]
+      rgb: [141, 169, 59],
+      info: 'Het hele jaar warm (> 18 °C) met een duidelijke natte regentijd en droge winter (Afrika, Brazilië, India, Noord-Australië).'
     },
     {
       id: 'woestijn',
+      zoneIdx: 3,
       name: 'Woestijnklimaat',
-      code: 'BW · Extreem droog',
+      code: 'BWh / BWk · Extreem droog',
       color: '#C74F62',
-      info: 'Minder dan 250 mm neerslag per jaar en grote dag-nachtverschillen (Sahara, Arabië, Gobi, Sonora, Atacama, Australië).',
-      polys: [
-        [[-17.5, 31], [10, 33], [35, 32], [44, 34], [60, 26], [62, 16], [44, 12.5], [34, 15], [14, 15.5], [-17, 17]],
-        [[60, 32], [74, 31], [73, 22], [60, 24]],
-        [[52, 44], [68, 44], [70, 36], [54, 36]],
-        [[76, 43], [108, 44], [106, 37], [76, 37]],
-        [[-118, 37], [-104, 35], [-103, 24], [-114, 23], [-118, 31]],
-        [[-81, -4], [-71, -15], [-68.5, -29], [-72, -30], [-76, -15], [-82, -5]],
-        [[11.5, -17], [22, -21], [21, -31], [14, -31]],
-        [[113, -20], [141, -21], [140, -32], [115, -31]]
-      ]
+      rgb: [199, 79, 98],
+      info: 'Zeer weinig neerslag en grote dag-nachtverschillen in hete en koude woestijnen (Sahara, Arabië, Atacama, Gobi, Australië).'
+    },
+    {
+      id: 'steppe',
+      zoneIdx: 4,
+      name: 'Steppeklimaat',
+      code: 'BSh / BSk · Halfdroog grasland',
+      color: '#D8AD42',
+      rgb: [216, 173, 66],
+      info: 'Halfdroog overgangsklimaat met te weinig neerslag voor dichte bossen (Sahel, Great Plains, Centraal-Azië, Patagonië).'
     },
     {
       id: 'mediterraans',
+      zoneIdx: 5,
       name: 'Middellandse Zeeklimaat',
-      code: 'Cs · Droge zomers',
-      color: '#9163A8',
-      info: 'Warme, droge zomers en milde, natte winters langs westkusten rond 35° breedte (Zuid-Europa, Californië, Kaapstreek).',
-      polys: [
-        [[-10, 42.5], [2, 43.5], [16, 43.5], [29, 41], [36, 37], [36, 32], [11, 32.5], [-10, 31]],
-        [[-125, 41], [-119, 40], [-116.5, 32], [-121, 32]],
-        [[-74, -30], [-70.5, -30], [-71.5, -38], [-74.5, -38]],
-        [[17.5, -31.5], [25, -32.5], [25, -35.5], [17.5, -35.5]],
-        [[114, -31.5], [122, -32.5], [122, -36], [114, -36]],
-        [[134, -33], [141, -33.5], [141, -38.5], [134, -37]]
-      ]
+      code: 'Csa / Csb · Droge zomers',
+      color: '#9263A3',
+      rgb: [146, 99, 163],
+      info: 'Warme, droge zomers en milde, natte winters rond 35° breedte (Middellandse Zeegebied, Californië, Chili, Kaapstreek, ZW-Australië).'
     },
     {
-      id: 'hooggebergte',
-      name: 'Hooggebergteklimaat',
-      code: 'EH · Koud door hoogte',
-      color: '#5CC3D8',
-      info: 'Temperatuur daalt gemiddeld 0,6 °C per 100 m stijging; eeuwige sneeuw op de toppen (Andes, Himalaya, Alpen, Rockies).',
-      polys: [
-        [[-124, 56], [-116, 54], [-106, 40], [-109, 35], [-114, 42], [-122, 52]],
-        [[-78, 5], [-74, -6], [-66.5, -18], [-67.5, -34], [-71.5, -49], [-74.5, -49], [-71.5, -33], [-71, -18], [-77, -6], [-79, 4]],
-        [[5.5, 46.8], [15.5, 47.6], [15.5, 45.6], [6.0, 44.6]],
-        [[69, 38], [86, 37], [102, 34], [100, 27], [84, 27], [71, 33]],
-        [[36.5, 13], [40.5, 12], [40, 6.5], [36, 7]]
-      ]
+      id: 'zeeklimaat',
+      zoneIdx: 6,
+      name: 'Zeeklimaat',
+      code: 'Cf / Cw · Gematigd',
+      color: '#73BC4E',
+      rgb: [115, 188, 78],
+      info: 'Milde winters, koele tot warme zomers en voldoende neerslag (West-Europa, Oost-VS, Oost-China, Zuid-Brazilië, Nieuw-Zeeland).'
+    },
+    {
+      id: 'land',
+      zoneIdx: 7,
+      name: 'Landklimaat',
+      code: 'D · Taiga & continentaal',
+      color: '#438996',
+      rgb: [67, 137, 150],
+      info: 'Koude winters (< 0 °C), warme tot koele zomers en grote jaarlijkse temperatuurverschillen (Canada, Rusland, Scandinavië).'
     },
     {
       id: 'toendra',
+      zoneIdx: 8,
       name: 'Toendraklimaat',
       code: 'ET · Koud & boomloos',
-      color: '#7EC4D4',
-      info: 'Warmste maand tussen 0 °C en 10 °C; permafrost met mossen, grassen en dwergstruiken (Arctische kusten, IJsland).',
-      polys: [
-        [[-170, 74], [-60, 74], [-60, 62], [-96, 63], [-125, 67], [-170, 67]],
-        [[-26, 68], [-12, 68], [-12, 62], [-26, 62]],
-        [[-72, 84], [-14, 84], [-14, 59], [-72, 59]],
-        [[14, 78], [180, 78], [180, 65], [140, 69], [95, 69], [50, 67], [14, 68]]
-      ]
+      color: '#8CC3D9',
+      rgb: [140, 195, 217],
+      info: 'Warmste maand tussen 0 °C en 10 °C; permafrost met mossen, grassen en dwergstruiken (Arctische kusten, Noord-Canada, Siberië).'
     },
     {
       id: 'poolklimaat',
+      zoneIdx: 9,
       name: 'Poolklimaat (IJskap)',
       code: 'EF · Altijd onder 0 °C',
-      color: '#C9E1E8',
-      info: 'Geen enkele maand gemiddeld boven het vriespunt; permanente landijskappen (binnenland Groenland en Antarctica).',
-      polys: [
-        [[-52, 81.5], [-21, 80.5], [-26, 70], [-42, 62], [-49, 63], [-54, 72], [-61, 77]],
-        [[-180, -61], [180, -61], [180, -90], [-180, -90]]
-      ]
+      color: '#DCE8EE',
+      rgb: [220, 232, 238],
+      info: 'Geen enkele maand gemiddeld boven het vriespunt; permanente landijskappen op Groenland en Antarctica.'
+    },
+    {
+      id: 'hooggebergte',
+      zoneIdx: 10,
+      name: 'Hooggebergteklimaat',
+      code: 'EH · Koud door hoogte',
+      color: '#53B7D9',
+      rgb: [83, 183, 217],
+      info: 'Alpien ET/EF-klimaat op grote hoogte (> 1.800 m) waar de temperatuur sterk daalt met de hoogte (Tibetaans Plateau, Himalaya, Andes, Alpen).'
     }
   ];
 
@@ -442,7 +268,6 @@ window.GeoWorldMap = (function () {
     { lines: ['Antarctische plaat'], lon: 10, lat: -72, size: 'lg' }
   ];
 
-  // Bosatlas Dutch ocean & sea labels
   const OCEAN_LABELS = [
     { text: 'NOORDELIJKE IJSZEE', lon: 35, lat: 81 },
     { text: 'NOORD-ATLANTISCHE OCEAAN', lon: -40, lat: 33 },
@@ -468,11 +293,12 @@ window.GeoWorldMap = (function () {
     'vulkanen': { lon: 138.7, lat: 35.4, dx: 7, dy: 3, anchor: 'start' },
     'platentektoniek': { lon: -21.0, lat: 64.1, dx: 6, dy: 3, anchor: 'start' },
     'riviersystemen': { lon: 4.5, lat: 52.0, dx: -7, dy: -4, anchor: 'end', hideWorldLabel: false },
-    'gletsjers': { lon: 8.1, lat: 46.4, dx: -7, dy: 8, anchor: 'end', hideWorldLabel: true },
+    'gletsjers': { lon: 8.1, lat: 46.4, dx: 6, dy: -3, anchor: 'start', hideWorldLabel: true },
     'karstlandschappen': { lon: 14.3, lat: 45.7, dx: 7, dy: 5, anchor: 'start', hideWorldLabel: true },
     'zuid-limburg': { lon: 5.8, lat: 50.8, dx: 7, dy: -4, anchor: 'start', hideWorldLabel: true },
     'klimaatzones': { lon: 18.0, lat: 0.5, dx: 7, dy: 3, anchor: 'start' },
-    'kustvormen': { lon: 0.2, lat: 49.7, dx: -7, dy: 6, anchor: 'end', hideWorldLabel: true }
+    'kustvormen': { lon: 0.2, lat: 49.7, dx: -7, dy: 2, anchor: 'end', hideWorldLabel: true },
+    'aanslibbingskust': { lon: -1.21, lat: 44.59, dx: -7, dy: 4, anchor: 'end', hideWorldLabel: true }
   };
 
   function easeOutCubic(t) {
@@ -485,6 +311,7 @@ window.GeoWorldMap = (function () {
     const drawerEl = document.getElementById('map-side-drawer');
     const resetBtn = document.getElementById('btn-map-reset');
     const layerButtons = document.querySelectorAll('[data-map-layer]');
+    const projectionNoteEl = document.getElementById('map-projection-note');
 
     const climateLegendPanel = document.getElementById('climate-legend-panel');
     const climateLegendGrid = document.getElementById('climate-legend-grid');
@@ -497,6 +324,14 @@ window.GeoWorldMap = (function () {
     const reliefLegendInfo = document.getElementById('relief-legend-info');
     const reliefDetailSwatch = document.getElementById('relief-detail-swatch');
     const reliefResetBtn = document.getElementById('btn-relief-reset');
+
+    const profileToggleBtn = document.getElementById('btn-toggle-profile');
+    const profilePanel = document.getElementById('elevation-profile-panel');
+    const profilePresetsWrap = document.getElementById('profile-presets');
+    const profileChartWrap = document.getElementById('profile-chart-wrap');
+    const profileHoverInfo = document.getElementById('profile-hover-info');
+    const profileStatsInfo = document.getElementById('profile-stats-info');
+    const profileInstruction = document.getElementById('profile-instruction');
 
     if (!container || !tabsEl || !drawerEl || !window.GEO_ATLAS_DATA || !window.GEO_WORLD_PATHS) return;
 
@@ -511,6 +346,34 @@ window.GeoWorldMap = (function () {
     let lockedClimateId = null;
     let lockedReliefId = null;
 
+    // DEM & Beck 2023 Climate pixel lookup states (loaded asynchronously from assets/maps/)
+    const dem = {
+      ready: false,
+      w: 720,
+      h: 360,
+      pixels: null,
+      bandUrlCache: {}
+    };
+
+    const climateGrid = {
+      ready: false,
+      w: 720,
+      h: 360,
+      pixels: null,
+      zoneUrlCache: {}
+    };
+
+    let isClimateLayerActive = false;
+
+    // Interactive Hoogteprofiel state
+    const profileState = {
+      active: false,
+      pointA: PROFILE_PRESETS.alpen.a,
+      pointB: PROFILE_PRESETS.alpen.b,
+      label: PROFILE_PRESETS.alpen.title,
+      pendingFirstClick: null
+    };
+
     // Build continent tab strip
     tabsEl.innerHTML = continents.map((c) => `
       <button type="button" class="continent-tab ${c.id === 'all' ? 'is-active' : ''}"
@@ -519,13 +382,13 @@ window.GeoWorldMap = (function () {
       </button>
     `).join('');
 
-    // Bosatlas latitude / longitude graticules + Tropics & Polar circles
+    // Graticule lines & degree border ticks
     const graticuleLines = [];
     for (let lon = -150; lon <= 150; lon += 30) {
       const [x] = proj(lon, 0);
       const isPrime = lon === 0;
       graticuleLines.push(
-        `<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="500" stroke="#5E95B5" stroke-width="${isPrime ? '0.75' : '0.45'}" opacity="${isPrime ? '0.45' : '0.32'}" />`
+        `<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="500" stroke="#4D86A8" stroke-width="${isPrime ? '0.75' : '0.45'}" opacity="${isPrime ? '0.42' : '0.28'}" />`
       );
     }
     const latLines = [
@@ -543,7 +406,7 @@ window.GeoWorldMap = (function () {
     latLines.forEach((l) => {
       const [, y] = proj(0, l.lat);
       graticuleLines.push(
-        `<line x1="0" y1="${y.toFixed(1)}" x2="1000" y2="${y.toFixed(1)}" stroke="#5E95B5" stroke-width="${l.bold ? '0.85' : '0.45'}" opacity="${l.bold ? '0.58' : '0.34'}" ${l.dashed ? 'stroke-dasharray="3.5 3"' : ''} />`
+        `<line x1="0" y1="${y.toFixed(1)}" x2="1000" y2="${y.toFixed(1)}" stroke="#4D86A8" stroke-width="${l.bold ? '0.85' : '0.45'}" opacity="${l.bold ? '0.52' : '0.3'}" ${l.dashed ? 'stroke-dasharray="3.5 3"' : ''} />`
       );
       if (l.label) {
         degreeLabels.push(`<text class="bosatlas-degree-label" x="6" y="${(y - 2.5).toFixed(1)}">${l.label}</text>`);
@@ -551,7 +414,7 @@ window.GeoWorldMap = (function () {
       }
     });
 
-    // Collect all real Natural Earth land paths for #land-clip, continental shelf halo, country borders & click targets
+    // Collect real Natural Earth land paths
     const allLandPaths = [];
     const clickableContinentIds = ['noord-amerika', 'zuid-amerika', 'europa', 'afrika', 'azie', 'oceanie'];
     const continentGroupsMarkup = clickableContinentIds.map((cid) => {
@@ -569,28 +432,13 @@ window.GeoWorldMap = (function () {
     const antarcticaPaths = worldPaths['antarctica'] || [];
     antarcticaPaths.forEach((d) => allLandPaths.push(d));
 
-    // Dimmer overlay per continent so non-selected continents dim cleanly even when Reliëf/Klimaatzones is active
     const continentDimOverlays = clickableContinentIds.map((cid) => {
       const paths = worldPaths[cid] || [];
       return `<g class="continent-focus-dim" data-dim-continent="${cid}">${paths.map((d) => `<path d="${d}" />`).join('')}</g>`;
     }).join('');
 
-    // Build smooth organic Bosatlas Relief zones WITH clear topographic contour lines (reliëflijnen)
-    const reliefLayerMarkup = RELIEF_ZONES.map((z) => `
-      <g class="relief-zone-group" data-relief-zone="${z.id}">
-        ${z.polys.map((poly) =>
-          `<path d="${smoothClosedPath(poly, 0.22)}" fill="${z.color}" ` +
-          `${z.contour !== 'none' ? `stroke="${z.contour}" stroke-width="0.65" stroke-opacity="0.72"` : ''} />`
-        ).join('')}
-      </g>
-    `).join('');
-
-    // Mountain crest ridge splines + cross-slope hachure ticks (duidelijke reliëflijnen!)
-    const ridgeSplinesMarkup = MOUNTAIN_RIDGES.map((r) => `<path d="${smoothOpenPath(r, 0.22)}" />`).join('');
-    const ridgeHachuresMarkup = MOUNTAIN_RIDGES.map((r) => `<path d="${buildMountainHachures(r, 5.2, 2.8)}" />`).join('');
-
-    // Iconic mountain peaks ▲
-    const peaksMarkup = BOSATLAS_PEAKS.map((p) => {
+    // Iconic mountain peaks ▲ (OSM elevations)
+    const peaksMarkup = OSM_PEAKS.map((p) => {
       const [px, py] = proj(p.lon, p.lat);
       const anchor = p.anchor || 'start';
       return `
@@ -600,13 +448,6 @@ window.GeoWorldMap = (function () {
         </g>
       `;
     }).join('');
-
-    // Smooth organic Köppen climate zones
-    const climateLayerMarkup = CLIMATE_ZONES.map((z) => `
-      <g class="climate-zone-group" data-climate-zone="${z.id}">
-        ${z.polys.map((poly) => `<path d="${smoothClosedPath(poly, 0.22)}" fill="${z.color}" stroke="rgba(18,38,52,0.22)" stroke-width="0.4" />`).join('')}
-      </g>
-    `).join('');
 
     // Real PB2002 tectonic plate boundaries + 15 Dutch plate labels
     const platePathsMarkup = worldPlates.map((d) => `<path d="${d}" />`).join('');
@@ -625,13 +466,11 @@ window.GeoWorldMap = (function () {
       return `${leader}<text class="bosatlas-plate-label size-${p.size}" text-anchor="middle">${tspans}</text>`;
     }).join('');
 
-    // Bosatlas ocean labels
     const oceanLabelsMarkup = OCEAN_LABELS.map((o) => {
       const [ox, oy] = proj(o.lon, o.lat);
       return `<text class="bosatlas-ocean-label" x="${ox.toFixed(1)}" y="${oy.toFixed(1)}" text-anchor="middle">${o.text}</text>`;
     }).join('');
 
-    // 3D study location pins
     const pinGroups = models.map((m) => {
       const pg = PIN_GEO[m.id] || { lon: 0, lat: 0, dx: 7, dy: 3, anchor: 'start' };
       const [px, py] = proj(pg.lon, pg.lat);
@@ -649,26 +488,19 @@ window.GeoWorldMap = (function () {
     const allLandCombinedMarkup = allLandPaths.map((d) => `<path d="${d}" />`).join('');
 
     container.innerHTML = `
-      <svg class="world-svg" id="world-svg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Bosatlas-wereldkaart met reliëf, plaatgrenzen en klimaatzones">
+      <svg class="world-svg" id="world-svg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Bosatlas-wereldkaart met echt OSM/DEM-hoogteprofiel, plaatgrenzen en klimaatzones">
         <defs>
           <clipPath id="land-clip">
             ${allLandCombinedMarkup}
           </clipPath>
         </defs>
 
-        <!-- Bosatlas oceaan: diep lichtblauw -->
+        <!-- Echte bathymetrische Bosatlas-oceaan uit OSM / Terrarium DEM (troggen, Mid-Atlantische Rug, continentaal plat) -->
         <rect x="0" y="0" width="1000" height="500" fill="#B0D7EC" />
-
-        <!-- Bosatlas bathymetrie: ondiepe kustzeeën / continentaal plat -->
-        <g fill="none" stroke="#CBE8F7" stroke-width="11" stroke-linejoin="round" opacity="0.65">
-          ${allLandCombinedMarkup}
-        </g>
-        <g fill="none" stroke="#DFF2FC" stroke-width="4.2" stroke-linejoin="round" opacity="0.78">
-          ${allLandCombinedMarkup}
-        </g>
+        <image href="assets/maps/world-ocean-osm.png" x="0" y="0" width="1000" height="500" preserveAspectRatio="none" />
 
         <!-- Cartografisch graadnet & keerkringen -->
-        <g>${graticuleLines.join('')}</g>
+        <g pointer-events="none">${graticuleLines.join('')}</g>
 
         <!-- Bosatlas zeenamen -->
         <g>${oceanLabelsMarkup}</g>
@@ -683,26 +515,22 @@ window.GeoWorldMap = (function () {
           ${continentGroupsMarkup}
         </g>
 
-        <!-- Kaartlaag 1: Bosatlas fysiek reliëf, hoogtelijnen & bergkammen (geclipt op echte kustlijnen) -->
+        <!-- Kaartlaag 1: Echt OSM / Terrarium DEM schaduwreliëf & hoogtelijnen (strak geclipt op echte kustlijnen) -->
         <g class="map-layer-group" data-layer-group="relief" pointer-events="none">
           <g clip-path="url(#land-clip)">
-            <rect class="relief-base-fill" x="0" y="0" width="1000" height="500" fill="#7AB856" />
-            ${reliefLayerMarkup}
-            <!-- Duidelijke reliëflijnen: bergkammen + arceringen (hachures) -->
-            <g class="relief-detail-accents" fill="none" stroke="#4F2813" stroke-linecap="round" stroke-linejoin="round">
-              <g stroke-width="1.0" opacity="0.58">${ridgeSplinesMarkup}</g>
-              <g stroke-width="0.55" opacity="0.46">${ridgeHachuresMarkup}</g>
-            </g>
+            <image class="relief-raster-full" href="assets/maps/world-relief-osm.png" x="0" y="0" width="1000" height="500" preserveAspectRatio="none" />
+            <image class="relief-raster-isolated" id="relief-isolated-img" href="" x="0" y="0" width="1000" height="500" preserveAspectRatio="none" />
           </g>
-          <!-- Bergtoppen ▲ met hoogten -->
+          <!-- Bergtoppen ▲ (OSM coördinaten & hoogten) -->
           <g class="relief-detail-accents">${peaksMarkup}</g>
         </g>
 
-        <!-- Kaartlaag 2: Köppen klimaatzones (geclipt op echte kustlijnen) -->
+        <!-- Kaartlaag 2: Echte GloH2O – Beck et al. (2023) Köppen-Geiger klimaatzones (niet-overlappend, strak geclipt op kustlijnen) -->
         <g class="map-layer-group is-layer-hidden" data-layer-group="climate" pointer-events="none">
           <g clip-path="url(#land-clip)">
             <rect class="climate-base-fill" x="0" y="0" width="1000" height="500" fill="#E4DFCF" />
-            ${climateLayerMarkup}
+            <image class="climate-raster-full" href="assets/maps/world-climate-beck2023.png" x="0" y="0" width="1000" height="500" preserveAspectRatio="none" />
+            <image class="climate-raster-isolated" id="climate-isolated-img" href="" x="0" y="0" width="1000" height="500" preserveAspectRatio="none" />
           </g>
         </g>
 
@@ -727,7 +555,6 @@ window.GeoWorldMap = (function () {
 
         <!-- Kaartlaag 3: Tektonische plaatgrenzen (PB2002 15 hoofdplaten + Nederlandse plaatnamen) -->
         <g class="map-layer-group" data-layer-group="plates" pointer-events="none">
-          <!-- Subtiele lichte halo zodat plaatgrenzen op elke kaartlaag scherp leesbaar zijn -->
           <g fill="none" stroke="rgba(250, 249, 245, 0.65)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
             ${platePathsMarkup}
           </g>
@@ -737,8 +564,23 @@ window.GeoWorldMap = (function () {
           <g>${plateLabelsMarkup}</g>
         </g>
 
+        <!-- Hoogteprofiel doorsnedelijn A -> B op de wereldkaart -->
+        <g id="map-profile-overlay" class="is-hidden" pointer-events="none">
+          <line id="profile-line-halo" x1="0" y1="0" x2="0" y2="0" stroke="#FAF9F5" stroke-width="3.6" stroke-linecap="round" opacity="0.9" />
+          <line id="profile-line-main" x1="0" y1="0" x2="0" y2="0" stroke="#A12F22" stroke-width="1.8" stroke-dasharray="4 2.5" stroke-linecap="round" />
+          <g id="profile-marker-a">
+            <circle cx="0" cy="0" r="5" fill="#122634" stroke="#FAF9F5" stroke-width="1.4" />
+            <text x="0" y="2.2" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="6.5" font-weight="600" fill="#FAF9F5">A</text>
+          </g>
+          <g id="profile-marker-b">
+            <circle cx="0" cy="0" r="5" fill="#122634" stroke="#FAF9F5" stroke-width="1.4" />
+            <text x="0" y="2.2" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="6.5" font-weight="600" fill="#FAF9F5">B</text>
+          </g>
+          <circle id="profile-cursor-dot" cx="0" cy="0" r="4.2" fill="#C9B28A" stroke="#122634" stroke-width="1.4" opacity="0" />
+        </g>
+
         <!-- Graadaanduiding langs kaartrand -->
-        <g>${degreeLabels.join('')}</g>
+        <g pointer-events="none">${degreeLabels.join('')}</g>
 
         <!-- 3D-studielocaties -->
         <g id="map-pins-layer">
@@ -748,6 +590,430 @@ window.GeoWorldMap = (function () {
     `;
 
     const svgEl = document.getElementById('world-svg');
+    const reliefIsolatedImg = document.getElementById('relief-isolated-img');
+    const climateIsolatedImg = document.getElementById('climate-isolated-img');
+    const profileOverlay = document.getElementById('map-profile-overlay');
+    const profileLineHalo = document.getElementById('profile-line-halo');
+    const profileLineMain = document.getElementById('profile-line-main');
+    const profileMarkerA = document.getElementById('profile-marker-a');
+    const profileMarkerB = document.getElementById('profile-marker-b');
+    const profileCursorDot = document.getElementById('profile-cursor-dot');
+
+    // ========================================================================
+    // Load 720x360 DEM elevation grid into offscreen canvas for O(1) lookups
+    // ========================================================================
+    function loadDemGrid() {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = dem.w;
+        c.height = dem.h;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, dem.w, dem.h);
+        dem.pixels = ctx.getImageData(0, 0, dem.w, dem.h).data;
+        dem.ready = true;
+        if (profileState.active) renderElevationProfile();
+      };
+      img.src = 'assets/maps/world-dem-grid.png';
+    }
+    loadDemGrid();
+
+    function getDemSample(lon, lat) {
+      if (!dem.ready || !dem.pixels) return null;
+      const gx = Math.max(0, Math.min(dem.w - 1, Math.floor(((lon + 180) / 360) * dem.w)));
+      const gy = Math.max(0, Math.min(dem.h - 1, Math.floor(((90 - lat) / 180) * dem.h)));
+      const off = (gy * dem.w + gx) * 4;
+      const hi = dem.pixels[off];
+      const lo = dem.pixels[off + 1];
+      const bandIdx = dem.pixels[off + 2];
+      const elev = (hi * 256 + lo) - 12000;
+      return { elev, bandIdx };
+    }
+
+    function getIsolatedBandUrl(bandObj) {
+      if (!dem.ready || !dem.pixels) return '';
+      if (dem.bandUrlCache[bandObj.id]) return dem.bandUrlCache[bandObj.id];
+
+      const c = document.createElement('canvas');
+      c.width = dem.w;
+      c.height = dem.h;
+      const ctx = c.getContext('2d');
+      const out = ctx.createImageData(dem.w, dem.h);
+      const dst = out.data;
+      const src = dem.pixels;
+      const targetIdx = bandObj.bandIdx;
+      const [r, g, b] = bandObj.rgb;
+
+      for (let i = 0; i < src.length; i += 4) {
+        if (src[i + 2] === targetIdx) {
+          dst[i] = r;
+          dst[i + 1] = g;
+          dst[i + 2] = b;
+          dst[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(out, 0, 0);
+      const url = c.toDataURL('image/png');
+      dem.bandUrlCache[bandObj.id] = url;
+      return url;
+    }
+
+    function loadClimateGrid() {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = climateGrid.w;
+        c.height = climateGrid.h;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, climateGrid.w, climateGrid.h);
+        climateGrid.pixels = ctx.getImageData(0, 0, climateGrid.w, climateGrid.h).data;
+        climateGrid.ready = true;
+      };
+      img.src = 'assets/maps/world-climate-grid.png';
+    }
+    loadClimateGrid();
+
+    function getClimateSample(lon, lat) {
+      if (!climateGrid.ready || !climateGrid.pixels) return null;
+      const gx = Math.max(0, Math.min(climateGrid.w - 1, Math.floor(((lon + 180) / 360) * climateGrid.w)));
+      const gy = Math.max(0, Math.min(climateGrid.h - 1, Math.floor(((90 - lat) / 180) * climateGrid.h)));
+      const off = (gy * climateGrid.w + gx) * 4;
+      const zoneIdx = climateGrid.pixels[off];
+      const kgClass = climateGrid.pixels[off + 1];
+      const isRealLand = climateGrid.pixels[off + 2] > 128;
+      return { zoneIdx, kgClass, isRealLand };
+    }
+
+    function getIsolatedClimateUrl(zoneObj) {
+      if (!climateGrid.ready || !climateGrid.pixels) return '';
+      if (climateGrid.zoneUrlCache[zoneObj.id]) return climateGrid.zoneUrlCache[zoneObj.id];
+
+      const c = document.createElement('canvas');
+      c.width = climateGrid.w;
+      c.height = climateGrid.h;
+      const ctx = c.getContext('2d');
+      const out = ctx.createImageData(climateGrid.w, climateGrid.h);
+      const dst = out.data;
+      const src = climateGrid.pixels;
+      const targetIdx = zoneObj.zoneIdx;
+      const [r, g, b] = zoneObj.rgb;
+
+      for (let i = 0; i < src.length; i += 4) {
+        if (src[i] === targetIdx) {
+          dst[i] = r;
+          dst[i + 1] = g;
+          dst[i + 2] = b;
+          dst[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(out, 0, 0);
+      const url = c.toDataURL('image/png');
+      climateGrid.zoneUrlCache[zoneObj.id] = url;
+      return url;
+    }
+
+    // Live elevation / climate hover readout in the map footer bar
+    const reliefFooterText = 'Hoogtedata: OpenStreetMap / Terrarium DEM · Beweeg over de kaart voor hoogte in meters';
+    const climateFooterText = 'Klimaatdata: GloH2O – Beck et al. (2023) (Köppen-Geiger 1991–2020) · Beweeg over land voor klimaatzone';
+    function getDefaultFooterText() {
+      return isClimateLayerActive ? climateFooterText : reliefFooterText;
+    }
+
+    function svgClientToMapXY(clientX, clientY) {
+      const rect = svgEl.getBoundingClientRect();
+      const vb = currentViewBox;
+      const scaleX = vb[2] / rect.width;
+      const scaleY = vb[3] / rect.height;
+      // preserveAspectRatio="xMidYMid meet"
+      const scale = Math.max(scaleX, scaleY);
+      const renderW = vb[2] / scale;
+      const renderH = vb[3] / scale;
+      const offX = (rect.width - renderW) / 2;
+      const offY = (rect.height - renderH) / 2;
+      const mx = vb[0] + (clientX - rect.left - offX) * scale;
+      const my = vb[1] + (clientY - rect.top - offY) * scale;
+      return [Math.max(0, Math.min(1000, mx)), Math.max(0, Math.min(500, my))];
+    }
+
+    svgEl.addEventListener('pointermove', (e) => {
+      if (!projectionNoteEl) return;
+      const [mx, my] = svgClientToMapXY(e.clientX, e.clientY);
+      const [lon, lat] = unproj(mx, my);
+      const coordTxt = formatCoordNl(lon, lat);
+
+      if (isClimateLayerActive && climateGrid.ready) {
+        const cs = getClimateSample(lon, lat);
+        if (cs && cs.isRealLand && cs.zoneIdx > 0) {
+          const z = CLIMATE_ZONES.find((item) => item.zoneIdx === cs.zoneIdx);
+          const kgCode = BECK_KG_CODES[cs.kgClass] || '';
+          if (z) {
+            const codeSuffix = kgCode ? ` (${kgCode})` : '';
+            projectionNoteEl.textContent = `${coordTxt} · Klimaat: ${z.name}${codeSuffix} · GloH2O – Beck et al. (2023)`;
+            return;
+          }
+        }
+        if (dem.ready) {
+          const s = getDemSample(lon, lat);
+          if (s && s.elev < 0) {
+            projectionNoteEl.textContent = `${coordTxt} · Oceaan (zeediepte: ${Math.round(s.elev).toLocaleString('nl-NL')} m) · GloH2O / DEM`;
+            return;
+          }
+        }
+        projectionNoteEl.textContent = `${coordTxt} · Oceaan · GloH2O – Beck et al. (2023)`;
+        return;
+      }
+
+      if (!dem.ready) return;
+      const sample = getDemSample(lon, lat);
+      if (!sample) return;
+      if (sample.elev >= 0) {
+        const band = RELIEF_BANDS[sample.bandIdx] || RELIEF_BANDS[0];
+        projectionNoteEl.textContent = `${coordTxt} · Hoogte: +${Math.round(sample.elev).toLocaleString('nl-NL')} m (${band.name}) · OSM / DEM`;
+      } else {
+        projectionNoteEl.textContent = `${coordTxt} · Zeediepte: ${Math.round(sample.elev).toLocaleString('nl-NL')} m · OSM / DEM`;
+      }
+    });
+
+    svgEl.addEventListener('pointerleave', () => {
+      if (projectionNoteEl) projectionNoteEl.textContent = getDefaultFooterText();
+    });
+
+    // ========================================================================
+    // Interactive Elevation Cross-Section Profile (Hoogteprofiel A -> B)
+    // ========================================================================
+    function updateProfileMapLine() {
+      if (!profileOverlay) return;
+      profileOverlay.classList.toggle('is-hidden', !profileState.active);
+      if (!profileState.active) return;
+      const [ax, ay] = proj(profileState.pointA[0], profileState.pointA[1]);
+      const [bx, by] = proj(profileState.pointB[0], profileState.pointB[1]);
+
+      [profileLineHalo, profileLineMain].forEach((ln) => {
+        ln.setAttribute('x1', ax.toFixed(1));
+        ln.setAttribute('y1', ay.toFixed(1));
+        ln.setAttribute('x2', bx.toFixed(1));
+        ln.setAttribute('y2', by.toFixed(1));
+      });
+      profileMarkerA.setAttribute('transform', `translate(${ax.toFixed(1)}, ${ay.toFixed(1)})`);
+      profileMarkerB.setAttribute('transform', `translate(${bx.toFixed(1)}, ${by.toFixed(1)})`);
+    }
+
+    function renderElevationProfile() {
+      if (!profileChartWrap) return;
+      updateProfileMapLine();
+      if (!dem.ready) {
+        profileChartWrap.innerHTML = '<div class="mono-note" style="padding:18px;text-align:center;">Hoogtedata laden…</div>';
+        return;
+      }
+
+      const [lonA, latA] = profileState.pointA;
+      const [lonB, latB] = profileState.pointB;
+      const totalKm = Math.max(10, Math.round(haversineKm(lonA, latA, lonB, latB)));
+      const samplesCount = 120;
+      const samples = [];
+      for (let i = 0; i <= samplesCount; i++) {
+        const t = i / samplesCount;
+        const lon = lonA + (lonB - lonA) * t;
+        const lat = latA + (latB - latA) * t;
+        const s = getDemSample(lon, lat) || { elev: 0, bandIdx: 0 };
+        samples.push({ t, km: t * totalKm, lon, lat, elev: s.elev, bandIdx: s.bandIdx });
+      }
+
+      const minElevRaw = Math.min(...samples.map((s) => s.elev));
+      const maxElevRaw = Math.max(...samples.map((s) => s.elev));
+      const minY = Math.min(-200, Math.floor(minElevRaw / 1000) * 1000 - 400);
+      const maxY = Math.max(800, Math.ceil(maxElevRaw / 1000) * 1000 + 400);
+
+      const W = 760;
+      const H = 165;
+      const pad = { top: 14, right: 18, bottom: 24, left: 54 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const xScale = (t) => pad.left + t * plotW;
+      const yScale = (e) => pad.top + plotH - ((e - minY) / (maxY - minY)) * plotH;
+      const seaY = yScale(0);
+
+      // Build terrain silhouette path & sea-water fill below 0 m
+      const topPts = samples.map((s) => `${xScale(s.t).toFixed(1)},${yScale(s.elev).toFixed(1)}`).join(' L');
+      const terrainArea = `M${xScale(0).toFixed(1)},${(pad.top + plotH).toFixed(1)} L${topPts} L${xScale(1).toFixed(1)},${(pad.top + plotH).toFixed(1)} Z`;
+
+      // Horizontal elevation gridlines
+      const yGrid = [];
+      const steps = 4;
+      for (let i = 0; i <= steps; i++) {
+        const val = minY + ((maxY - minY) * i) / steps;
+        const yy = yScale(val);
+        yGrid.push(`
+          <line x1="${pad.left}" y1="${yy.toFixed(1)}" x2="${W - pad.right}" y2="${yy.toFixed(1)}" stroke="rgba(18,38,52,0.1)" />
+          <text x="${pad.left - 6}" y="${(yy + 3).toFixed(1)}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9" fill="#5F666C">${Math.round(val).toLocaleString('nl-NL')} m</text>
+        `);
+      }
+
+      // Distance x-axis ticks
+      const xGrid = [];
+      for (let i = 0; i <= 4; i++) {
+        const t = i / 4;
+        const xx = xScale(t);
+        const kmVal = Math.round(totalKm * t);
+        const lbl = i === 0 ? 'A (0 km)' : (i === 4 ? `B (${kmVal.toLocaleString('nl-NL')} km)` : `${kmVal.toLocaleString('nl-NL')} km`);
+        xGrid.push(`
+          <text x="${xx.toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : (i === 4 ? 'end' : 'middle')}" font-family="IBM Plex Mono, monospace" font-size="9" fill="#5F666C">${lbl}</text>
+        `);
+      }
+
+      // Elevation-anchored gradient stops so colors match true Bosatlas meters & seafloor below 0 m
+      const elevToPct = (e) => Math.max(0, Math.min(100, ((maxY - e) / (maxY - minY)) * 100)).toFixed(2);
+      const gradientStops = [
+        { elev: 5000, color: '#703920' },
+        { elev: 2400, color: '#A55C32' },
+        { elev: 1100, color: '#D29250' },
+        { elev: 450, color: '#DFCC83' },
+        { elev: 0, color: '#76B254' },
+        { elev: -1, color: '#7B9CB0' },
+        { elev: -2500, color: '#537B94' },
+        { elev: -6500, color: '#35566E' }
+      ].map((st) => `<stop offset="${elevToPct(st.elev)}%" stop-color="${st.color}" />`).join('');
+
+      profileChartWrap.innerHTML = `
+        <svg class="profile-svg" id="elevation-profile-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Hoogteprofiel ${profileState.label}">
+          <defs>
+            <linearGradient id="bosatlas-profile-fill" gradientUnits="userSpaceOnUse" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + plotH}">
+              ${gradientStops}
+            </linearGradient>
+          </defs>
+          <!-- Zeewater onder 0 m NAP -->
+          <rect x="${pad.left}" y="${seaY.toFixed(1)}" width="${plotW}" height="${Math.max(0, pad.top + plotH - seaY).toFixed(1)}" fill="#CBE6F5" opacity="0.82" />
+          ${yGrid.join('')}
+          ${xGrid.join('')}
+          <!-- Terrein- & zeebodemprofiel (gekleurd op werkelijke hoogtemeters) -->
+          <path d="${terrainArea}" fill="url(#bosatlas-profile-fill)" opacity="0.94" />
+          <path d="M${topPts}" fill="none" stroke="#2D231D" stroke-width="1.65" stroke-linejoin="round" />
+          <!-- Zeeniveau (0 m) referentielijn -->
+          <line x1="${pad.left}" y1="${seaY.toFixed(1)}" x2="${W - pad.right}" y2="${seaY.toFixed(1)}" stroke="#2B678C" stroke-width="1.15" stroke-dasharray="4 3" />
+          <!-- Hover crosshair -->
+          <line id="prof-crosshair" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + plotH}" stroke="#122634" stroke-width="1" stroke-dasharray="3 2" opacity="0" />
+          <circle id="prof-dot" cx="0" cy="0" r="4" fill="#A12F22" stroke="#FAF9F5" stroke-width="1.4" opacity="0" />
+          <rect id="prof-hit" x="${pad.left}" y="${pad.top}" width="${plotW}" height="${plotH}" fill="transparent" />
+        </svg>
+      `;
+
+      if (profileStatsInfo) {
+        profileStatsInfo.textContent = `${profileState.label} · Afstand ${totalKm.toLocaleString('nl-NL')} km · Hoogste punt ${Math.round(maxElevRaw).toLocaleString('nl-NL')} m · Laagste ${Math.round(minElevRaw).toLocaleString('nl-NL')} m`;
+      }
+
+      const profSvg = document.getElementById('elevation-profile-svg');
+      const profHit = document.getElementById('prof-hit');
+      const profCross = document.getElementById('prof-crosshair');
+      const profDot = document.getElementById('prof-dot');
+
+      profHit.addEventListener('pointermove', (e) => {
+        const rect = profSvg.getBoundingClientRect();
+        const relX = ((e.clientX - rect.left) / rect.width) * W;
+        const t = Math.max(0, Math.min(1, (relX - pad.left) / plotW));
+        const idx = Math.round(t * samplesCount);
+        const pt = samples[idx];
+        if (!pt) return;
+
+        const cx = xScale(pt.t);
+        const cy = yScale(pt.elev);
+        profCross.setAttribute('x1', cx.toFixed(1));
+        profCross.setAttribute('x2', cx.toFixed(1));
+        profCross.setAttribute('opacity', '1');
+        profDot.setAttribute('cx', cx.toFixed(1));
+        profDot.setAttribute('cy', cy.toFixed(1));
+        profDot.setAttribute('opacity', '1');
+
+        // Sync moving cursor dot on the Bosatlas world map!
+        const [mx, my] = proj(pt.lon, pt.lat);
+        profileCursorDot.setAttribute('cx', mx.toFixed(1));
+        profileCursorDot.setAttribute('cy', my.toFixed(1));
+        profileCursorDot.setAttribute('opacity', '1');
+
+        if (profileHoverInfo) {
+          const elevLabel = pt.elev >= 0
+            ? `+${Math.round(pt.elev).toLocaleString('nl-NL')} m`
+            : `${Math.round(pt.elev).toLocaleString('nl-NL')} m (onder zeeniveau)`;
+          profileHoverInfo.textContent = `${Math.round(pt.km).toLocaleString('nl-NL')} km · ${formatCoordNl(pt.lon, pt.lat)} · Hoogte: ${elevLabel}`;
+        }
+      });
+
+      profHit.addEventListener('pointerleave', () => {
+        profCross.setAttribute('opacity', '0');
+        profDot.setAttribute('opacity', '0');
+        profileCursorDot.setAttribute('opacity', '0');
+        if (profileHoverInfo) {
+          profileHoverInfo.textContent = 'Beweeg over het hoogteprofiel om de hoogte in meters en positie op de kaart te zien.';
+        }
+      });
+    }
+
+    // Bind Hoogteprofiel toggle & presets
+    if (profileToggleBtn && profilePanel) {
+      profileToggleBtn.addEventListener('click', () => {
+        profileState.active = !profileState.active;
+        profileState.pendingFirstClick = null;
+        profileToggleBtn.classList.toggle('is-active', profileState.active);
+        profileToggleBtn.setAttribute('aria-pressed', String(profileState.active));
+        profilePanel.classList.toggle('is-hidden', !profileState.active);
+        svgEl.classList.toggle('is-profile-picking', profileState.active);
+        if (profileState.active) {
+          renderElevationProfile();
+        } else {
+          updateProfileMapLine();
+        }
+      });
+    }
+
+    if (profilePresetsWrap) {
+      profilePresetsWrap.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-profile-preset]');
+        if (!btn) return;
+        const p = PROFILE_PRESETS[btn.dataset.profilePreset];
+        if (!p) return;
+        profileState.pointA = p.a;
+        profileState.pointB = p.b;
+        profileState.label = p.title;
+        profileState.pendingFirstClick = null;
+        profilePresetsWrap.querySelectorAll('[data-profile-preset]').forEach((b) => {
+          b.classList.toggle('is-active', b === btn);
+        });
+        if (profileInstruction) {
+          profileInstruction.textContent = 'Klik op 2 punten op de kaart voor een eigen doorsnede, of kies een voorbeeldtraject.';
+        }
+        renderElevationProfile();
+      });
+    }
+
+    // Allow clicking 2 points anywhere on the map when Hoogteprofiel is active!
+    svgEl.addEventListener('click', (e) => {
+      if (!profileState.active) return;
+      if (e.target.closest('.map-pin-group')) return; // let 3D model pins work normally
+      const [mx, my] = svgClientToMapXY(e.clientX, e.clientY);
+      const [lon, lat] = unproj(mx, my);
+
+      if (!profileState.pendingFirstClick) {
+        profileState.pendingFirstClick = [lon, lat];
+        profileState.pointA = [lon, lat];
+        profileState.pointB = [lon, lat];
+        updateProfileMapLine();
+        if (profileInstruction) {
+          profileInstruction.textContent = `Punt A geplaatst (${formatCoordNl(lon, lat)}). Klik nu op punt B op de kaart.`;
+        }
+      } else {
+        profileState.pointA = profileState.pendingFirstClick;
+        profileState.pointB = [lon, lat];
+        profileState.pendingFirstClick = null;
+        profileState.label = `Eigen doorsnede (${formatCoordNl(profileState.pointA[0], profileState.pointA[1])} → ${formatCoordNl(lon, lat)})`;
+        if (profilePresetsWrap) {
+          profilePresetsWrap.querySelectorAll('[data-profile-preset]').forEach((b) => b.classList.remove('is-active'));
+        }
+        if (profileInstruction) {
+          profileInstruction.textContent = 'Eigen doorsnede getekend. Klik opnieuw op 2 punten voor een nieuw traject.';
+        }
+        renderElevationProfile();
+      }
+    });
 
     // ========================================================================
     // Interactive Climate Legend (zero layout shift + pure isolation)
@@ -757,17 +1023,17 @@ window.GeoWorldMap = (function () {
     function setClimateFocus(zoneId) {
       if (!zoneId) {
         svgEl.classList.remove('has-climate-focus');
-        svgEl.querySelectorAll('.climate-zone-group').forEach((g) => g.classList.remove('is-zone-focused'));
         if (climateLegendInfo) climateLegendInfo.textContent = defaultLegendPrompt;
         if (climateDetailSwatch) climateDetailSwatch.style.background = '#C9B28A';
         if (climateResetBtn) climateResetBtn.classList.add('is-hidden');
         return;
       }
       const zone = CLIMATE_ZONES.find((z) => z.id === zoneId);
+      if (zone && climateIsolatedImg && climateGrid.ready) {
+        const dataUrl = getIsolatedClimateUrl(zone);
+        if (dataUrl) climateIsolatedImg.setAttribute('href', dataUrl);
+      }
       svgEl.classList.add('has-climate-focus');
-      svgEl.querySelectorAll('.climate-zone-group').forEach((g) => {
-        g.classList.toggle('is-zone-focused', g.dataset.climateZone === zoneId);
-      });
       if (climateLegendInfo && zone) {
         climateLegendInfo.textContent = `${zone.name} (${zone.code}): ${zone.info}`;
       }
@@ -827,29 +1093,29 @@ window.GeoWorldMap = (function () {
     }
 
     // ========================================================================
-    // Interactive Relief Legend (zero layout shift + pure isolation)
+    // Interactive Relief Legend (real pixel-accurate DEM band isolation!)
     // ========================================================================
     const defaultReliefPrompt = 'Klik op een hoogteklasse om alleen die gebergten of laagvlakten op de Bosatlas-kaart uit te lichten.';
 
     function setReliefFocus(zoneId) {
       if (!zoneId) {
         svgEl.classList.remove('has-relief-focus');
-        svgEl.querySelectorAll('.relief-zone-group').forEach((g) => g.classList.remove('is-zone-focused'));
         if (reliefLegendInfo) reliefLegendInfo.textContent = defaultReliefPrompt;
         if (reliefDetailSwatch) reliefDetailSwatch.style.background = '#D29250';
         if (reliefResetBtn) reliefResetBtn.classList.add('is-hidden');
         return;
       }
-      const zone = RELIEF_ZONES.find((z) => z.id === zoneId);
-      svgEl.classList.add('has-relief-focus');
-      svgEl.querySelectorAll('.relief-zone-group').forEach((g) => {
-        g.classList.toggle('is-zone-focused', g.dataset.reliefZone === zoneId);
-      });
-      if (reliefLegendInfo && zone) {
-        reliefLegendInfo.textContent = `${zone.name} (${zone.code}): ${zone.info}`;
+      const bandObj = RELIEF_BANDS.find((z) => z.id === zoneId);
+      if (bandObj && reliefIsolatedImg && dem.ready) {
+        const dataUrl = getIsolatedBandUrl(bandObj);
+        if (dataUrl) reliefIsolatedImg.setAttribute('href', dataUrl);
       }
-      if (reliefDetailSwatch && zone) {
-        reliefDetailSwatch.style.background = zone.color;
+      svgEl.classList.add('has-relief-focus');
+      if (reliefLegendInfo && bandObj) {
+        reliefLegendInfo.textContent = `${bandObj.name} (${bandObj.code}): ${bandObj.info}`;
+      }
+      if (reliefDetailSwatch && bandObj) {
+        reliefDetailSwatch.style.background = bandObj.color;
       }
       if (reliefResetBtn) {
         reliefResetBtn.classList.toggle('is-hidden', !lockedReliefId);
@@ -867,7 +1133,7 @@ window.GeoWorldMap = (function () {
     }
 
     if (reliefLegendGrid) {
-      reliefLegendGrid.innerHTML = RELIEF_ZONES.map((z) => `
+      reliefLegendGrid.innerHTML = RELIEF_BANDS.map((z) => `
         <button type="button" class="climate-legend-item" data-legend-relief="${z.id}">
           <span class="climate-swatch" style="background:${z.color};"></span>
           <span class="climate-legend-text">
@@ -992,6 +1258,7 @@ window.GeoWorldMap = (function () {
 
     svgEl.querySelectorAll('.map-continent-group').forEach((g) => {
       const activate = () => {
+        if (profileState.active) return; // when drawing a Hoogteprofiel, clicks pick A & B instead of zooming
         const targetId = g.dataset.continent;
         selectContinent(targetId === activeContinentId ? 'all' : targetId);
       };
@@ -1033,7 +1300,9 @@ window.GeoWorldMap = (function () {
       if (group) group.classList.toggle('is-layer-hidden', !active);
 
       if (layerName === 'climate' && climateLegendPanel) {
+        isClimateLayerActive = active;
         climateLegendPanel.classList.toggle('is-hidden', !active);
+        if (projectionNoteEl) projectionNoteEl.textContent = getDefaultFooterText();
         if (!active) {
           lockedClimateId = null;
           setClimateFocus(null);

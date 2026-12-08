@@ -7,42 +7,77 @@ import { PHASES, FEATURES, LABELS_DATA } from "./data.js";
 // ============================================================================
 const canvas = document.getElementById("scene-canvas");
 const labelsLayer = document.getElementById("labels-layer");
+const loadingOverlay = document.getElementById("loading-overlay");
+
+const sectionNavEl = document.getElementById("section-nav");
+const infoPanel = document.getElementById("info-panel");
+const btnCollapsePanel = document.getElementById("btn-collapse-panel");
+const btnReopenPanel = document.getElementById("btn-reopen-panel");
 
 const phaseBadgeEl = document.getElementById("phase-badge");
-const phaseTagEl = document.getElementById("phase-tag");
 const phaseTitleEl = document.getElementById("phase-title");
-const phaseTextEl = document.getElementById("phase-text");
+const phaseSummaryEl = document.getElementById("phase-summary");
 const phaseDetailEl = document.getElementById("phase-detail");
+const phaseEpochEl = document.getElementById("phase-epoch");
+const phasePointsEl = document.getElementById("phase-points");
+const phaseTermsEl = document.getElementById("phase-terms");
 
-const featurePanel = document.getElementById("feature-panel");
-const featureTag = document.getElementById("feature-tag");
-const featureTitle = document.getElementById("feature-title");
-const featureExplain = document.getElementById("feature-explain");
-const featureMetrics = document.getElementById("feature-metrics");
-const btnCloseFeature = document.getElementById("btn-close-feature");
+const metricDepthEl = document.getElementById("metric-depth");
+const metricTrenchEl = document.getElementById("metric-trench");
+const metricMeltEl = document.getElementById("metric-melt");
+const metricVolcanoEl = document.getElementById("metric-volcano");
+
+const hotspotPopup = document.getElementById("hotspot-popup");
+const popupTag = document.getElementById("popup-tag");
+const popupTitle = document.getElementById("popup-title");
+const popupText = document.getElementById("popup-text");
+const popupDetails = document.getElementById("popup-details");
+const popupMetrics = document.getElementById("popup-metrics");
+const btnPopupClose = document.getElementById("popup-close");
 const hoverToast = document.getElementById("hover-toast");
 const hoverName = document.getElementById("hover-name");
 
+const glossaryModal = document.getElementById("glossary-modal");
+const glossaryCountEl = document.getElementById("glossary-count");
+const glossaryCloseBtn = document.getElementById("glossary-close");
+const glossarySearchEl = document.getElementById("glossary-search");
+const glossaryFiltersEl = document.getElementById("glossary-filters");
+const glossaryListEl = document.getElementById("glossary-list");
+const btnGlossary = document.getElementById("btn-glossary");
+
 const timelineSlider = document.getElementById("timeline-slider");
-const phaseTicksEl = document.getElementById("phase-ticks");
+const bottomTimelineSlider = document.getElementById("bottom-timeline-slider");
 const btnPrev = document.getElementById("btn-prev");
-const btnPlay = document.getElementById("btn-play");
-const btnPause = document.getElementById("btn-pause");
 const btnNext = document.getElementById("btn-next");
-const btnLabels = document.getElementById("btn-labels");
+const btnPlay = document.getElementById("btn-play");
+const iconPlay = document.getElementById("icon-play");
+const iconPause = document.getElementById("icon-pause");
+const playLabel = document.getElementById("play-label");
+const btnBarPlay = document.getElementById("btn-bar-play");
+const btnRestart = document.getElementById("btn-restart");
+const btnBarRestart = document.getElementById("btn-bar-restart");
+const speedButtons = [...document.querySelectorAll(".speed-btn")];
+const btnToggleLabels = document.getElementById("btn-toggle-labels");
 const btnResetCam = document.getElementById("btn-reset-cam");
-const camPresetBtns = [...document.querySelectorAll(".cam-btn")];
-const chainNodes = [...document.querySelectorAll(".chain-node")];
+const btnZoomIn = document.getElementById("btn-zoom-in");
+const btnZoomOut = document.getElementById("btn-zoom-out");
+const camPresetBtns = [...document.querySelectorAll(".cam-btn[data-preset]")];
 
 // Start on the mature active volcanic subduction system (Phase 10) so the full
 // cutaway block diagram is immediately visible; pressing Play runs Phases 1..10.
 const simState = {
   progress: 9.5,
+  targetProgress: null,
+  currentPhaseIdx: 9,
   isPlaying: false,
-  playSpeed: 0.38,
+  basePlaySpeed: 0.42,
+  speedMult: 1.0,
   labelsVisible: true,
+  panelCollapsed: false,
   selectedFeatureId: null,
   hoveredFeatureId: null,
+  glossaryFilterPhase: "all",
+  glossarySearch: "",
   lastBuiltProgress: -1,
   time: 0
 };
@@ -71,7 +106,7 @@ const VOLC2_X = 32;
 const VOLC2_Z = -14;
 
 const PALETTE = {
-  paperBg: 0xf4efe3,
+  paperBg: 0xf6f4ee,
   ink: 0x221d19,
   inkSoft: 0x3b342e,
   oceanWaterBody: 0x2a5469,
@@ -126,10 +161,10 @@ scene.background = new THREE.Color(PALETTE.paperBg);
 const camera = new THREE.PerspectiveCamera(26, window.innerWidth / window.innerHeight, 1, 950);
 
 const CAMERA_PRESETS = {
-  overview: { pos: new THREE.Vector3(108, 122, 198), target: new THREE.Vector3(-4, -9, 3) },
-  trench: { pos: new THREE.Vector3(-34, 54, 134), target: new THREE.Vector3(-12, -2, 12) },
-  mantle: { pos: new THREE.Vector3(12, -4, 186), target: new THREE.Vector3(10, -8, 14) },
-  volcano: { pos: new THREE.Vector3(82, 66, 86), target: new THREE.Vector3(24, 5, 6) }
+  overview: { pos: new THREE.Vector3(116, 126, 208), target: new THREE.Vector3(-20, -10, 2) },
+  trench: { pos: new THREE.Vector3(-34, 54, 134), target: new THREE.Vector3(-16, -2, 12) },
+  mantle: { pos: new THREE.Vector3(12, -4, 186), target: new THREE.Vector3(0, -8, 14) },
+  volcano: { pos: new THREE.Vector3(82, 66, 86), target: new THREE.Vector3(22, 5, 6) }
 };
 
 camera.position.copy(CAMERA_PRESETS.overview.pos);
@@ -157,8 +192,19 @@ function focusCamera(key) {
   camPresetBtns.forEach((b) => b.classList.toggle("active", b.dataset.preset === key));
 }
 
+function zoomCameraBy(factor) {
+  camLerpActive = false;
+  const offset = camera.position.clone().sub(controls.target);
+  const nextLen = THREE.MathUtils.clamp(offset.length() * factor, controls.minDistance, controls.maxDistance);
+  offset.setLength(nextLen);
+  camera.position.copy(controls.target).add(offset);
+  controls.update();
+}
+
 camPresetBtns.forEach((b) => b.addEventListener("click", () => focusCamera(b.dataset.preset)));
 btnResetCam.addEventListener("click", () => focusCamera("overview"));
+btnZoomIn.addEventListener("click", () => zoomCameraBy(0.84));
+btnZoomOut.addEventListener("click", () => zoomCameraBy(1.18));
 controls.addEventListener("start", () => {
   camLerpActive = false;
 });
@@ -1758,6 +1804,7 @@ function rebuildDynamicGeology(p) {
 const raycaster = new THREE.Raycaster();
 const pointerNDC = new THREE.Vector2();
 let pointerDown = { x: 0, y: 0 };
+let isCanvasPointerDown = false;
 
 function resolveHitFeatureId(hit) {
   if (!hit) return null;
@@ -1785,13 +1832,16 @@ function resolveHitFeatureId(hit) {
 }
 
 canvas.addEventListener("pointerdown", (e) => {
+  isCanvasPointerDown = true;
   pointerDown = { x: e.clientX, y: e.clientY };
   canvas.classList.add("grabbing");
 });
 
 window.addEventListener("pointerup", (e) => {
   canvas.classList.remove("grabbing");
-  if (Math.hypot(e.clientX - pointerDown.x, e.clientY - pointerDown.y) < 6) {
+  if (!isCanvasPointerDown) return;
+  isCanvasPointerDown = false;
+  if (e.target === canvas && Math.hypot(e.clientX - pointerDown.x, e.clientY - pointerDown.y) < 6) {
     pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
     pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(pointerNDC, camera);
@@ -1824,29 +1874,40 @@ function selectFeature(featureId) {
   const f = FEATURES.find((x) => x.id === featureId);
   if (!f) return;
   simState.selectedFeatureId = featureId;
-  featureTag.textContent = f.tag;
-  featureTitle.textContent = f.name;
-  featureExplain.innerHTML = `
-    <div class="explain-card"><strong>Wat het is</strong><p>${f.what}</p></div>
-    <div class="explain-card why"><strong>Waarom het gebeurt</strong><p>${f.why}</p></div>
-    <div class="explain-card next"><strong>Wat er daarna gebeurt</strong><p>${f.next}</p></div>
+  popupTag.textContent = f.tag;
+  popupTitle.textContent = f.name;
+  popupText.textContent = f.what;
+  popupDetails.innerHTML = `
+    <div class="popup-detail-row"><strong>Waarom het gebeurt</strong>${f.why}</div>
+    <div class="popup-detail-row"><strong>Wat er daarna gebeurt</strong>${f.next}</div>
   `;
-  featureMetrics.innerHTML = f.metrics
-    .map((m) => `<div class="metric-box"><small>${m.label}</small><strong>${m.value}</strong></div>`)
+  popupMetrics.innerHTML = f.metrics
+    .map((m) => `<div class="popup-metric-box"><small>${m.label}</small><strong>${m.value}</strong></div>`)
     .join("");
-  featurePanel.classList.remove("hidden");
+  hotspotPopup.classList.remove("hidden");
+  syncTermChipSelection();
 }
 
-btnCloseFeature.addEventListener("click", () => {
+function closeFeaturePopup() {
   simState.selectedFeatureId = null;
-  featurePanel.classList.add("hidden");
-});
+  hotspotPopup.classList.add("hidden");
+  syncTermChipSelection();
+}
 
-// Clickable Vintage Atlas 3D Labels
+btnPopupClose.addEventListener("click", closeFeaturePopup);
+
+function syncTermChipSelection() {
+  phaseTermsEl.querySelectorAll(".term-chip").forEach((chip) => {
+    chip.classList.toggle("is-selected", chip.dataset.featureId === simState.selectedFeatureId);
+  });
+}
+
+// Clickable 3D Hotspot Markers (GletsjerSim 3D / Afbraakkust 3D stijl)
 const labelElements = LABELS_DATA.map((lbl) => {
-  const el = document.createElement("div");
-  el.className = "geo-label";
-  el.textContent = lbl.text;
+  const el = document.createElement("button");
+  el.type = "button";
+  el.className = lbl.featureId ? "hotspot-marker" : "hotspot-marker is-static";
+  el.innerHTML = `<span class="hotspot-pulse" aria-hidden="true"></span><span>${lbl.text}</span>`;
   if (lbl.featureId) {
     el.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -1858,92 +1919,289 @@ const labelElements = LABELS_DATA.map((lbl) => {
 });
 
 // ============================================================================
-// 11. TIMELINE SLIDER & 10-PHASE CONTROLS
+// 11. GEOATLAS UI: PHASE NAV, METRICS, COLLAPSE PANEL & GLOSSARY MODAL
 // ============================================================================
-function buildPhaseTicks() {
-  phaseTicksEl.innerHTML = "";
+function buildSectionNav() {
+  sectionNavEl.innerHTML = "";
   PHASES.forEach((ph, idx) => {
-    const b = document.createElement("button");
-    b.className = "tick-btn";
-    b.textContent = ph.shortLabel;
-    b.addEventListener("click", () => {
-      simState.progress = idx + 0.5;
-      timelineSlider.value = String(simState.progress);
-      syncPhaseUI();
-    });
-    phaseTicksEl.appendChild(b);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "sec-pill";
+    btn.dataset.phaseIdx = String(idx);
+    btn.innerHTML = `<span class="sec-num">${idx + 1}</span><span>${ph.shortLabel}</span>`;
+    btn.title = `Fase ${idx + 1}: ${ph.title}`;
+    btn.addEventListener("click", () => goToPhase(idx, true));
+    sectionNavEl.appendChild(btn);
   });
 }
 
-function syncPhaseUI() {
+function goToPhase(idx, smooth = true) {
+  const clamped = Math.max(0, Math.min(PHASES.length - 1, idx));
+  const targetP = clamped === 9 ? 9.5 : clamped + 0.5;
+  setPlayState(false);
+  if (smooth) {
+    simState.targetProgress = targetP;
+  } else {
+    simState.targetProgress = null;
+    simState.progress = targetP;
+    syncAllSliders();
+    syncPhaseUI(true);
+  }
+}
+
+function syncAllSliders() {
+  const val = simState.progress.toFixed(2);
+  timelineSlider.value = val;
+  bottomTimelineSlider.value = val;
+}
+
+function updateLiveMetrics(p) {
+  const prm = getPhaseParams(p);
+  const depthKm = Math.round(prm.bend * 18 + prm.shallowSub * 68 + prm.deepSub * 102);
+  const trenchKm = (4.0 + prm.bend * 3.8 + prm.shallowSub * 2.1 + prm.deepSub * 0.6).toFixed(1).replace(".", ",");
+  const volcMeters = Math.round(prm.volcanoGrow * 4850);
+
+  metricDepthEl.textContent = `${depthKm} km`;
+  metricTrenchEl.textContent = `${trenchKm} km`;
+  if (prm.waterRelease < 0.15) {
+    metricMeltEl.textContent = "Droog · 1.400 °C";
+  } else if (prm.partialMelt < 0.25) {
+    metricMeltEl.textContent = "H₂O · ~1.120 °C";
+  } else {
+    metricMeltEl.textContent = "H₂O · 1.050 °C";
+  }
+  metricVolcanoEl.textContent = volcMeters > 0 ? `${volcMeters.toLocaleString("nl-NL")} m` : "0 m";
+}
+
+function syncPhaseUI(forceRender = false) {
   const idx = Math.min(9, Math.max(0, Math.floor(simState.progress)));
+  updateLiveMetrics(simState.progress);
+
+  if (!forceRender && idx === simState.currentPhaseIdx) return;
+  simState.currentPhaseIdx = idx;
+
   const ph = PHASES[idx];
-  phaseBadgeEl.textContent = `FASE ${idx + 1} VAN 10`;
-  phaseTagEl.textContent = ph.tag;
+  phaseBadgeEl.textContent = `Fase ${idx + 1} / ${PHASES.length}`;
   phaseTitleEl.textContent = ph.title;
-  phaseTextEl.textContent = ph.text;
+  phaseSummaryEl.textContent = ph.text;
   phaseDetailEl.textContent = ph.detail;
+  phaseEpochEl.textContent = ph.epoch;
 
-  [...phaseTicksEl.children].forEach((el, i) => el.classList.toggle("active", i === idx));
+  // Phase process bullets
+  phasePointsEl.innerHTML = ph.points.map((pt) => `<li>${pt}</li>`).join("");
 
-  chainNodes.forEach((node) => {
-    const nodePhase = Number(node.dataset.phase);
-    node.classList.toggle("current", idx >= nodePhase && idx <= nodePhase + 1);
-    node.classList.toggle("done", idx > nodePhase + 1);
+  // Clickable term chips
+  phaseTermsEl.innerHTML = "";
+  (ph.terms || []).forEach((fId) => {
+    const feat = FEATURES.find((x) => x.id === fId);
+    if (!feat) return;
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "term-chip";
+    chip.dataset.featureId = fId;
+    chip.textContent = feat.name;
+    chip.classList.toggle("is-selected", simState.selectedFeatureId === fId);
+    chip.addEventListener("click", () => selectFeature(fId));
+    phaseTermsEl.appendChild(chip);
   });
+
+  // Update top numbered phase tabs
+  sectionNavEl.querySelectorAll(".sec-pill").forEach((pill, i) => {
+    pill.classList.toggle("active", i === idx);
+  });
+
+  btnPrev.disabled = idx === 0;
+  btnNext.disabled = idx === PHASES.length - 1;
 }
 
-chainNodes.forEach((node) => {
-  node.addEventListener("click", () => {
-    simState.progress = Number(node.dataset.phase) + 0.5;
-    timelineSlider.value = String(simState.progress);
-    syncPhaseUI();
-  });
-});
-
-timelineSlider.addEventListener("input", () => {
-  simState.progress = parseFloat(timelineSlider.value);
+function onSliderInput(valStr) {
+  simState.targetProgress = null;
+  setPlayState(false);
+  simState.progress = parseFloat(valStr);
+  syncAllSliders();
   syncPhaseUI();
-});
+}
+
+timelineSlider.addEventListener("input", () => onSliderInput(timelineSlider.value));
+bottomTimelineSlider.addEventListener("input", () => onSliderInput(bottomTimelineSlider.value));
 
 function setPlayState(playing) {
-  if (playing && simState.progress >= 9.3) {
-    simState.progress = 0.0;
-    timelineSlider.value = "0.00";
-    syncPhaseUI();
+  if (playing) {
+    simState.targetProgress = null;
+    if (simState.progress >= 9.35) {
+      simState.progress = 0.0;
+      syncAllSliders();
+      syncPhaseUI(true);
+    }
   }
   simState.isPlaying = playing;
-  btnPlay.classList.toggle("primary", playing);
-  btnPause.classList.toggle("primary", !playing);
+  btnPlay.classList.toggle("playing", playing);
+  iconPlay.classList.toggle("hidden", playing);
+  iconPause.classList.toggle("hidden", !playing);
+  playLabel.textContent = playing ? "Pauze" : "Afspelen";
+  btnBarPlay.innerHTML = playing ? "&#10074;&#10074;" : "&#9654;";
 }
 
-btnPlay.addEventListener("click", () => setPlayState(true));
-btnPause.addEventListener("click", () => setPlayState(false));
-btnNext.addEventListener("click", () => {
-  const nextIdx = Math.min(9, Math.floor(simState.progress) + 1);
-  simState.progress = nextIdx + 0.5;
-  timelineSlider.value = String(simState.progress);
-  syncPhaseUI();
+function restartSimulation() {
+  simState.targetProgress = null;
+  simState.progress = 0.0;
+  syncAllSliders();
+  syncPhaseUI(true);
+  setPlayState(true);
+}
+
+btnPlay.addEventListener("click", () => setPlayState(!simState.isPlaying));
+btnBarPlay.addEventListener("click", () => setPlayState(!simState.isPlaying));
+btnRestart.addEventListener("click", restartSimulation);
+btnBarRestart.addEventListener("click", restartSimulation);
+
+btnNext.addEventListener("click", () => goToPhase(simState.currentPhaseIdx + 1, true));
+btnPrev.addEventListener("click", () => goToPhase(simState.currentPhaseIdx - 1, true));
+
+speedButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    simState.speedMult = parseFloat(btn.dataset.speed) || 1.0;
+    speedButtons.forEach((b) => b.classList.toggle("active", b === btn));
+  });
 });
-btnPrev.addEventListener("click", () => {
-  const prevIdx = Math.max(0, Math.floor(simState.progress) - 1);
-  simState.progress = prevIdx + 0.5;
-  timelineSlider.value = String(simState.progress);
-  syncPhaseUI();
-});
+
+function setPanelCollapsed(collapsed) {
+  simState.panelCollapsed = collapsed;
+  infoPanel.classList.toggle("collapsed", collapsed);
+  btnReopenPanel.classList.toggle("hidden", !collapsed);
+}
+btnCollapsePanel.addEventListener("click", () => setPanelCollapsed(true));
+btnReopenPanel.addEventListener("click", () => setPanelCollapsed(false));
 
 function toggleLabels() {
   simState.labelsVisible = !simState.labelsVisible;
   labelsLayer.classList.toggle("hidden", !simState.labelsVisible);
-  btnLabels.classList.toggle("active", simState.labelsVisible);
-  btnLabels.textContent = `Labels: ${simState.labelsVisible ? "AAN" : "UIT"}`;
+  btnToggleLabels.classList.toggle("active", simState.labelsVisible);
+  btnToggleLabels.setAttribute("aria-pressed", String(simState.labelsVisible));
 }
-btnLabels.addEventListener("click", toggleLabels);
+btnToggleLabels.addEventListener("click", toggleLabels);
+
+// --- Glossary Modal (Begrippenoverzicht, identiek aan Afbraakkust 3D & GletsjerSim 3D) ---
+function buildGlossaryFilters() {
+  glossaryFiltersEl.innerHTML = "";
+  const allBtn = document.createElement("button");
+  allBtn.type = "button";
+  allBtn.className = "glossary-filter-btn is-active";
+  allBtn.dataset.filter = "all";
+  allBtn.textContent = "Alle begrippen";
+  allBtn.addEventListener("click", () => setGlossaryFilter("all"));
+  glossaryFiltersEl.appendChild(allBtn);
+
+  const usedPhases = [...new Set(FEATURES.map((f) => f.phaseIndex))].sort((a, b) => a - b);
+  usedPhases.forEach((pIdx) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "glossary-filter-btn";
+    b.dataset.filter = String(pIdx);
+    b.textContent = `Fase ${pIdx + 1} · ${PHASES[pIdx].shortLabel}`;
+    b.addEventListener("click", () => setGlossaryFilter(String(pIdx)));
+    glossaryFiltersEl.appendChild(b);
+  });
+}
+
+function setGlossaryFilter(val) {
+  simState.glossaryFilterPhase = val;
+  glossaryFiltersEl.querySelectorAll(".glossary-filter-btn").forEach((b) => {
+    b.classList.toggle("is-active", b.dataset.filter === val);
+  });
+  renderGlossaryList();
+}
+
+function renderGlossaryList() {
+  const q = simState.glossarySearch.trim().toLowerCase();
+  const filtered = FEATURES.filter((f) => {
+    const phaseMatch = simState.glossaryFilterPhase === "all" || String(f.phaseIndex) === simState.glossaryFilterPhase;
+    if (!phaseMatch) return false;
+    if (!q) return true;
+    return `${f.name} ${f.tag} ${f.what} ${f.why} ${f.next}`.toLowerCase().includes(q);
+  });
+
+  glossaryCountEl.textContent = `Begrippenlijst · ${filtered.length} van ${FEATURES.length} begrippen`;
+
+  if (filtered.length === 0) {
+    glossaryListEl.innerHTML = `<div class="glossary-empty">Geen begrippen gevonden voor "${simState.glossarySearch}".</div>`;
+    return;
+  }
+
+  glossaryListEl.innerHTML = filtered
+    .map(
+      (f) => `
+      <article class="glossary-item">
+        <div class="glossary-item-head">
+          <h3 class="glossary-term">${f.name}</h3>
+          <span class="glossary-sec-tag">Fase ${f.phaseIndex + 1}</span>
+        </div>
+        <p class="glossary-def">${f.what}</p>
+        <p class="glossary-extra">${f.why}</p>
+        <div class="glossary-item-foot">
+          <span class="legend-title">${f.tag}</span>
+          <button type="button" class="glossary-jump-btn" data-jump-feature="${f.id}">Bekijk in 3D &rarr;</button>
+        </div>
+      </article>`
+    )
+    .join("");
+
+  glossaryListEl.querySelectorAll("[data-jump-feature]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const f = FEATURES.find((x) => x.id === btn.dataset.jumpFeature);
+      if (!f) return;
+      closeGlossaryModal();
+      const targetPhase = Math.max(f.phaseIndex, simState.currentPhaseIdx >= f.phaseIndex ? simState.currentPhaseIdx : f.phaseIndex);
+      goToPhase(targetPhase, true);
+      if (f.cameraPreset) focusCamera(f.cameraPreset);
+      selectFeature(f.id);
+    });
+  });
+}
+
+function openGlossaryModal() {
+  glossaryModal.classList.remove("hidden");
+  renderGlossaryList();
+  setTimeout(() => glossarySearchEl.focus(), 40);
+}
+
+function closeGlossaryModal() {
+  glossaryModal.classList.add("hidden");
+}
+
+btnGlossary.addEventListener("click", openGlossaryModal);
+glossaryCloseBtn.addEventListener("click", closeGlossaryModal);
+glossaryModal.addEventListener("click", (e) => {
+  if (e.target === glossaryModal) closeGlossaryModal();
+});
+glossarySearchEl.addEventListener("input", () => {
+  simState.glossarySearch = glossarySearchEl.value;
+  renderGlossaryList();
+});
 
 window.addEventListener("keydown", (e) => {
-  if (e.code === "KeyL") toggleLabels();
-  if (e.code === "KeyR") focusCamera("overview");
-  if (e.code === "Space") {
+  if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {
+    if (e.code === "Escape") closeGlossaryModal();
+    return;
+  }
+  if (e.code === "Escape") {
+    closeGlossaryModal();
+    closeFeaturePopup();
+  } else if (e.code === "KeyL") {
+    toggleLabels();
+  } else if (e.code === "KeyI") {
+    setPanelCollapsed(!simState.panelCollapsed);
+  } else if (e.code === "KeyR") {
+    focusCamera("overview");
+  } else if (e.code === "Digit1") {
+    focusCamera("overview");
+  } else if (e.code === "Digit2") {
+    focusCamera("trench");
+  } else if (e.code === "Digit3") {
+    focusCamera("mantle");
+  } else if (e.code === "Digit4") {
+    focusCamera("volcano");
+  } else if (e.code === "Space") {
     setPlayState(!simState.isPlaying);
     e.preventDefault();
   }
@@ -1957,15 +2215,26 @@ const UNIT_X = new THREE.Vector3(1, 0, 0);
 
 function updateRuntimeAnimations(dt) {
   const t = simState.time;
-  const p = simState.progress;
-  const prm = getPhaseParams(p);
 
-  if (simState.isPlaying) {
-    simState.progress += dt * simState.playSpeed;
+  if (simState.targetProgress !== null) {
+    const diff = simState.targetProgress - simState.progress;
+    if (Math.abs(diff) < 0.015) {
+      simState.progress = simState.targetProgress;
+      simState.targetProgress = null;
+    } else {
+      simState.progress += diff * (1 - Math.exp(-6.5 * dt));
+    }
+    syncAllSliders();
+    syncPhaseUI();
+  } else if (simState.isPlaying) {
+    simState.progress += dt * simState.basePlaySpeed * simState.speedMult;
     if (simState.progress > 10.0) simState.progress = 0.0;
-    timelineSlider.value = simState.progress.toFixed(2);
+    syncAllSliders();
     syncPhaseUI();
   }
+
+  const p = simState.progress;
+  const prm = getPhaseParams(p);
 
   if (Math.abs(simState.progress - simState.lastBuiltProgress) > 0.002) {
     rebuildDynamicGeology(simState.progress);
@@ -2157,11 +2426,11 @@ function updateHighlightsAndLabels() {
   const w = window.innerWidth;
   const h = window.innerHeight;
   const prm = getPhaseParams(simState.progress);
+  const curPhase = simState.currentPhaseIdx;
 
   for (const item of labelElements) {
     if (simState.progress < item.data.minProgress) {
-      item.el.style.opacity = "0";
-      item.el.style.pointerEvents = "none";
+      item.el.classList.add("is-hidden-label");
       continue;
     }
 
@@ -2173,25 +2442,27 @@ function updateHighlightsAndLabels() {
 
     projVec.copy(item.worldPos).project(camera);
     if (projVec.z > 1 || projVec.z < -1) {
-      item.el.style.opacity = "0";
+      item.el.classList.add("is-hidden-label");
       continue;
     }
     const sx = (projVec.x * 0.5 + 0.5) * w;
     const sy = (-projVec.y * 0.5 + 0.5) * h;
     if (sx < -60 || sx > w + 60 || sy < -30 || sy > h + 30) {
-      item.el.style.opacity = "0";
+      item.el.classList.add("is-hidden-label");
       continue;
     }
-    item.el.style.opacity = "1";
-    item.el.style.pointerEvents = item.data.featureId ? "auto" : "none";
-    item.el.style.left = `${sx}px`;
-    item.el.style.top = `${sy}px`;
-    item.el.classList.toggle("highlighted", item.data.featureId === activeId);
+
+    item.el.classList.remove("is-hidden-label");
+    item.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
+    const isSel = Boolean(item.data.featureId && item.data.featureId === simState.selectedFeatureId);
+    const isEmph = Array.isArray(item.data.emphasizePhases) && item.data.emphasizePhases.includes(curPhase);
+    item.el.classList.toggle("selected", isSel);
+    item.el.classList.toggle("is-emphasized", !isSel && isEmph);
   }
 }
 
 // ============================================================================
-// 13. RESIZE & MAIN RENDER LOOP
+// 13. RESIZE, BOOTSTRAP & MAIN RENDER LOOP
 // ============================================================================
 window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -2199,11 +2470,20 @@ window.addEventListener("resize", () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-buildPhaseTicks();
-timelineSlider.value = simState.progress.toFixed(2);
-syncPhaseUI();
+buildSectionNav();
+buildGlossaryFilters();
+syncAllSliders();
+syncPhaseUI(true);
 setPlayState(false);
 rebuildDynamicGeology(simState.progress);
+
+// Fade out warm editorial loading screen after initial render
+requestAnimationFrame(() => {
+  if (loadingOverlay) {
+    loadingOverlay.classList.add("is-done");
+    setTimeout(() => loadingOverlay.classList.add("hidden"), 450);
+  }
+});
 
 let prevTime = performance.now();
 function animate(now) {

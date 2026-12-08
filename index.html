@@ -103,6 +103,7 @@
             <button type="button" class="layer-chip is-active" data-map-layer="relief" aria-pressed="true">Reliëf</button>
             <button type="button" class="layer-chip is-active" data-map-layer="plates" aria-pressed="true">Plaatgrenzen</button>
             <button type="button" class="layer-chip" data-map-layer="climate" aria-pressed="false">Klimaatzones</button>
+            <button type="button" class="layer-chip" id="btn-toggle-profile" aria-pressed="false">Hoogteprofiel</button>
           </div>
         </div>
 
@@ -117,6 +118,27 @@
 
             <div class="map-canvas-wrap" id="world-map-container">
               <!-- Interactieve SVG-wereldkaart wordt opgebouwd door world-map.js -->
+            </div>
+
+            <!-- Interactief Hoogteprofiel (doorsnede op basis van echte OSM/DEM-hoogtedata) -->
+            <div class="climate-legend-panel elevation-profile-panel is-hidden" id="elevation-profile-panel" aria-live="polite">
+              <div class="profile-panel-head">
+                <div>
+                  <span class="climate-legend-title">Interactief hoogteprofiel (OSM / DEM-hoogtedata)</span>
+                  <span class="mono-note profile-sub-hint" id="profile-instruction">Klik op 2 punten op de kaart voor een eigen doorsnede, of kies een voorbeeldtraject.</span>
+                </div>
+                <div class="profile-presets" id="profile-presets" role="group" aria-label="Voorbeelddoorsneden">
+                  <button type="button" class="level-chip is-active" data-profile-preset="alpen">NL → Alpen</button>
+                  <button type="button" class="level-chip" data-profile-preset="andes">Trog → Andes</button>
+                  <button type="button" class="level-chip" data-profile-preset="himalaya">India → Himalaya</button>
+                  <button type="button" class="level-chip" data-profile-preset="atlantic">Atlantische Rug</button>
+                </div>
+              </div>
+              <div class="profile-chart-wrap" id="profile-chart-wrap"></div>
+              <div class="profile-readout-strip">
+                <span class="mono-note" id="profile-hover-info">Beweeg over het hoogteprofiel om de hoogte in meters en positie op de kaart te zien.</span>
+                <span class="mono-note" id="profile-stats-info"></span>
+              </div>
             </div>
 
             <!-- Dynamische legenda voor reliëf / hoogteligging (verschijnt als kaartlaag 'Reliëf' actief is) -->
@@ -135,7 +157,7 @@
             <!-- Dynamische legenda voor klimaatzones (verschijnt vloeiend als kaartlaag 'Klimaatzones' actief is) -->
             <div class="climate-legend-panel is-hidden" id="climate-legend-panel" aria-live="polite">
               <div class="climate-legend-header">
-                <span class="climate-legend-title">Legenda klimaatzones (Köppen)</span>
+                <span class="climate-legend-title">Legenda klimaatzones (Köppen-Geiger · GloH2O – Beck et al., 2023)</span>
                 <button type="button" class="climate-legend-reset is-hidden" id="btn-climate-reset">Toon alle zones</button>
               </div>
               <div class="climate-legend-grid" id="climate-legend-grid"></div>
@@ -146,7 +168,7 @@
             </div>
 
             <div class="map-footer-bar">
-              <span class="mono-note" id="map-projection-note">Bosatlas-weergave · Equirectangulair · Natural Earth</span>
+              <span class="mono-note" id="map-projection-note">Hoogtedata: OpenStreetMap / Terrarium DEM · Beweeg over de kaart voor hoogte in meters</span>
               <div class="map-legend">
                 <span class="legend-entry"><span class="legend-swatch swatch-plate"></span>Plaatgrens</span>
                 <span class="legend-entry"><span class="legend-swatch swatch-river"></span>Rivier / meer</span>

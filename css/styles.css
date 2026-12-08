@@ -599,31 +599,100 @@ img {
   pointer-events: none;
 }
 
-.climate-zone-group,
-.climate-base-fill,
-.relief-zone-group,
-.relief-base-fill,
+.climate-raster-full,
+.climate-raster-isolated,
+.relief-raster-full,
+.relief-raster-isolated,
 .relief-detail-accents {
   transition: opacity 220ms ease;
 }
 
-.world-svg.has-climate-focus .climate-base-fill,
-.world-svg.has-climate-focus .climate-zone-group {
+.world-svg.has-climate-focus .climate-raster-full {
   opacity: 0;
 }
 
-.world-svg.has-climate-focus .climate-zone-group.is-zone-focused {
-  opacity: 1;
-}
-
-.world-svg.has-relief-focus .relief-base-fill,
-.world-svg.has-relief-focus .relief-detail-accents,
-.world-svg.has-relief-focus .relief-zone-group {
+.climate-raster-isolated {
   opacity: 0;
 }
 
-.world-svg.has-relief-focus .relief-zone-group.is-zone-focused {
+.world-svg.has-climate-focus .climate-raster-isolated {
   opacity: 1;
+}
+
+.world-svg.has-relief-focus .relief-raster-full,
+.world-svg.has-relief-focus .relief-detail-accents {
+  opacity: 0;
+}
+
+.relief-raster-isolated {
+  opacity: 0;
+}
+
+.world-svg.has-relief-focus .relief-raster-isolated {
+  opacity: 1;
+}
+
+.world-svg.is-profile-picking {
+  cursor: crosshair;
+}
+
+.world-svg.is-profile-picking .map-continent {
+  cursor: crosshair;
+}
+
+/* Interactive Elevation Profile Panel below World Map */
+.elevation-profile-panel {
+  background: var(--bg-paper-elevated);
+}
+
+.profile-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.profile-sub-hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.72rem;
+}
+
+.profile-presets {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.profile-chart-wrap {
+  background: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+  border-radius: 3px;
+  padding: 8px 10px 4px;
+}
+
+.profile-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  cursor: crosshair;
+}
+
+.profile-readout-strip {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#profile-hover-info {
+  color: var(--ink-ocean);
+  font-weight: 500;
 }
 
 /* Dim non-selected continents smoothly over thematic layers when zoomed to a continent */

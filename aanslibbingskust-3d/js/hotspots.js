@@ -1,19 +1,20 @@
 /* ==========================================================================
-   js/hotspots.js — 3D-geprojecteerde interactieve hotspots (1..6)
-   Volgt dynamisch de actuele terreinhoogte en toont bezochte voortgang.
+   js/hotspots.js — 3D-geprojecteerde interactieve hotspots
+   Identiek in werking en vormgeving aan gletsjer-simulatie-3d:
+   klikken opent de uitlegkaart (en activeert de 3D-procesanimatie),
+   nogmaals klikken sluit deze weer. Geen vinkjes of bezocht-status.
    ========================================================================== */
 
 (function (global) {
   'use strict';
 
-  function HotspotManager(containerEl, camera, terrain, onSelect) {
+  function HotspotManager(containerEl, camera, terrain, onToggle) {
     this.container = containerEl;
     this.camera = camera;
     this.terrain = terrain;
-    this.onSelect = onSelect;
+    this.onToggle = onToggle;
     this.enabled = true;
     this.selectedId = null;
-    this.visitedSet = new Set();
 
     this.items = [];
     this._projVec = new THREE.Vector3();
@@ -32,57 +33,37 @@
       btn.type = 'button';
       btn.className = 'hotspot-marker';
       btn.dataset.hotspotId = def.id;
-      btn.setAttribute('aria-label', 'Hotspot ' + def.number + ': ' + def.title);
-
-      const badge = document.createElement('span');
-      badge.className = 'hotspot-num';
-      badge.textContent = String(def.number);
-
-      const label = document.createElement('span');
-      label.className = 'hotspot-label';
-      label.textContent = def.title;
-
-      btn.appendChild(badge);
-      btn.appendChild(label);
+      btn.innerHTML = '<span class="hotspot-pulse" aria-hidden="true"></span><span>' + def.title + '</span>';
 
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (this.onSelect) this.onSelect(def.id);
+        if (this.onToggle) {
+          this.onToggle(def.id);
+        }
       });
 
       this.container.appendChild(btn);
       this.items.push({
         def: def,
         el: btn,
-        badgeEl: badge,
-        worldPos: new THREE.Vector3()
+        worldPos: new THREE.Vector3(),
+        lastVisible: false,
+        lastX: -9999,
+        lastY: -9999
       });
     }
   };
 
   HotspotManager.prototype.setEnabled = function (enabled) {
     this.enabled = !!enabled;
-    this.container.style.display = this.enabled ? 'block' : 'none';
+    this.container.classList.toggle('hidden', !this.enabled);
   };
 
   HotspotManager.prototype.setSelected = function (id) {
     this.selectedId = id || null;
-    this._syncClasses();
-  };
-
-  HotspotManager.prototype.markVisited = function (id) {
-    this.visitedSet.add(id);
-    this._syncClasses();
-  };
-
-  HotspotManager.prototype._syncClasses = function () {
     for (let i = 0; i < this.items.length; i++) {
       const item = this.items[i];
-      const visited = this.visitedSet.has(item.def.id);
-      const selected = this.selectedId === item.def.id;
-      item.el.classList.toggle('selected', selected);
-      item.el.classList.toggle('visited', visited);
-      item.badgeEl.textContent = visited && !selected ? '✓' : String(item.def.number);
+      item.el.classList.toggle('selected', this.selectedId === item.def.id);
     }
   };
 
@@ -130,19 +111,36 @@
       this._computeWorldPos(item.def.id, progress, item.worldPos);
       this._projVec.copy(item.worldPos).project(this.camera);
 
-      const isBehind = this._projVec.z > 1.0 || this._projVec.z < -1.0;
-      const sx = (this._projVec.x * 0.5 + 0.5) * viewportW;
-      const sy = (-this._projVec.y * 0.5 + 0.5) * viewportH;
-      const offScreen = sx < 32 || sx > viewportW - 32 || sy < 68 || sy > viewportH - 86;
-
-      if (isBehind || offScreen) {
-        item.el.classList.add('is-hidden-label');
+      // Verberg als achter de camera
+      if (this._projVec.z > 1.0 || this._projVec.z < -1.0) {
+        if (item.lastVisible) {
+          item.el.style.display = 'none';
+          item.lastVisible = false;
+        }
         continue;
       }
 
-      item.el.classList.remove('is-hidden-label');
-      item.el.style.transform =
-        'translate3d(' + sx.toFixed(1) + 'px, ' + sy.toFixed(1) + 'px, 0) translate(-50%, -50%)';
+      const sx = Math.round(((this._projVec.x * 0.5 + 0.5) * viewportW) * 2) * 0.5;
+      const sy = Math.round(((-this._projVec.y * 0.5 + 0.5) * viewportH) * 2) * 0.5;
+
+      if (sx < -40 || sx > viewportW + 40 || sy < -40 || sy > viewportH + 40) {
+        if (item.lastVisible) {
+          item.el.style.display = 'none';
+          item.lastVisible = false;
+        }
+        continue;
+      }
+
+      if (!item.lastVisible) {
+        item.el.style.display = 'inline-flex';
+        item.lastVisible = true;
+      }
+      if (sx !== item.lastX || sy !== item.lastY) {
+        item.el.style.transform =
+          'translate3d(' + sx + 'px, ' + sy + 'px, 0) translate(-50%, -50%)';
+        item.lastX = sx;
+        item.lastY = sy;
+      }
     }
   };
 
