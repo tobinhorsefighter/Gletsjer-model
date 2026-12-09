@@ -19,17 +19,17 @@
   const TERMS = {
     'Afbraakkust': {
       phaseIndex: 0,
-      def: 'Een kust waar de zee meer materiaal wegslaat dan aanvoert. Kenmerkend zijn steile kliffen, brandingsnissen en een kustlijn die op termijn landinwaarts terugwijkt.',
+      def: 'Een kust waar de zee langzamerhand de kust afbreekt. Kenmerkend zijn steile kliffen, brandingsnissen en een kustlijn die op uiteindelijk landinwaarts trekt.',
       extra: 'Voorbeelden in Europa zijn de krijtkusten van Dover (Engeland), Normandië (Frankrijk) en de kliffen van Møns Klint (Denemarken).'
     },
     'Klif': {
       phaseIndex: 0,
-      def: 'Een steile rotswand langs de kust, vaak opgebouwd uit verschillende horizontale gesteentelagen zoals kalksteen, zandsteen of kleisteen.',
+      def: 'Een steile rotswand langs de kust die vaak bestaat uit gesteentes zoals kalksteen, zandsteen of keileem.',
       extra: 'De steilheid van de klif hangt af van de hardheid van het gesteente en de kracht van de golfslag aan de voet.'
     },
     'Golfslag': {
       phaseIndex: 1,
-      def: 'De voortdurende kracht van aanrollende en brekende golven tegen de kust. De meeste energie komt vrij in een smalle zone rond het gemiddelde zeeniveau.',
+      def: 'De voortdurende kracht van aanrollende en brekende golven tegen de kust. Vaak slaan de golven tegen de onderkant aan waardoor de onderkant afbrokkelt',
       extra: 'Bij storm en hoogwater kunnen golven met duizenden kilo’s druk per vierkante meter tegen de klifvoet slaan.'
     },
     'Hydraulische werking': {
@@ -47,12 +47,11 @@
       def: 'Een holte in een vooruitstekende rotskaap, ontstaan doordat golven op een zwakke plek (zoals een scheur of zachtere laag) het gesteente uithollen.',
       extra: 'Omdat golfenergie zich door golfbreking concentreert op vooruitstekende kapen, worden zwakke zones daar extra snel uitgesleten tot een doorlopende grot en uiteindelijk een natuurlijke boog.',
       image: 'img/zeegrot-praktijk.jpg',
-      imageCaption: 'Praktijkvoorbeeld (Étretat, Normandië): zeegrot, natuurlijke rotsboog en brandingspilaar langs een kalksteenklif.'
     },
     'Brandingsnis': {
       phaseIndex: 2,
-      def: 'Een holle insnijding aan de voet van een klif op golfslaghoogte, ontstaan door langdurige abrasie en hydraulische werking.',
-      extra: 'Hoe dieper de brandingsnis wordt uitgehold, hoe minder draagvlak er overblijft voor de rotsmassa erboven.'
+      def: 'Een holle insnijding aan de voet van een klif op golfslaghoogte, ontstaan door het langdurige slaan van golven tegen de klif.',
+      extra: 'Hoe dieper de brandingsnis wordt uitgehold, hoe minder draagvlak er overblijft voor de rotsmassa erboven en hoe groter de kans op instorting.'
     },
     'Overhangende klif': {
       phaseIndex: 2,
@@ -67,19 +66,18 @@
     'Puin': {
       phaseIndex: 3,
       def: 'De hoekige rotsblokken en stenen die na een klifinstorting aan de voet van de rotswand blijven liggen (puinhelling).',
-      extra: 'Zolang het puin aan de klifvoet ligt, breekt het een deel van de golfenergie en remt het tijdelijk verdere uitholling van de klif.'
+      extra: 'Zolang het puin aan de klifvoet ligt, houd het het voor een tijdje de kracht van de golven tegen en houden ze het afbreken van de klifkust voor een tijdje tegen.'
     },
     'Brandingspilaar': {
       phaseIndex: 3,
-      def: 'Een vrijstaande rotspijler in zee (het overblijfsel van de boog) die achterblijft nadat het dak van een natuurlijke rotsboog is ingestort.',
-      extra: 'Omdat de pilaar van alle kanten wordt aangevallen door golven, wordt hij aan de basis steeds smaller.'
+      def: 'Een vrijstaande rotspijler in zee (het overblijfsel van de boog) die achterblijft nadat de rotsboog is ingestort.',
+      extra: 'Omdat de pilaar van alle kanten wordt aangevallen door golven, wordt hij onderop steeds smaller.'
     },
     'Huis': {
       phaseIndex: 3,
       def: 'Veel mensen kopen een huis bij de kust voor het mooie uitzicht, maar door de heftige erosie lopen deze mensen het risico dat hun huis mee wordt genomen als de klif instort.',
       extra: 'Bebouwing aan een actieve afbraakkust komt door het steeds verder terugwijken van de klifrand in gevaar.',
       image: 'img/huis-instorting-praktijk.jpg',
-      imageCaption: 'Praktijkvoorbeeld: woningen aan een afbrokkelende klifkust waar de ondergrond door hevige golfslag wegslaat.'
     },
     'Kuststroming': {
       phaseIndex: 4,
@@ -88,7 +86,7 @@
     },
     'Terugwijkende kustlijn': {
       phaseIndex: 5,
-      def: 'De geleidelijke landinwaartse verplaatsing van de klifrand over honderden tot duizenden jaren door herhaalde cycli van erosie en instorting.',
+      def: 'De geleidelijke landinwaartse verplaatsing van de klifrand over honderden tot duizenden jaren door de constante afbraak van de kust.',
       extra: 'Bij zachte klifkusten (zoals keileem of zandsteen) kan de kust soms wel één tot enkele meters per jaar terugwijken, waardoor ook gebouwen verloren gaan.'
     },
     'Brandingsplatform': {
@@ -116,13 +114,13 @@
       epoch: 'Starttijd · 0 jaar',
       targetProgress: 0.0,
       summary:
-        'Een relatief rechte, ongeschonden rotskust grenst direct aan zee. De horizontale gesteentelagen vormen een steile klifwand.',
+        'Het begint met rechte hoge klifkust die aan zee ligt.',
       detail:
-        'Voordat sterke kustafbraak zichtbaar wordt, loopt de kustlijn nog vrij recht langs het water. De golven bereiken de voet van de klif, maar hebben het gesteente nog niet diep uitgehold. Boven op het klifplateau staan kustbegroeiing en een kustwoning.',
+        'Voordat je de afbraak ziet is het een rechte klif de golven slaan al tegen de klif maar je ziet nog geen erosie.',
       points: [
         'Relatief rechte, steile rotskust zonder diepe insnijdingen.',
         'Duidelijk zichtbare horizontale sedimentlagen in de klifwand.',
-        'Vooruitstekende rotskaap aan de rechterzijde nog volledig intact.'
+        'De uitstekende klif aan de rechterzijde is nog volledig intact.'
       ],
       terms: ['Afbraakkust', 'Klif', 'Golfslag']
     },
@@ -135,7 +133,7 @@
       epoch: 'Na ~200 jaar',
       targetProgress: 1.55,
       summary:
-        'Aanrollende golven slaan onafgebroken tegen de voet van de klif. Precies rond de waterlijn raakt het gesteente aangetast.',
+        'Aanrollende golven slaan constant tegen de voet van de klif. Precies rond de waterlijn raakt het gesteente aangetast.',
       detail:
         'De energie van de branding concentreert zich in een smalle strook rond zeeniveau. Door hydraulische werking wordt lucht in rotsscheuren samengeperst en door abrasie schuren zand en kiezels het gesteente weg.',
       points: [
@@ -158,8 +156,8 @@
       detail:
         'Naarmate de insnijding meters diep het gesteente binnendringt, verliest de bovenliggende rotsmassa haar steun. Boven op het plateau ontstaan spanningsscheuren achter de kustwoning, terwijl rechts de zeegrot doorbreekt tot een natuurlijke boog.',
       points: [
-        'Diepe, holle brandingsnis op golfslaghoogte met donkere schaduw.',
-        'De zeegrot rechts breekt door de kaap heen en vormt een natuurlijke boog.',
+        'Diepe, holle brandingsnis op golfslaghoogte, met daarboven een klif die uiteindelijk de kracht verliest en instort.',
+        'De zeegrot rechts wordt steeds groter en vormt een natuurlijke boog.',
         'Spanningsscheuren en lichte helling van het huis kondigen instorting aan.'
       ],
       terms: ['Brandingsnis', 'Overhangende klif', 'Natuurlijke boog']
@@ -173,9 +171,9 @@
       epoch: 'Na ~1.100 jaar',
       targetProgress: 3.72,
       summary:
-        'De overhangende klif wordt te zwaar en stort langs de scheuren naar beneden. Aan de voet ontstaat een berg hoekig puin.',
+        'De overhangende klif wordt te zwaar en stort uiteindelijk naar beneden. Aan de voet ontstaat een hoop puin.',
       detail:
-        'Wanneer de brandingsnis te diep is geworden, breekt de overhangende rotsmassa af onder invloed van de zwaartekracht. Zowel de kustwoning als de natuurlijke boog rechts storten in zee, waarna een vrijstaande brandingspilaar achterblijft.',
+        'Wanneer de brandingsnis te diep is geworden, breekt de overhangende rotsmassa af onder invloed van de zwaartekracht. Zowel de kustwoning als de natuurlijke boog rechts storten in zee, waarna alleen de brandingspilaar achterblijft.',
       points: [
         'Rotsblokken en de kustwoning storten naar beneden tot een puinhelling.',
         'Rechts stort de natuurlijke boog in en blijft een brandingspilaar over.',
@@ -201,10 +199,10 @@
       summary:
         'De golven vergruizen de gevallen rotsblokken en voeren het materiaal via de terugstroom en kuststroming langzaam af.',
       detail:
-        'De branding rolt en botst de losse stenen voortdurend tegen elkaar, waardoor de hoekige blokken kleiner en ronder worden. Fijn zand en grind worden als een troebele sedimentpluim afgevoerd, waardoor de nieuwe klifvoet weer bloot komt te liggen.',
+        'De branding rolt en botst de losse stenen voortdurend tegen elkaar, waardoor de hoekige uiteindelijk worden afgebroken. Fijn zand en grind worden als een troebele sedimentpluim afgevoerd naar plekken zoals de slibbingskust, waardoor de nieuwe klifvoet weer bloot komt te liggen.',
       points: [
-        'Grote rotsblokken en wrakstukken worden kleiner en afgerond.',
-        'Troebele sedimentpluimen tonen het transport van fijn materiaal in zee.',
+        'Grote rotsblokken en wrakstukken worden afgebroken en vervoerd.',
+        'Al het sediment wordt vervoerd om vervolgens ergens anders weer te worden neergelegd(zoals bij een slibbingskust).',
         'De nieuwe voet van de klif raakt opnieuw blootgesteld aan golfslag.'
       ],
       terms: ['Puin', 'Kuststroming', 'Abrasie']
@@ -218,7 +216,7 @@
       epoch: 'Na ~4.500 jaar',
       targetProgress: 5.85,
       summary:
-        'Na herhaalde cycli van nisvorming, instorting en puinafvoer is de hele kustlijn ver landinwaarts teruggeweken.',
+        'Doordat dit proces zich blijft herhalen loopt de kust langzaam landinwaarts en wordt het landschap langzaam opgeslokt.',
       detail:
         'Vergelijk de huidige klifrand met de oorspronkelijke kustlijn in zee: tientallen meters land zijn verdwenen. Voor de klif ligt nu een breed, vlak brandingsplatform en rechts is de brandingspilaar afgesleten tot een lage rotsstomp.',
       points: [

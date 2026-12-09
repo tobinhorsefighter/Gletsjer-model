@@ -1144,7 +1144,6 @@ window.GEO_ATLAS_DATA = {
     {
       id: 'kustvormen',
       plate: 'Plaat 07',
-      workInProgress: true,
       title: 'Klifkust (Afbraakkust)',
       subtitle: 'Golfslag, brandingsnis, klifinstorting & abrasieplatform',
       shortDesc: 'Volg stap voor stap hoe golfslag een steile rotskust uitholt tot een brandingsnis, de klif laat instorten en de kustlijn landinwaarts doet terugwijken.',
