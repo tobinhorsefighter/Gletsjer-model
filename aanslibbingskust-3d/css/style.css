@@ -1167,6 +1167,83 @@ input[type="range"].sim-slider::-moz-range-thumb {
   color: var(--slate-muted);
 }
 
+/* Afbeeldingen in popup & begrippenlijst (zonder bijtekst) + Lightbox */
+.popup-photo-wrap {
+  margin-top: 10px;
+}
+
+.real-photo-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+  background: var(--bg-paper-tint);
+  cursor: zoom-in;
+  transition: border-color 150ms ease, opacity 150ms ease;
+}
+
+.real-photo-btn:hover {
+  border-color: var(--blue-primary);
+}
+
+.real-photo-btn img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 195px;
+  object-fit: cover;
+}
+
+.glossary-photo-btn {
+  margin-top: 9px;
+}
+
+.glossary-photo-btn img {
+  max-height: 220px;
+}
+
+#photo-lightbox {
+  z-index: 75;
+}
+
+.lightbox-dialog {
+  max-width: min(920px, 92vw);
+  max-height: 90vh;
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-radius: var(--radius-md);
+}
+
+.lightbox-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.lightbox-header h3 {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ink-ocean);
+}
+
+.lightbox-img {
+  display: block;
+  width: 100%;
+  max-height: 74vh;
+  object-fit: contain;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-hairline);
+  background: var(--ink-ocean-deep);
+}
+
 /* Eindscherm Samenvatting & Infographic */
 .summary-dialog {
   width: min(560px, 100%);

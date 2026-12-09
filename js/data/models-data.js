@@ -1380,8 +1380,8 @@ window.GEO_ATLAS_DATA = {
       mapPin: { x: 494, y: 126, label: 'La Dune du Pilat' },
       previewImage: 'assets/previews/aanslibbingskust.jpg',
       cardLayout: 'standard',
-      directSimUrl: 'aanslibbingskust-3d/index.html?v=20261208b',
-      externalAppUrl: 'aanslibbingskust-3d/index.html?v=20261208b',
+      directSimUrl: 'aanslibbingskust-3d/index.html?v=20261209a',
+      externalAppUrl: 'aanslibbingskust-3d/index.html?v=20261209a',
       externalAppLabel: 'Open in nieuw tabblad',
       overview: [
         'Een aanslibbingskust ontstaat wanneer rivieren en zeestromingen meer sediment aanvoeren en afzetten dan golven kunnen wegslijten. Hierdoor groeit het strand geleidelijk zeewaarts en ontstaat een brede, zandige kustzone.',

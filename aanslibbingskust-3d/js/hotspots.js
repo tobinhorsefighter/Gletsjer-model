@@ -100,6 +100,16 @@
       const prof = this.terrain.getProfileAt(z, progress);
       const x = prof.slipToeX - 3.5;
       outVec.set(x, this.terrain.getElevationAt(x, z, progress) + 4.8, z);
+    } else if (id === 'kustduinen') {
+      const z = 40;
+      const prof = this.terrain.getProfileAt(z, progress);
+      const x = prof.duneFootSeaX + prof.windwardWidth * 0.65;
+      outVec.set(x, this.terrain.getElevationAt(x, z, progress) + 3.4, z);
+    } else if (id === 'strandwal') {
+      const z = -46;
+      const sx = this.terrain.getShorelineX(z, progress);
+      const x = sx + 12.5;
+      outVec.set(x, this.terrain.getElevationAt(x, z, progress) + 3.0, z);
     }
   };
 

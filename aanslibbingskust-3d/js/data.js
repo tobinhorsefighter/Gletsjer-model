@@ -65,7 +65,7 @@
         'De kustlijn groeit zichtbaar zeewaarts (kustaanwas).',
         'Bij laagwater droogt het brede zandstrand snel op in de zon en wind.'
       ],
-      terms: ['Afzetting', 'Aanslibbing', 'Kustaanwas']
+      terms: ['Afzetting', 'Aanslibbing', 'Strandwal', 'Kustaanwas']
     },
     {
       index: 3,
@@ -81,7 +81,7 @@
         'Helmgras vangt stuivend zand op en legt het met wortels deels vast.',
         'Langs de bovenrand van het strand ontstaat een aaneengesloten voorduin.'
       ],
-      terms: ['Duinvorming', 'Helmgras', 'Saltatie']
+      terms: ['Duinvorming', 'Kustduinen', 'Helmgras', 'Saltatie']
     },
     {
       index: 4,
@@ -129,7 +129,7 @@
         'Scherp contrast tussen de Atlantische Oceaan, het brede strand en het dennenbos.',
         'Boomkronen steken zichtbaar uit de steile afschuivingswand aan de boszijde.'
       ],
-      terms: ['Aanslibbingskust', 'Duinmigratie', 'Afschuivingswand', 'Helmgras']
+      terms: ['Aanslibbingskust', 'Kustduinen', 'Strandwal', 'Duinmigratie', 'Afschuivingswand', 'Helmgras']
     }
   ];
 
@@ -229,6 +229,38 @@
         elevation: 0.29,
         distance: 58,
         target: { x: 46, y: 9.5, z: -22 }
+      }
+    },
+    {
+      id: 'kustduinen',
+      number: 7,
+      title: 'Kustduinen',
+      locationLabel: 'Duingebied',
+      explanation: 'Heuvel die is ontstaan doordat de wind zand op een hoop heeft geblazen.',
+      detail: '',
+      image: 'img/kustduinen.jpg',
+      termKey: 'Kustduinen',
+      camera: {
+        azimuth: -0.62,
+        elevation: 0.28,
+        distance: 66,
+        target: { x: 8, y: 12.0, z: 38 }
+      }
+    },
+    {
+      id: 'strandwal',
+      number: 8,
+      title: 'Strandwal',
+      locationLabel: 'Langs de waterlijn',
+      explanation: 'Langgerekt hoger gelegen gebied (een rug) evenwijdig aan de waterlijn.',
+      detail: '',
+      image: 'img/strandwal.jpg',
+      termKey: 'Strandwal',
+      camera: {
+        azimuth: -0.42,
+        elevation: 0.36,
+        distance: 78,
+        target: { x: -20, y: 3.5, z: -44 }
       }
     }
   ];
@@ -372,6 +404,18 @@
       level: 'onderbouw',
       def: 'De langzame verplaatsing van een heel duin in de richting van de heersende wind.',
       extra: 'La Dune du Pilat schuift gemiddeld 1 tot 5 meter per jaar oostwaarts over het aangrenzende dennenbos.'
+    },
+    'Kustduinen': {
+      phase: 3,
+      level: 'onderbouw',
+      def: 'Heuvel die is ontstaan doordat de wind zand op een hoop heeft geblazen.',
+      image: 'img/kustduinen.jpg'
+    },
+    'Strandwal': {
+      phase: 2,
+      level: 'onderbouw',
+      def: 'Langgerekt hoger gelegen gebied (een rug) evenwijdig aan de waterlijn.',
+      image: 'img/strandwal.jpg'
     }
   };
 

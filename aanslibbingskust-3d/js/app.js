@@ -94,8 +94,16 @@
       hotspotPopup: document.getElementById('hotspot-popup'),
       popupTitle: document.getElementById('popup-title'),
       popupText: document.getElementById('popup-text'),
+      popupPhotoWrap: document.getElementById('popup-photo-wrap'),
+      popupPhotoBtn: document.getElementById('popup-photo-btn'),
+      popupPhotoImg: document.getElementById('popup-photo-img'),
       popupDetails: document.getElementById('popup-details'),
       popupClose: document.getElementById('popup-close'),
+
+      photoLightbox: document.getElementById('photo-lightbox'),
+      lightboxTitle: document.getElementById('lightbox-title'),
+      lightboxImg: document.getElementById('lightbox-img'),
+      lightboxClose: document.getElementById('lightbox-close'),
 
       glossaryModal: document.getElementById('glossary-modal'),
       glossaryClose: document.getElementById('glossary-close'),
@@ -375,6 +383,16 @@
       dom.popupTitle.textContent = hs.title;
       dom.popupText.textContent = hs.explanation;
       dom.popupDetails.textContent = hs.detail || '';
+      if (dom.popupPhotoWrap && dom.popupPhotoImg) {
+        if (hs.image) {
+          dom.popupPhotoImg.src = hs.image;
+          dom.popupPhotoImg.alt = hs.title;
+          dom.popupPhotoWrap.classList.remove('hidden');
+        } else {
+          dom.popupPhotoWrap.classList.add('hidden');
+          dom.popupPhotoImg.removeAttribute('src');
+        }
+      }
       dom.hotspotPopup.classList.remove('hidden');
 
       if (flyCamera && hs.camera) {
@@ -390,7 +408,20 @@
       hotspotMgr.setSelected(null);
       processes.setActiveHotspot(null);
       dom.hotspotPopup.classList.add('hidden');
+      if (dom.popupPhotoWrap) dom.popupPhotoWrap.classList.add('hidden');
       syncHotspotListUI();
+    }
+
+    function openLightbox(title, imgSrc) {
+      if (!dom.photoLightbox || !dom.lightboxImg || !imgSrc) return;
+      dom.lightboxTitle.textContent = title || '';
+      dom.lightboxImg.src = imgSrc;
+      dom.lightboxImg.alt = title || '';
+      dom.photoLightbox.classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      if (dom.photoLightbox) dom.photoLightbox.classList.add('hidden');
     }
 
     // =========================================================================
@@ -426,7 +457,20 @@
             '<span class="glossary-level-tag level-' + level + '">' + levelLabel + '</span>' +
           '</div>' +
           '<p>' + entry.def + '</p>' +
+          (entry.image
+            ? '<button type="button" class="real-photo-btn glossary-photo-btn" title="Klik om de afbeelding te vergroten">' +
+                '<img src="' + entry.image + '" alt="' + term + '" />' +
+              '</button>'
+            : '') +
           (entry.extra ? '<p class="glossary-extra">' + entry.extra + '</p>' : '');
+        if (entry.image) {
+          const photoBtn = card.querySelector('.glossary-photo-btn');
+          if (photoBtn) {
+            photoBtn.addEventListener('click', function () {
+              openLightbox(term, entry.image);
+            });
+          }
+        }
         dom.glossaryList.appendChild(card);
       }
 
@@ -582,8 +626,21 @@
       goToPhase(state.currentPhaseIdx + 1);
     });
 
-    // Hotspot popup sluiten
+    // Hotspot popup sluiten & lightbox
     dom.popupClose.addEventListener('click', closeHotspotPopup);
+    if (dom.popupPhotoBtn) {
+      dom.popupPhotoBtn.addEventListener('click', function () {
+        if (dom.popupPhotoImg && dom.popupPhotoImg.src) {
+          openLightbox(dom.popupTitle.textContent, dom.popupPhotoImg.src);
+        }
+      });
+    }
+    if (dom.lightboxClose) dom.lightboxClose.addEventListener('click', closeLightbox);
+    if (dom.photoLightbox) {
+      dom.photoLightbox.addEventListener('click', function (e) {
+        if (e.target === dom.photoLightbox) closeLightbox();
+      });
+    }
 
     // Modals sluiten
     dom.glossaryClose.addEventListener('click', closeGlossaryModal);
@@ -634,6 +691,7 @@
         e.preventDefault();
         dom.btnPlayEvolution.click();
       } else if (e.key === 'Escape') {
+        closeLightbox();
         closeGlossaryModal();
         closeSummaryModal();
         closeHotspotPopup();
