@@ -197,7 +197,15 @@
         </div>
 
         <div class="glossary-toolbar">
-          <input id="glossary-search" class="glossary-search" type="search" placeholder="Zoek op begrip, proces of uitleg..." aria-label="Zoek een begrip" />
+          <div class="glossary-search-row">
+            <input id="glossary-search" class="glossary-search" type="search" placeholder="Zoek op begrip, proces of uitleg..." aria-label="Zoek een begrip" />
+            <div id="glossary-level-filters" class="glossary-level-filters" role="group" aria-label="Filter op leerniveau">
+              <span class="glossary-filter-label">Niveau</span>
+              <button type="button" class="glossary-level-btn is-active" data-level="all">Alle</button>
+              <button type="button" class="glossary-level-btn" data-level="onderbouw">Onderbouw</button>
+              <button type="button" class="glossary-level-btn" data-level="bovenbouw">Bovenbouw</button>
+            </div>
+          </div>
           <div id="glossary-filters" class="glossary-filters" role="tablist" aria-label="Filter op fase"></div>
         </div>
 

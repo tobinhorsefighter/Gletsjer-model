@@ -1745,7 +1745,70 @@ img {
   padding-top: 2px;
 }
 
-/* Glossary List */
+/* Glossary List & Level Filter */
+.glossary-level-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.glossary-level-chip {
+  padding: 5px 10px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-paper);
+  color: var(--ink-ocean);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.glossary-level-chip:hover {
+  background: var(--bg-paper-tint);
+  border-color: var(--ink-ocean);
+}
+
+.glossary-level-chip.is-active {
+  background: var(--ink-ocean);
+  border-color: var(--ink-ocean);
+  color: var(--bg-paper-elevated);
+}
+
+.glossary-level-tag {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 500;
+  border-radius: 2px;
+  padding: 2px 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.glossary-level-tag.level-onderbouw {
+  background: rgba(33, 64, 55, 0.11);
+  color: var(--green-deep);
+  border: 1px solid rgba(33, 64, 55, 0.25);
+}
+
+.glossary-level-tag.level-bovenbouw {
+  background: rgba(18, 38, 52, 0.10);
+  color: var(--ink-ocean);
+  border: 1px solid rgba(18, 38, 52, 0.24);
+}
+
+.glossary-empty {
+  padding: 18px 12px;
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--slate-muted);
+  background: var(--bg-paper);
+  border: 1px dashed var(--border-hairline);
+  border-radius: var(--radius-xs);
+}
+
 .glossary-list {
   display: flex;
   flex-direction: column;
@@ -1782,6 +1845,8 @@ img {
 }
 
 .glossary-focus-hint {
+  display: inline-block;
+  margin-top: 7px;
   font-family: var(--font-mono);
   font-size: 0.68rem;
   color: var(--green-deep);

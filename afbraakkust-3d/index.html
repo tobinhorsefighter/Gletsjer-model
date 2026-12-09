@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261203c" />
+  <link rel="stylesheet" href="css/style.css?v=20261209a" />
 </head>
 <body>
   <div id="viewport-container">
@@ -204,7 +204,15 @@
         </div>
 
         <div class="glossary-toolbar">
-          <input id="glossary-search" class="glossary-search" type="search" placeholder="Zoek op begrip, proces of uitleg..." aria-label="Zoek een begrip" />
+          <div class="glossary-search-row">
+            <input id="glossary-search" class="glossary-search" type="search" placeholder="Zoek op begrip, proces of uitleg..." aria-label="Zoek een begrip" />
+            <div id="glossary-level-filters" class="glossary-level-filters" role="group" aria-label="Filter op leerniveau">
+              <span class="glossary-filter-label">Niveau</span>
+              <button type="button" class="glossary-level-btn is-active" data-level="all">Alle</button>
+              <button type="button" class="glossary-level-btn" data-level="onderbouw">Onderbouw</button>
+              <button type="button" class="glossary-level-btn" data-level="bovenbouw">Bovenbouw</button>
+            </div>
+          </div>
           <div id="glossary-filters" class="glossary-filters" role="tablist" aria-label="Filter op fase"></div>
         </div>
 
@@ -289,7 +297,7 @@
 
   <!-- Modulaire simulatiebestanden (met cache-busting zodat browser nooit oude/nieuwe bestanden mengt) -->
   <script src="js/noise.js?v=20261203c"></script>
-  <script src="js/data.js?v=20261204a"></script>
+  <script src="js/data.js?v=20261209a"></script>
   <script src="js/textures.js?v=20261203c"></script>
   <script src="js/coastTerrain.js?v=20261203c"></script>
   <script src="js/ocean.js?v=20261203c"></script>
@@ -298,6 +306,6 @@
   <script src="js/seaCaveArch.js?v=20261204a"></script>
   <script src="js/camera.js?v=20261203c"></script>
   <script src="js/labels.js?v=20261203d"></script>
-  <script src="js/app.js?v=20261203c"></script>
+  <script src="js/app.js?v=20261209a"></script>
 </body>
 </html>

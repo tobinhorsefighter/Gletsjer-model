@@ -19,83 +19,99 @@
   const TERMS = {
     'Afbraakkust': {
       phaseIndex: 0,
+      level: 'onderbouw',
       def: 'Een kust waar de zee langzamerhand de kust afbreekt. Kenmerkend zijn steile kliffen, brandingsnissen en een kustlijn die op uiteindelijk landinwaarts trekt.',
       extra: 'Voorbeelden in Europa zijn de krijtkusten van Dover (Engeland), Normandië (Frankrijk) en de kliffen van Møns Klint (Denemarken).'
     },
     'Klif': {
       phaseIndex: 0,
+      level: 'onderbouw',
       def: 'Een steile rotswand langs de kust die vaak bestaat uit gesteentes zoals kalksteen, zandsteen of keileem.',
       extra: 'De steilheid van de klif hangt af van de hardheid van het gesteente en de kracht van de golfslag aan de voet.'
     },
     'Golfslag': {
       phaseIndex: 1,
+      level: 'onderbouw',
       def: 'De voortdurende kracht van aanrollende en brekende golven tegen de kust. Vaak slaan de golven tegen de onderkant aan waardoor de onderkant afbrokkelt',
       extra: 'Bij storm en hoogwater kunnen golven met duizenden kilo’s druk per vierkante meter tegen de klifvoet slaan.'
     },
     'Hydraulische werking': {
       phaseIndex: 1,
+      level: 'bovenbouw',
       def: 'Erosie doordat golven water en samengeperste lucht met grote kracht in scheuren en spleten van de rots persen, waardoor het gesteente loswrikt.',
       extra: 'Zodra de golf zich terugtrekt, zet de samengeperste lucht plotseling weer uit. Door deze herhaalde drukwisseling breken stukken gesteente af.'
     },
     'Abrasie': {
       phaseIndex: 1,
+      level: 'bovenbouw',
       def: 'Schurende erosie: zand, kiezels en stenen die door de golven tegen de klifvoet worden geslingerd, slijpen het gesteente langzaam weg.',
       extra: 'Abrasie werkt als een soort schuurpapier en is vooral effectief aan de voet van de klif waar het meeste grove materiaal in de branding ligt.'
     },
     'Zeegrot': {
       phaseIndex: 1,
+      level: 'onderbouw',
       def: 'Een holte in een vooruitstekende rotskaap, ontstaan doordat golven op een zwakke plek (zoals een scheur of zachtere laag) het gesteente uithollen.',
       extra: 'Omdat golfenergie zich door golfbreking concentreert op vooruitstekende kapen, worden zwakke zones daar extra snel uitgesleten tot een doorlopende grot en uiteindelijk een natuurlijke boog.',
       image: 'img/zeegrot-praktijk.jpg',
     },
     'Brandingsnis': {
       phaseIndex: 2,
+      level: 'onderbouw',
       def: 'Een holle insnijding aan de voet van een klif op golfslaghoogte, ontstaan door het langdurige slaan van golven tegen de klif.',
       extra: 'Hoe dieper de brandingsnis wordt uitgehold, hoe minder draagvlak er overblijft voor de rotsmassa erboven en hoe groter de kans op instorting.'
     },
     'Overhangende klif': {
       phaseIndex: 2,
+      level: 'bovenbouw',
       def: 'Het bovenste deel van de klif dat door het ontstaan van de brandingsnis geen directe ondersteuning meer heeft en onder spanning komt te staan.',
       extra: 'Boven op het klifplateau ontstaan spanningsscheuren parallel aan de rand; regenwater in deze scheuren versnelt de verzwakking.'
     },
     'Natuurlijke boog': {
       phaseIndex: 2,
+      level: 'onderbouw',
       def: 'Wanneer een zeegrot helemaal door een vooruitstekende rotskaap heen slijt, ontstaat een boogvormige brug van gesteente boven het zeewater.',
       extra: 'Bekende voorbeelden zijn Durdle Door in Zuid-Engeland en de bogen van Étretat in Frankrijk.'
     },
     'Puin': {
       phaseIndex: 3,
+      level: 'onderbouw',
       def: 'De hoekige rotsblokken en stenen die na een klifinstorting aan de voet van de rotswand blijven liggen (puinhelling).',
       extra: 'Zolang het puin aan de klifvoet ligt, houd het het voor een tijdje de kracht van de golven tegen en houden ze het afbreken van de klifkust voor een tijdje tegen.'
     },
     'Brandingspilaar': {
       phaseIndex: 3,
+      level: 'onderbouw',
       def: 'Een vrijstaande rotspijler in zee (het overblijfsel van de boog) die achterblijft nadat de rotsboog is ingestort.',
       extra: 'Omdat de pilaar van alle kanten wordt aangevallen door golven, wordt hij onderop steeds smaller.'
     },
     'Huis': {
       phaseIndex: 3,
+      level: 'onderbouw',
       def: 'Veel mensen kopen een huis bij de kust voor het mooie uitzicht, maar door de heftige erosie lopen deze mensen het risico dat hun huis mee wordt genomen als de klif instort.',
       extra: 'Bebouwing aan een actieve afbraakkust komt door het steeds verder terugwijken van de klifrand in gevaar.',
       image: 'img/huis-instorting-praktijk.jpg',
     },
     'Kuststroming': {
       phaseIndex: 4,
+      level: 'bovenbouw',
       def: 'De stroming langs de kust en de terugstroom van golven die vergruisd gesteente, kiezels en zand geleidelijk afvoeren.',
       extra: 'Door het wegspoelen van het puin komt de voet van de nieuwe klifwand weer bloot te liggen voor de volgende erosiecyclus.'
     },
     'Terugwijkende kustlijn': {
       phaseIndex: 5,
+      level: 'onderbouw',
       def: 'De geleidelijke landinwaartse verplaatsing van de klifrand over honderden tot duizenden jaren door de constante afbraak van de kust.',
       extra: 'Bij zachte klifkusten (zoals keileem of zandsteen) kan de kust soms wel één tot enkele meters per jaar terugwijken, waardoor ook gebouwen verloren gaan.'
     },
     'Brandingsplatform': {
       phaseIndex: 5,
+      level: 'bovenbouw',
       def: 'Een vlakke, licht naar zee hellende rotsbodem aan de voet van een terugwijkende klif. Het is het overblijfsel van de vroegere kust.',
       extra: 'Een breder brandingsplatform remt aankomende golven steeds meer af, waardoor het tempo van kustterugwijking op zeer lange termijn kan vertragen.'
     },
     'Rotsstomp': {
       phaseIndex: 5,
+      level: 'onderbouw',
       def: 'Het lage, afgeronde en sterk geërodeerde overblijfsel van een brandingspilaar nadat golfslag deze steeds verder heeft afgebroken.',
       extra: 'Bij hoogwater verdwijnt een rotsstomp vaak grotendeels onder de golven.'
     }

@@ -46,6 +46,7 @@
     activePreset: 'helicopter',
     selectedTermKey: null,
     glossaryFilterPhase: 'all',
+    glossaryFilterLevel: 'all',
     glossarySearch: ''
   };
 
@@ -117,6 +118,7 @@
     glossaryCount: document.getElementById('glossary-count'),
     glossaryClose: document.getElementById('glossary-close'),
     glossarySearch: document.getElementById('glossary-search'),
+    glossaryLevelFilters: document.getElementById('glossary-level-filters'),
     glossaryFilters: document.getElementById('glossary-filters'),
     glossaryList: document.getElementById('glossary-list'),
 
@@ -398,7 +400,6 @@
   function renderGlossaryList() {
     const query = state.glossarySearch.trim().toLowerCase();
     const termKeys = Object.keys(DATA.TERMS);
-    dom.glossaryCount.textContent = 'Begrippenlijst · ' + termKeys.length + ' begrippen';
     dom.glossaryList.innerHTML = '';
 
     let shown = 0;
@@ -409,18 +410,24 @@
       const defText = typeof entry === 'string' ? entry : entry.def;
       const extraText = (typeof entry === 'object' && entry.extra) ? entry.extra : '';
       const phaseIdx = (typeof entry === 'object' && typeof entry.phaseIndex === 'number') ? entry.phaseIndex : 0;
+      const level = (typeof entry === 'object' && entry.level) ? entry.level : 'onderbouw';
+
+      if (state.glossaryFilterLevel !== 'all' && level !== state.glossaryFilterLevel) {
+        continue;
+      }
 
       if (state.glossaryFilterPhase !== 'all' && String(phaseIdx) !== state.glossaryFilterPhase) {
         continue;
       }
 
       if (query) {
-        const hay = (term + ' ' + defText + ' ' + extraText).toLowerCase();
+        const hay = (term + ' ' + defText + ' ' + extraText + ' ' + level).toLowerCase();
         if (hay.indexOf(query) === -1) continue;
       }
 
       shown++;
       const ph = DATA.PHASES[phaseIdx];
+      const levelLabel = level === 'bovenbouw' ? 'Bovenbouw' : 'Onderbouw';
 
       const card = document.createElement('article');
       card.className = 'glossary-item';
@@ -429,7 +436,10 @@
       head.className = 'glossary-item-head';
       head.innerHTML =
         '<h3 class="glossary-term">' + term + '</h3>' +
-        '<span class="glossary-sec-tag">Fase ' + (phaseIdx + 1) + ' · ' + ph.shortLabel + '</span>';
+        '<div class="glossary-item-tags">' +
+          '<span class="glossary-level-tag level-' + level + '">' + levelLabel + '</span>' +
+          '<span class="glossary-sec-tag">Fase ' + (phaseIdx + 1) + ' · ' + ph.shortLabel + '</span>' +
+        '</div>';
 
       const defEl = document.createElement('p');
       defEl.className = 'glossary-def';
@@ -480,10 +490,12 @@
       dom.glossaryList.appendChild(card);
     }
 
+    dom.glossaryCount.textContent = 'Begrippenlijst · ' + shown + ' van ' + termKeys.length + ' begrippen';
+
     if (shown === 0) {
       const empty = document.createElement('div');
       empty.className = 'glossary-empty';
-      empty.textContent = 'Geen begrippen gevonden voor deze zoekopdracht.';
+      empty.textContent = 'Geen begrippen gevonden voor deze combinatie van filters.';
       dom.glossaryList.appendChild(empty);
     }
   }
@@ -685,6 +697,19 @@
     state.glossarySearch = dom.glossarySearch.value;
     renderGlossaryList();
   });
+
+  if (dom.glossaryLevelFilters) {
+    dom.glossaryLevelFilters.addEventListener('click', function (e) {
+      const btn = e.target.closest('.glossary-level-btn');
+      if (!btn) return;
+      state.glossaryFilterLevel = btn.dataset.level;
+      const all = dom.glossaryLevelFilters.querySelectorAll('.glossary-level-btn');
+      for (let i = 0; i < all.length; i++) {
+        all[i].classList.toggle('is-active', all[i] === btn);
+      }
+      renderGlossaryList();
+    });
+  }
 
   for (let i = 0; i < dom.camButtons.length; i++) {
     dom.camButtons[i].addEventListener('click', function () {

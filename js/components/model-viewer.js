@@ -11,6 +11,7 @@ window.GeoModelViewer = (function () {
   let engine = null;
   let currentModel = null;
   let activeLeftTab = 'uitleg';
+  let activeGlossaryLevel = 'all';
   let activeLocationId = null;
   let activeStepIndex = 0;
 
@@ -132,6 +133,7 @@ window.GeoModelViewer = (function () {
 
     currentModel = model;
     activeLeftTab = 'uitleg';
+    activeGlossaryLevel = 'all';
     activeStepIndex = 0;
     activeLocationId = model.locations && model.locations[0] ? model.locations[0].id : null;
 
@@ -279,21 +281,46 @@ window.GeoModelViewer = (function () {
         </ol>
       `;
     } else if (activeLeftTab === 'begrippen') {
+      const allTerms = currentModel.glossary || [];
+      const filteredTerms = allTerms.filter((item) => {
+        const lvl = item.level || 'onderbouw';
+        return activeGlossaryLevel === 'all' || lvl === activeGlossaryLevel;
+      });
+
       leftContentEl.innerHTML = `
         <h2 class="info-subtitle">Begrippenlijst</h2>
-        <p class="info-paragraph">Klik op een begrip om het bijbehorende onderdeel direct in het 3D-model in beeld te brengen.</p>
+        <p class="info-paragraph">Filter op leerniveau of klik op een begrip om het onderdeel direct in het 3D-model te bekijken.</p>
+        <div class="glossary-level-bar" role="group" aria-label="Filter begrippen op leerniveau">
+          <button type="button" class="glossary-level-chip ${activeGlossaryLevel === 'all' ? 'is-active' : ''}" data-glossary-level="all">Alle (${allTerms.length})</button>
+          <button type="button" class="glossary-level-chip ${activeGlossaryLevel === 'onderbouw' ? 'is-active' : ''}" data-glossary-level="onderbouw">Onderbouw</button>
+          <button type="button" class="glossary-level-chip ${activeGlossaryLevel === 'bovenbouw' ? 'is-active' : ''}" data-glossary-level="bovenbouw">Bovenbouw</button>
+        </div>
         <div class="glossary-list">
-          ${currentModel.glossary.map((item) => `
-            <button type="button" class="glossary-card" data-focus-loc="${item.focusLocationId || ''}">
-              <div class="glossary-term-row">
-                <span class="glossary-term">${item.term}</span>
-                ${item.focusLocationId ? '<span class="glossary-focus-hint">Toon in 3D →</span>' : ''}
-              </div>
-              <p class="glossary-def">${item.def}</p>
-            </button>
-          `).join('')}
+          ${filteredTerms.length === 0
+            ? '<div class="glossary-empty">Geen begrippen voor dit leerniveau in dit model.</div>'
+            : filteredTerms.map((item) => {
+                const lvl = item.level || 'onderbouw';
+                const lvlLabel = lvl === 'bovenbouw' ? 'Bovenbouw' : 'Onderbouw';
+                return `
+                  <button type="button" class="glossary-card" data-focus-loc="${item.focusLocationId || ''}">
+                    <div class="glossary-term-row">
+                      <span class="glossary-term">${item.term}</span>
+                      <span class="glossary-level-tag level-${lvl}">${lvlLabel}</span>
+                    </div>
+                    <p class="glossary-def">${item.def}</p>
+                    ${item.focusLocationId ? '<span class="glossary-focus-hint">Toon in 3D →</span>' : ''}
+                  </button>
+                `;
+              }).join('')}
         </div>
       `;
+
+      leftContentEl.querySelectorAll('[data-glossary-level]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeGlossaryLevel = btn.dataset.glossaryLevel;
+          renderLeftPanel();
+        });
+      });
 
       leftContentEl.querySelectorAll('[data-focus-loc]').forEach((btn) => {
         btn.addEventListener('click', () => {

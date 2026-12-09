@@ -258,11 +258,43 @@ window.GlacierSim = window.GlacierSim || {};
     const glossaryModal = document.getElementById('glossary-modal');
     const glossaryClose = document.getElementById('glossary-close');
     const glossarySearch = document.getElementById('glossary-search');
+    const glossaryLevelFilters = document.getElementById('glossary-level-filters');
     const glossaryFilters = document.getElementById('glossary-filters');
     const glossaryList = document.getElementById('glossary-list');
     const glossaryCount = document.getElementById('glossary-count');
 
     let glossaryActiveSection = 'all';
+    let glossaryActiveLevel = 'all';
+
+    // Indeling per leerniveau ('onderbouw' of 'bovenbouw') — eenvoudig zelf aan te passen
+    const GLOSSARY_LEVELS = {
+      'V-dal': 'onderbouw',
+      'Bergrivier': 'onderbouw',
+      'Firnbekken': 'bovenbouw',
+      'Firn': 'bovenbouw',
+      'Sneeuw → Firn → IJs': 'onderbouw',
+      'Meetpalen (tijdmeting)': 'bovenbouw',
+      'Bewegende gletsjer': 'onderbouw',
+      'Effect op het land': 'onderbouw',
+      'Gletsjerspleten': 'onderbouw',
+      'U-dal': 'onderbouw',
+      'Hangdal': 'bovenbouw',
+      'Abrasie (gletsjerkrassen)': 'bovenbouw',
+      'Plucking (losrukken)': 'bovenbouw',
+      'Zijmorene': 'onderbouw',
+      'Grondmorene': 'bovenbouw',
+      'Eindmorene': 'onderbouw',
+      'Gletsjertunnel': 'bovenbouw',
+      'Gletsjerpoort': 'bovenbouw',
+      'Gletsjerrivier': 'onderbouw',
+      'Accumulatiezone': 'bovenbouw',
+      'Sneeuwgrens (seizoen)': 'onderbouw',
+      'Seizoensdebiet': 'bovenbouw',
+      'Massabalans (neemt toe / neemt af)': 'bovenbouw',
+      'Terugtrekkende gletsjer': 'onderbouw',
+      'Gletsjermeer': 'onderbouw',
+      'Eindmorene (1850)': 'onderbouw'
+    };
 
     function buildGlossaryEntries() {
       const entries = [];
@@ -275,6 +307,7 @@ window.GlacierSim = window.GlacierSim || {};
             seenTerms.add('Plucking (losrukken)');
             entries.push({
               term: 'Abrasie (gletsjerkrassen)',
+              level: GLOSSARY_LEVELS['Abrasie (gletsjerkrassen)'] || 'bovenbouw',
               definition:
                 'Stenen en rotsgruis die vastgevroren zitten onderin de gletsjer schuren als grof schuurpapier over de rotsbodem en laten gladde rotsvlakken en evenwijdige gletsjerkrassen achter.',
               details:
@@ -287,6 +320,7 @@ window.GlacierSim = window.GlacierSim || {};
             });
             entries.push({
               term: 'Plucking (losrukken)',
+              level: GLOSSARY_LEVELS['Plucking (losrukken)'] || 'bovenbouw',
               definition:
                 'Smeltwater dringt door in barsten en spleten van de rotsbodem, bevriest daar weer vast aan de gletsjer en rukt hele rotsblokken los zodra het ijs verder beweegt.',
               details:
@@ -305,6 +339,7 @@ window.GlacierSim = window.GlacierSim || {};
 
           entries.push({
             term: h.label,
+            level: h.level || GLOSSARY_LEVELS[h.label] || 'onderbouw',
             definition: h.popup,
             details: h.details || '',
             sectionIndex: secIdx,
@@ -319,6 +354,7 @@ window.GlacierSim = window.GlacierSim || {};
         if (sec.id === 'seasons') {
           entries.push({
             term: 'Massabalans (neemt toe / neemt af)',
+            level: GLOSSARY_LEVELS['Massabalans (neemt toe / neemt af)'] || 'bovenbouw',
             definition:
               'Het verschil tussen de hoeveelheid sneeuw die een gletsjer in de winter krijgt (neemt toe / accumulatie) en de hoeveelheid ijs die in de zomer wegsmelt (neemt af / ablatie).',
             details:
@@ -368,6 +404,9 @@ window.GlacierSim = window.GlacierSim || {};
       if (!glossaryList) return;
       const q = (glossarySearch ? glossarySearch.value : '').trim().toLowerCase();
       const filtered = glossaryEntries.filter((item) => {
+        if (glossaryActiveLevel !== 'all' && item.level !== glossaryActiveLevel) {
+          return false;
+        }
         if (glossaryActiveSection !== 'all' && item.sectionIndex !== glossaryActiveSection) {
           return false;
         }
@@ -376,7 +415,8 @@ window.GlacierSim = window.GlacierSim || {};
           item.term.toLowerCase().includes(q) ||
           item.definition.toLowerCase().includes(q) ||
           item.details.toLowerCase().includes(q) ||
-          item.sectionShort.toLowerCase().includes(q)
+          item.sectionShort.toLowerCase().includes(q) ||
+          item.level.toLowerCase().includes(q)
         );
       });
 
@@ -385,7 +425,7 @@ window.GlacierSim = window.GlacierSim || {};
       }
 
       if (!filtered.length) {
-        glossaryList.innerHTML = '<div class="glossary-empty">Geen begrippen gevonden voor deze zoekopdracht.</div>';
+        glossaryList.innerHTML = '<div class="glossary-empty">Geen begrippen gevonden voor deze combinatie van filters.</div>';
         return;
       }
 
@@ -394,11 +434,15 @@ window.GlacierSim = window.GlacierSim || {};
         const card = document.createElement('article');
         card.className = 'glossary-item';
 
+        const levelLabel = item.level === 'bovenbouw' ? 'Bovenbouw' : 'Onderbouw';
         const photoSrc = item.photo ? getPhotoSrc(item.photo.key, item.photo.src) : '';
         card.innerHTML = `
           <div class="glossary-item-head">
             <h3 class="glossary-term">${item.term}</h3>
-            <span class="glossary-sec-tag">${item.sectionNum} · ${item.sectionShort}</span>
+            <div class="glossary-item-tags">
+              <span class="glossary-level-tag level-${item.level}">${levelLabel}</span>
+              <span class="glossary-sec-tag">${item.sectionNum} · ${item.sectionShort}</span>
+            </div>
           </div>
           <p class="glossary-def">${item.definition}</p>
           ${item.details ? `<p class="glossary-extra">${item.details}</p>` : ''}
@@ -471,6 +515,17 @@ window.GlacierSim = window.GlacierSim || {};
     }
     if (glossaryClose) glossaryClose.addEventListener('click', closeGlossaryModal);
     if (glossarySearch) glossarySearch.addEventListener('input', renderGlossaryItems);
+    if (glossaryLevelFilters) {
+      glossaryLevelFilters.addEventListener('click', (e) => {
+        const btn = e.target.closest('.glossary-level-btn');
+        if (!btn) return;
+        glossaryActiveLevel = btn.dataset.level;
+        glossaryLevelFilters.querySelectorAll('.glossary-level-btn').forEach((b) => {
+          b.classList.toggle('is-active', b === btn);
+        });
+        renderGlossaryItems();
+      });
+    }
     if (glossaryModal) {
       glossaryModal.addEventListener('click', (e) => {
         if (e.target === glossaryModal) closeGlossaryModal();

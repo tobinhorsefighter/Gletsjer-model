@@ -89,31 +89,37 @@ window.GEO_ATLAS_DATA = {
       glossary: [
         {
           term: 'Subductie',
+          level: 'onderbouw',
           def: 'Het proces waarbij een zwaardere oceanische lithosfeerplaat onder een andere plaat de asthenosfeer in zakt.',
           focusLocationId: 'sub-plaat'
         },
         {
           term: 'Diepzeetrog',
+          level: 'onderbouw',
           def: 'Een smalle, extreem diepe inzinking op de oceaanbodem precies op de lijn waar de duikende plaat naar beneden buigt.',
           focusLocationId: 'sub-trog'
         },
         {
           term: 'Wadati-Benioffzone',
+          level: 'bovenbouw',
           def: 'De schuin aflopende zone met aardbevingshaarden langs het grensvlak van de subducerende plaat.',
           focusLocationId: 'sub-beving'
         },
         {
           term: 'Partieel smelten',
+          level: 'bovenbouw',
           def: 'Gedeeltelijk smelten van mantelgesteente doordat water uit de duikende plaat het smeltpunt verlaagt.',
           focusLocationId: 'sub-magma'
         },
         {
           term: 'Accretiewig',
+          level: 'bovenbouw',
           def: 'Opgehoopt oceaansediment dat als een sneeuwschuiver van de duikende plaat wordt afgeschraapt.',
           focusLocationId: 'sub-trog'
         },
         {
           term: 'Vulkanische boog',
+          level: 'onderbouw',
           def: 'Een keten van vulkanen parallel aan de subductietrog op het bovenliggende continent of eilandboog.',
           focusLocationId: 'sub-boog'
         }
@@ -269,31 +275,37 @@ window.GEO_ATLAS_DATA = {
       glossary: [
         {
           term: 'Stratovulkaan',
+          level: 'onderbouw',
           def: 'Steile vulkaan opgebouwd uit afwisselende lagen gestolde lava en uitgeblazen vulkanische as.',
           focusLocationId: 'vul-lagen'
         },
         {
           term: 'Magmakamer',
+          level: 'onderbouw',
           def: 'Ondergronds reservoir in de aardkorst waar gesmolten gesteente en gassen zich verzamelen.',
           focusLocationId: 'vul-kamer'
         },
         {
           term: 'Viscositeit',
+          level: 'bovenbouw',
           def: 'De mate van stroperigheid van magma; hoog silicagehalte zorgt voor een hoge viscositeit.',
           focusLocationId: 'vul-pijp'
         },
         {
           term: 'Pyroclastische stroom',
+          level: 'bovenbouw',
           def: 'Een razendsnelle, gloeiend hete wolk van vulkanische as, puimsteen en gassen langs de helling.',
           focusLocationId: 'vul-krater'
         },
         {
           term: 'Parasitaire kegel',
+          level: 'bovenbouw',
           def: 'Een kleinere nevenkrater op de flank van de hoofdvulkaan, gevoed door een zijtak van de kraterpijp.',
           focusLocationId: 'vul-zijkrater'
         },
         {
           term: 'Lahar',
+          level: 'onderbouw',
           def: 'Een verwoestende vulkanische modderstroom die ontstaat wanneer as zich mengt met regen- of smeltwater.',
           focusLocationId: 'vul-lagen'
         }
@@ -449,31 +461,37 @@ window.GEO_ATLAS_DATA = {
       glossary: [
         {
           term: 'Divergente plaatgrens',
+          level: 'onderbouw',
           def: 'Een grens waar twee tektonische platen uit elkaar bewegen en nieuwe korst wordt aangemaakt.',
           focusLocationId: 'tek-rug'
         },
         {
           term: 'Mid-oceanische rug',
+          level: 'onderbouw',
           def: 'Een langgerekt onderzees gebergte met een centrale slenk waar basaltisch magma naar buiten treedt.',
           focusLocationId: 'tek-rug'
         },
         {
           term: 'Asthenosfeer',
+          level: 'bovenbouw',
           def: 'De plastisch vervormbare bovenste mantellaag waarop de starre lithosfeerplaten bewegen.',
           focusLocationId: 'tek-mantel'
         },
         {
           term: 'Transformbreuk',
+          level: 'onderbouw',
           def: 'Een dwarse breuklijn waar twee plaatsegmenten horizontaal langs elkaar schuiven zonder korstvorming.',
           focusLocationId: 'tek-transform'
         },
         {
           term: 'Ridge push',
+          level: 'bovenbouw',
           def: 'De duwkracht waarmee jonge, hooggelegen en warme oceaankorst van de rug af omlaag glijdt.',
           focusLocationId: 'tek-korst'
         },
         {
           term: 'Paleomagnetisme',
+          level: 'bovenbouw',
           def: 'Spiegelbeeldige magnetische strepen in het basalt weerszijden van de rug als bewijs voor spreiding.',
           focusLocationId: 'tek-korst'
         }
@@ -629,31 +647,37 @@ window.GEO_ATLAS_DATA = {
       glossary: [
         {
           term: 'Verhang',
+          level: 'bovenbouw',
           def: 'Het gemiddelde hoogteverschil van een rivier per kilometer lengte; bepaalt grotendeels de stroomsnelheid.',
           focusLocationId: 'riv-bovenloop'
         },
         {
           term: 'V-dal',
+          level: 'onderbouw',
           def: 'Een smal, steil insnijdingsdal in de bovenloop waar verticale diepte-erosie overheerst.',
           focusLocationId: 'riv-bovenloop'
         },
         {
           term: 'Meander',
+          level: 'onderbouw',
           def: 'Een natuurlijke, steeds sterker wordende lus in een rivier door zijdelingse erosie in de buitenbocht.',
           focusLocationId: 'riv-meander'
         },
         {
           term: 'Hoefijzermeer',
+          level: 'onderbouw',
           def: 'Een afgesneden rivierbocht die achterblijft als stilstaand water nadat de rivier een kortere weg kiest.',
           focusLocationId: 'riv-hoefijzer'
         },
         {
           term: 'Oeverwal & komgrond',
+          level: 'bovenbouw',
           def: 'Grover zand bezinkt bij hoogwater direct naast de geul (oeverwal); fijne klei verderop in de lagere kommen.',
           focusLocationId: 'riv-meander'
         },
         {
           term: 'Delta',
+          level: 'onderbouw',
           def: 'Waaiervormig afzettingsgebied bij een riviermonding waar de stroom zich in vertakkingen splitst.',
           focusLocationId: 'riv-delta'
         }
@@ -811,31 +835,37 @@ window.GEO_ATLAS_DATA = {
       glossary: [
         {
           term: 'Accumulatiezone',
+          level: 'bovenbouw',
           def: 'Het hooggelegen deel van de gletsjer waar jaarlijks meer sneeuw valt dan er in de zomer smelt.',
           focusLocationId: 'gle-firn'
         },
         {
           term: 'Ablatiezone',
+          level: 'bovenbouw',
           def: 'Het lagere deel onder de evenwichtslijn waar smelten en verdampen overheersen.',
           focusLocationId: 'gle-tong'
         },
         {
           term: 'U-dal (trogdal)',
+          level: 'onderbouw',
           def: 'Breed gletsjerdal met steile wanden en een vlakke bodem, uitgesleten door bewegend land- of dal-ijs.',
           focusLocationId: 'gle-udal'
         },
         {
           term: 'Morene',
+          level: 'onderbouw',
           def: 'Ongesorteerde puinwal van keien, grind en leem die door de gletsjer is vervoerd en achtergelaten.',
           focusLocationId: 'gle-morene'
         },
         {
           term: 'Gletsjerspleet (crevasse)',
+          level: 'onderbouw',
           def: 'Diepe scheur in het bovenste, brosse ijs wanneer de gletsjer over een drempel of bocht beweegt.',
           focusLocationId: 'gle-tong'
         },
         {
           term: 'Gletsjerpoort',
+          level: 'bovenbouw',
           def: 'Gewelfde ijsopening aan de gletsjertong waar het subglaciale smeltwater als gletsjerrivier naar buiten stroomt.',
           focusLocationId: 'gle-smelt'
         }
@@ -991,31 +1021,37 @@ window.GEO_ATLAS_DATA = {
       glossary: [
         {
           term: 'Breedteligging',
+          level: 'onderbouw',
           def: 'De afstand in graden ten noorden of zuiden van de evenaar; de belangrijkste factor voor zoninstraling.',
           focusLocationId: 'kli-evenaar'
         },
         {
           term: 'ITCZ',
+          level: 'bovenbouw',
           def: 'Intertropische Convergentiezone: lagedrukgordel nabij de evenaar waar passaten samenkomen en lucht opstijgt.',
           focusLocationId: 'kli-evenaar'
         },
         {
           term: 'Hadley-cel',
+          level: 'bovenbouw',
           def: 'Tropische luchtcirculatie waarbij warme lucht stijgt bij de evenaar en droog neerdaalt rond 30° breedte.',
           focusLocationId: 'kli-woestijn'
         },
         {
           term: 'Köppen-classificatie',
+          level: 'onderbouw',
           def: 'Wereldwijd klimaatsysteem (A tropisch, B droog, C gematigd, D land, E pool) op basis van temperatuur en neerslag.',
           focusLocationId: 'kli-gematigd'
         },
         {
           term: 'Corioliseffect',
+          level: 'bovenbouw',
           def: 'Afwijking van windrichtingen door de aardrotatie (naar rechts op het noordelijk halfrond, links op het zuidelijk).',
           focusLocationId: 'kli-gematigd'
         },
         {
           term: 'Albedo',
+          level: 'bovenbouw',
           def: 'Het aandeel zonlicht dat een oppervlak weerkaatst; sneeuw en poolijs hebben een zeer hoge albedo.',
           focusLocationId: 'kli-pool'
         }
@@ -1156,8 +1192,8 @@ window.GEO_ATLAS_DATA = {
       mapPin: { x: 500, y: 112, label: 'Étretat / Klifkust' },
       previewImage: 'assets/previews/klifkust.jpg',
       cardLayout: 'standard',
-      directSimUrl: 'afbraakkust-3d/index.html?v=20261204a',
-      externalAppUrl: 'afbraakkust-3d/index.html?v=20261204a',
+      directSimUrl: 'afbraakkust-3d/index.html?v=20261209a',
+      externalAppUrl: 'afbraakkust-3d/index.html?v=20261209a',
       externalAppLabel: 'Open in nieuw tabblad',
       overview: [
         'Kustlandschappen worden voortdurend gevormd door de wisselwerking tussen afbraak (mariene erosie) en opbouw (sedimentatie). Langs steile rotskusten slaan golven met grote kracht tegen de voet van het gesteente, waardoor een brandingsnis ontstaat en de bovenliggende klif geleidelijk instort.',
@@ -1173,31 +1209,37 @@ window.GEO_ATLAS_DATA = {
       glossary: [
         {
           term: 'Afbraakkust',
+          level: 'onderbouw',
           def: 'Steile rots- of klifkust waar golfslag en erosie sneller gesteente wegslaan dan er wordt aangevoerd.',
           focusLocationId: 'kus-klif'
         },
         {
           term: 'Brandingsnis',
+          level: 'onderbouw',
           def: 'Uitgeholde inkeping aan de voet van een klif op zeeniveau door het voortdurend beuken van golven en stenen.',
           focusLocationId: 'kus-nis'
         },
         {
           term: 'Abrasieplatform',
+          level: 'bovenbouw',
           def: 'Vlakke, bij eb zichtbare rotsplaat voor de voet van een terugwijkende klif.',
           focusLocationId: 'kus-nis'
         },
         {
           term: 'Brandingsboog & pilaar',
+          level: 'onderbouw',
           def: 'Een doorgebroken zeegrot (boog) waarvan het dak uiteindelijk instort, zodat een vrijstaande rotspilaar achterblijft.',
           focusLocationId: 'kus-boog'
         },
         {
           term: 'Schoorwal',
+          level: 'bovenbouw',
           def: 'Smalle, door kuststroming opgebouwde zandtong die voor een baai uitgroeit en vaak een lagune afsluit.',
           focusLocationId: 'kus-baai'
         },
         {
           term: 'Duinvorming',
+          level: 'onderbouw',
           def: 'Opstuiving van droog strandzand door aanlandige wind, vastgehouden door helmgras en kustvegetatie.',
           focusLocationId: 'kus-duin'
         }
@@ -1355,21 +1397,25 @@ window.GEO_ATLAS_DATA = {
       glossary: [
         {
           term: 'Aanslibbingskust',
+          level: 'onderbouw',
           def: 'Een kust waar meer sediment wordt afgezet dan afgevoerd, waardoor de kustlijn zeewaarts groeit.',
           focusLocationId: 'aan-aanslibbing'
         },
         {
           term: 'Sedimentaanvoer',
+          level: 'onderbouw',
           def: 'Toevoer van zand en slib naar de kustzone door rivieren en zeestromingen.',
           focusLocationId: 'aan-sediment'
         },
         {
           term: 'Duinmigratie',
+          level: 'onderbouw',
           def: 'Langzame landinwaartse verplaatsing van een duin door zandtransport over de kam.',
           focusLocationId: 'aan-migratie'
         },
         {
           term: 'Afschuivingswand',
+          level: 'bovenbouw',
           def: 'De steile, windluwe landzijde van een duin waarlangs zand omlaag schuift en bos kan bedekken.',
           focusLocationId: 'aan-bos'
         }

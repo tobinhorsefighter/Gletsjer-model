@@ -99,7 +99,9 @@
 
       glossaryModal: document.getElementById('glossary-modal'),
       glossaryClose: document.getElementById('glossary-close'),
+      glossaryCount: document.getElementById('glossary-count'),
       glossarySearch: document.getElementById('glossary-search'),
+      glossaryLevelFilters: document.getElementById('glossary-level-filters'),
       glossaryList: document.getElementById('glossary-list'),
 
       summaryModal: document.getElementById('summary-modal'),
@@ -394,29 +396,57 @@
     // =========================================================================
     // 7. Begrippenlijst & Samenvatting Modals
     // =========================================================================
+    let glossaryLevelFilter = 'all';
+
     function renderGlossary(query) {
-      const q = (query || '').trim().toLowerCase();
+      const q = (query !== undefined ? query : dom.glossarySearch.value || '').trim().toLowerCase();
       const keys = Object.keys(DATA.TERMS);
       dom.glossaryList.innerHTML = '';
+      let shown = 0;
 
       for (let i = 0; i < keys.length; i++) {
         const term = keys[i];
         const entry = DATA.TERMS[term];
+        const level = entry.level || 'onderbouw';
+
+        if (glossaryLevelFilter !== 'all' && level !== glossaryLevelFilter) {
+          continue;
+        }
         if (q) {
-          const hay = (term + ' ' + entry.def + ' ' + (entry.extra || '')).toLowerCase();
+          const hay = (term + ' ' + entry.def + ' ' + (entry.extra || '') + ' ' + level).toLowerCase();
           if (hay.indexOf(q) === -1) continue;
         }
+        shown++;
+        const levelLabel = level === 'bovenbouw' ? 'Bovenbouw' : 'Onderbouw';
         const card = document.createElement('div');
         card.className = 'glossary-card';
         card.innerHTML =
-          '<h3>' + term + '</h3>' +
+          '<div class="glossary-card-head">' +
+            '<h3>' + term + '</h3>' +
+            '<span class="glossary-level-tag level-' + level + '">' + levelLabel + '</span>' +
+          '</div>' +
           '<p>' + entry.def + '</p>' +
           (entry.extra ? '<p class="glossary-extra">' + entry.extra + '</p>' : '');
         dom.glossaryList.appendChild(card);
       }
+
+      if (dom.glossaryCount) {
+        dom.glossaryCount.textContent = 'Begrippenlijst · ' + shown + ' van ' + keys.length + ' begrippen';
+      }
+      if (shown === 0) {
+        dom.glossaryList.innerHTML = '<div class="glossary-empty">Geen begrippen gevonden voor deze combinatie van filters.</div>';
+      }
     }
 
     function openGlossaryWithTerm(term) {
+      if (term) {
+        glossaryLevelFilter = 'all';
+        if (dom.glossaryLevelFilters) {
+          dom.glossaryLevelFilters.querySelectorAll('.glossary-level-btn').forEach(function (b) {
+            b.classList.toggle('is-active', b.dataset.level === 'all');
+          });
+        }
+      }
       dom.glossarySearch.value = term || '';
       renderGlossary(term || '');
       dom.glossaryModal.classList.remove('hidden');
@@ -563,6 +593,17 @@
     dom.glossarySearch.addEventListener('input', function () {
       renderGlossary(dom.glossarySearch.value);
     });
+    if (dom.glossaryLevelFilters) {
+      dom.glossaryLevelFilters.addEventListener('click', function (e) {
+        const btn = e.target.closest('.glossary-level-btn');
+        if (!btn) return;
+        glossaryLevelFilter = btn.dataset.level;
+        dom.glossaryLevelFilters.querySelectorAll('.glossary-level-btn').forEach(function (b) {
+          b.classList.toggle('is-active', b === btn);
+        });
+        renderGlossary(dom.glossarySearch.value);
+      });
+    }
 
     dom.summaryClose.addEventListener('click', closeSummaryModal);
     dom.btnSummaryContinue.addEventListener('click', closeSummaryModal);

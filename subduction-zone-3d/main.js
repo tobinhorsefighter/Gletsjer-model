@@ -41,6 +41,7 @@ const glossaryModal = document.getElementById("glossary-modal");
 const glossaryCountEl = document.getElementById("glossary-count");
 const glossaryCloseBtn = document.getElementById("glossary-close");
 const glossarySearchEl = document.getElementById("glossary-search");
+const glossaryLevelFiltersEl = document.getElementById("glossary-level-filters");
 const glossaryFiltersEl = document.getElementById("glossary-filters");
 const glossaryListEl = document.getElementById("glossary-list");
 const btnGlossary = document.getElementById("btn-glossary");
@@ -77,6 +78,7 @@ const simState = {
   selectedFeatureId: null,
   hoveredFeatureId: null,
   glossaryFilterPhase: "all",
+  glossaryFilterLevel: "all",
   glossarySearch: "",
   lastBuiltProgress: -1,
   time: 0
@@ -2115,26 +2117,34 @@ function setGlossaryFilter(val) {
 function renderGlossaryList() {
   const q = simState.glossarySearch.trim().toLowerCase();
   const filtered = FEATURES.filter((f) => {
+    const level = f.level || "onderbouw";
+    const levelMatch = simState.glossaryFilterLevel === "all" || level === simState.glossaryFilterLevel;
+    if (!levelMatch) return false;
     const phaseMatch = simState.glossaryFilterPhase === "all" || String(f.phaseIndex) === simState.glossaryFilterPhase;
     if (!phaseMatch) return false;
     if (!q) return true;
-    return `${f.name} ${f.tag} ${f.what} ${f.why} ${f.next}`.toLowerCase().includes(q);
+    return `${f.name} ${f.tag} ${f.what} ${f.why} ${f.next} ${level}`.toLowerCase().includes(q);
   });
 
   glossaryCountEl.textContent = `Begrippenlijst · ${filtered.length} van ${FEATURES.length} begrippen`;
 
   if (filtered.length === 0) {
-    glossaryListEl.innerHTML = `<div class="glossary-empty">Geen begrippen gevonden voor "${simState.glossarySearch}".</div>`;
+    glossaryListEl.innerHTML = `<div class="glossary-empty">Geen begrippen gevonden voor deze combinatie van filters.</div>`;
     return;
   }
 
   glossaryListEl.innerHTML = filtered
-    .map(
-      (f) => `
+    .map((f) => {
+      const level = f.level || "onderbouw";
+      const levelLabel = level === "bovenbouw" ? "Bovenbouw" : "Onderbouw";
+      return `
       <article class="glossary-item">
         <div class="glossary-item-head">
           <h3 class="glossary-term">${f.name}</h3>
-          <span class="glossary-sec-tag">Fase ${f.phaseIndex + 1}</span>
+          <div class="glossary-item-tags">
+            <span class="glossary-level-tag level-${level}">${levelLabel}</span>
+            <span class="glossary-sec-tag">Fase ${f.phaseIndex + 1}</span>
+          </div>
         </div>
         <p class="glossary-def">${f.what}</p>
         <p class="glossary-extra">${f.why}</p>
@@ -2142,8 +2152,8 @@ function renderGlossaryList() {
           <span class="legend-title">${f.tag}</span>
           <button type="button" class="glossary-jump-btn" data-jump-feature="${f.id}">Bekijk in 3D &rarr;</button>
         </div>
-      </article>`
-    )
+      </article>`;
+    })
     .join("");
 
   glossaryListEl.querySelectorAll("[data-jump-feature]").forEach((btn) => {
@@ -2178,6 +2188,18 @@ glossarySearchEl.addEventListener("input", () => {
   simState.glossarySearch = glossarySearchEl.value;
   renderGlossaryList();
 });
+
+if (glossaryLevelFiltersEl) {
+  glossaryLevelFiltersEl.addEventListener("click", (e) => {
+    const btn = e.target.closest(".glossary-level-btn");
+    if (!btn) return;
+    simState.glossaryFilterLevel = btn.dataset.level;
+    glossaryLevelFiltersEl.querySelectorAll(".glossary-level-btn").forEach((b) => {
+      b.classList.toggle("is-active", b === btn);
+    });
+    renderGlossaryList();
+  });
+}
 
 window.addEventListener("keydown", (e) => {
   if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {

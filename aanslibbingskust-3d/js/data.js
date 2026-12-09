@@ -291,71 +291,85 @@
   const TERMS = {
     'Aanslibbingskust': {
       phase: 0,
+      level: 'onderbouw',
       def: 'Een kust waar meer sediment wordt afgezet dan afgevoerd, waardoor het strand zich verbreedt en de kustlijn geleidelijk zeewaarts groeit.',
       extra: 'Voorbeelden zijn de zuidwestkust van Frankrijk (La Dune du Pilat) en grote delen van de Nederlandse Noordzeekust.'
     },
     'Sediment': {
       phase: 0,
+      level: 'onderbouw',
       def: 'Los verweringsmateriaal zoals zand, grind of slib dat door water, wind of ijs wordt verplaatst en afgezet.',
       extra: 'Het zand van La Dune du Pilat bestaat voor het grootste deel uit fijne, goed afgeronde kwartskorrels.'
     },
     'Sedimentaanvoer': {
       phase: 1,
+      level: 'onderbouw',
       def: 'De toevoer van zand en slib naar de kustzone door rivieren, getijden en zeestromingen.',
       extra: 'Zonder voortdurende aanvoer van zand vanaf zandbanken voor de kust kan een aanslibbingskust niet aangroeien.'
     },
     'Kuststroming': {
       phase: 1,
+      level: 'bovenbouw',
       def: 'Een zeestroming die min of meer parallel aan de kustlijn loopt en grote hoeveelheden zand langs de kust verplaatst.',
       extra: 'Door schuin invallende golven ontstaat een brandingsstroom (longshore drift) die sediment langs het strand meeneemt.'
     },
     'Afzetting': {
       phase: 2,
+      level: 'onderbouw',
       def: 'Het bezinken en achterblijven van meegevoerd sediment zodra de stroomsnelheid van water of wind afneemt.',
       extra: 'In de aardrijkskunde wordt afzetting ook wel sedimentatie genoemd.'
     },
     'Aanslibbing': {
       phase: 2,
+      level: 'onderbouw',
       def: 'Het geleidelijk aangroeien van land langs de kust door het herhaaldelijk bezinken van zand en slib.',
       extra: 'Aanslibbing is het tegenovergestelde van afbraak (kusterosie zoals bij een klifkust).'
     },
     'Kustaanwas': {
       phase: 2,
+      level: 'bovenbouw',
       def: 'Het zeewaarts opschuiven van de kustlijn doordat het strand breder en hoger wordt.',
       extra: 'Een breder strand levert ook een groter droog oppervlak waar de wind zand van kan opblazen.'
     },
     'Duinvorming': {
       phase: 3,
+      level: 'onderbouw',
       def: 'Het ontstaan van zandheuvels langs de kust doordat aanlandige wind droog strandzand opblaast en ophoopt.',
       extra: 'Obstakels zoals schelpen, aanspoelsel en helmgras breken de wind, zodat het zand daar blijft liggen.'
     },
     'Saltatie': {
       phase: 3,
+      level: 'bovenbouw',
       def: 'Sprongsgewijze verplaatsing van zandkorrels vlak boven het oppervlak onder invloed van wind.',
       extra: 'Neervallende korrels tikken andere korrels los, waardoor een continue zandstroom tegen de duinhelling ontstaat.'
     },
     'Helmgras': {
       phase: 3,
+      level: 'onderbouw',
       def: 'Taaie kustplant (Ammophila arenaria) met diepe wortels die stuivend zand vasthoudt en duinen helpt stabiliseren.',
       extra: 'Helmgras groeit juist harder wanneer het licht door vers zand wordt overstoven.'
     },
     'Loefzijde': {
       phase: 4,
+      level: 'bovenbouw',
       def: 'De aan de wind blootgestelde, relatief flauwe zeezijde van een duin waarover de wind het zand omhoog blaast.',
       extra: 'Bij La Dune du Pilat heeft de zeezijde meestal een helling van 10° tot 20°.'
     },
     'Windribbels': {
       phase: 4,
+      level: 'onderbouw',
       def: 'Kleine, regelmatige golfpatronen in droog zand die loodrecht op de overheersende windrichting ontstaan.',
       extra: 'Windribbels zijn een directe aanwijzing voor actief zandtransport door de wind.'
     },
     'Afschuivingswand': {
       phase: 5,
+      level: 'bovenbouw',
       def: 'De steile, windluwe landzijde van een duin waarover opgewaaid zand in kleine lawines naar beneden glijdt.',
       extra: 'De hellingshoek blijft rond de natuurlijke storthoek van droog zand: ongeveer 30° tot 35°.'
     },
     'Duinmigratie': {
       phase: 5,
+      level: 'onderbouw',
       def: 'De langzame verplaatsing van een heel duin in de richting van de heersende wind.',
       extra: 'La Dune du Pilat schuift gemiddeld 1 tot 5 meter per jaar oostwaarts over het aangrenzende dennenbos.'
     }

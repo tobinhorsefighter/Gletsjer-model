@@ -175,6 +175,7 @@ export const FEATURES = [
   {
     id: "oceanic-plate",
     name: "Oceanische Plaat",
+    level: "onderbouw",
     tag: "ZWARE BASALTISCHE LITHOSFEER",
     targetKey: "oceanicCrust",
     phaseIndex: 0,
@@ -192,6 +193,7 @@ export const FEATURES = [
   {
     id: "trench",
     name: "Diepzeetrog",
+    level: "onderbouw",
     tag: "CONVERGENTE PLAATGRENS",
     targetKey: "trench",
     phaseIndex: 1,
@@ -209,6 +211,7 @@ export const FEATURES = [
   {
     id: "subduction-zone",
     name: "Subductiezone",
+    level: "bovenbouw",
     tag: "DALENDE LITHOSFEERPLAAT",
     targetKey: "subductionSlab",
     phaseIndex: 2,
@@ -226,6 +229,7 @@ export const FEATURES = [
   {
     id: "mantle-wedge",
     name: "Mantelwig",
+    level: "bovenbouw",
     tag: "TEMPERATUURGRADIËNT",
     targetKey: "mantleWedge",
     phaseIndex: 4,
@@ -243,6 +247,7 @@ export const FEATURES = [
   {
     id: "partial-melting-zone",
     name: "Gedeeltelijke Smeltzone",
+    level: "bovenbouw",
     tag: "FLUXSMELTING",
     targetKey: "partialMeltingZone",
     phaseIndex: 5,
@@ -260,6 +265,7 @@ export const FEATURES = [
   {
     id: "magma-chamber",
     name: "Magmakamer",
+    level: "onderbouw",
     tag: "ONDERGRONDS RESERVOIR",
     targetKey: "magmaChamber",
     phaseIndex: 6,
@@ -277,6 +283,7 @@ export const FEATURES = [
   {
     id: "volcano",
     name: "Vulkanische Boog",
+    level: "onderbouw",
     tag: "STRATOVULKANEN",
     targetKey: "volcano",
     phaseIndex: 8,
@@ -294,6 +301,7 @@ export const FEATURES = [
   {
     id: "continental-plate",
     name: "Continentale Plaat",
+    level: "onderbouw",
     tag: "LICHTE GRANIETKORST",
     targetKey: "continentalCrust",
     phaseIndex: 0,
