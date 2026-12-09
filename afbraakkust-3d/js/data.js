@@ -114,7 +114,7 @@
       epoch: 'Starttijd · 0 jaar',
       targetProgress: 0.0,
       summary:
-        'Het begint met rechte hoge klifkust die aan zee ligt.',
+        'Het begint met een hoge, rechte klifkust die aan zee ligt.',
       detail:
         'Voordat je de afbraak ziet is het een rechte klif de golven slaan al tegen de klif maar je ziet nog geen erosie.',
       points: [
