@@ -38,7 +38,7 @@
     {
       index: 1,
       badge: 'Fase 2 / 7',
-      shortLabel: 'Sedimentaanvoer',
+      shortLabel: 'Aanvoer',
       title: 'Meer sedimentaanvoer',
       epoch: 'ca. 3.200 jaar geleden',
       targetProgress: 1.0,
@@ -54,7 +54,7 @@
     {
       index: 2,
       badge: 'Fase 3 / 7',
-      shortLabel: 'Breder strand',
+      shortLabel: 'Strand',
       title: 'Breder strand door aanslibbing',
       epoch: 'ca. 2.400 jaar geleden',
       targetProgress: 2.0,
@@ -70,7 +70,7 @@
     {
       index: 3,
       badge: 'Fase 4 / 7',
-      shortLabel: 'Eerste duinen',
+      shortLabel: 'Voorduin',
       title: 'Eerste duinvorming',
       epoch: 'ca. 1.500 jaar geleden',
       targetProgress: 3.0,
@@ -102,7 +102,7 @@
     {
       index: 5,
       badge: 'Fase 6 / 7',
-      shortLabel: 'Duinmigratie',
+      shortLabel: 'Migratie',
       title: 'Duin migreert richting bos',
       epoch: 'ca. 250 jaar geleden',
       targetProgress: 5.0,
@@ -118,7 +118,7 @@
     {
       index: 6,
       badge: 'Fase 7 / 7',
-      shortLabel: 'La Dune du Pilat',
+      shortLabel: 'Pilat',
       title: 'Huidige situatie — La Dune du Pilat',
       epoch: 'Heden · ~105 m hoog · ~2,9 km lang',
       targetProgress: 6.0,
@@ -143,6 +143,7 @@
       explanation: 'Rivieren en zeestromingen voeren sediment aan. Dit materiaal vormt de basis voor kustgroei.',
       detail: 'Vanuit het vasteland brengen rivieren fijn kwartszand naar de Atlantische Oceaan. Langs de kust van Zuidwest-Frankrijk voert de noord-zuid gerichte kuststroming dit zand langs zandbanken richting het strand van La Dune du Pilat.',
       processNote: '3D-visualisatie: bewegende stromingspijlen en zwevende zanddeeltjes in het kustwater.',
+      image: 'img/sedimentaanvoer.jpg',
       termKey: 'Sedimentaanvoer',
       camera: {
         azimuth: -0.96,
@@ -243,8 +244,8 @@
       camera: {
         azimuth: -0.62,
         elevation: 0.28,
-        distance: 66,
-        target: { x: 8, y: 12.0, z: 38 }
+        distance: 68,
+        target: { x: 14, y: 11.0, z: 80 }
       }
     },
     {
@@ -257,10 +258,10 @@
       image: 'img/strandwal.jpg',
       termKey: 'Strandwal',
       camera: {
-        azimuth: -0.42,
+        azimuth: -0.45,
         elevation: 0.36,
         distance: 78,
-        target: { x: -20, y: 3.5, z: -44 }
+        target: { x: -20, y: 3.5, z: -80 }
       }
     }
   ];
@@ -336,6 +337,8 @@
     'Sedimentaanvoer': {
       phase: 1,
       level: 'onderbouw',
+      hotspotId: 'sedimentaanvoer',
+      image: 'img/sedimentaanvoer.jpg',
       def: 'De toevoer van zand en slib naar de kustzone door rivieren, getijden en zeestromingen.',
       extra: 'Zonder voortdurende aanvoer van zand vanaf zandbanken voor de kust kan een aanslibbingskust niet aangroeien.'
     },
@@ -348,12 +351,14 @@
     'Afzetting': {
       phase: 2,
       level: 'onderbouw',
+      hotspotId: 'afzetting',
       def: 'Het bezinken en achterblijven van meegevoerd sediment zodra de stroomsnelheid van water of wind afneemt.',
       extra: 'In de aardrijkskunde wordt afzetting ook wel sedimentatie genoemd.'
     },
     'Aanslibbing': {
       phase: 2,
       level: 'onderbouw',
+      hotspotId: 'aanslibbing',
       def: 'Het geleidelijk aangroeien van land langs de kust door het herhaaldelijk bezinken van zand en slib.',
       extra: 'Aanslibbing is het tegenovergestelde van afbraak (kusterosie zoals bij een klifkust).'
     },
@@ -366,6 +371,7 @@
     'Duinvorming': {
       phase: 3,
       level: 'onderbouw',
+      hotspotId: 'duinvorming',
       def: 'Het ontstaan van zandheuvels langs de kust doordat aanlandige wind droog strandzand opblaast en ophoopt.',
       extra: 'Obstakels zoals schelpen, aanspoelsel en helmgras breken de wind, zodat het zand daar blijft liggen.'
     },
@@ -396,24 +402,28 @@
     'Afschuivingswand': {
       phase: 5,
       level: 'bovenbouw',
+      hotspotId: 'bosbedekking',
       def: 'De steile, windluwe landzijde van een duin waarover opgewaaid zand in kleine lawines naar beneden glijdt.',
       extra: 'De hellingshoek blijft rond de natuurlijke storthoek van droog zand: ongeveer 30° tot 35°.'
     },
     'Duinmigratie': {
       phase: 5,
       level: 'onderbouw',
+      hotspotId: 'duinmigratie',
       def: 'De langzame verplaatsing van een heel duin in de richting van de heersende wind.',
       extra: 'La Dune du Pilat schuift gemiddeld 1 tot 5 meter per jaar oostwaarts over het aangrenzende dennenbos.'
     },
     'Kustduinen': {
       phase: 3,
       level: 'onderbouw',
+      hotspotId: 'kustduinen',
       def: 'Heuvel die is ontstaan doordat de wind zand op een hoop heeft geblazen.',
       image: 'img/kustduinen.jpg'
     },
     'Strandwal': {
       phase: 2,
       level: 'onderbouw',
+      hotspotId: 'strandwal',
       def: 'Langgerekt hoger gelegen gebied (een rug) evenwijdig aan de waterlijn.',
       image: 'img/strandwal.jpg'
     }

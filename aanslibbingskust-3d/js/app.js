@@ -1,8 +1,8 @@
 /* ==========================================================================
    js/app.js — Hoofdapplicatie Aanslibbingskust 3D (La Dune du Pilat)
-   Verbindt Three.js scène, zuidwestelijke belichting, atmosferische mist,
-   6 interactieve hotspots met 3D-animaties, 7-fasen tijdreeks, voortgang
-   (0/6 hotspots bezocht) en samenvattende infographic.
+   Volledige UI & interactie identiek aan GletsjerSim 3D:
+   genummerde fasetabs in topbar, linker museum-uitlegpaneel, 3D-kopjes met
+   toggle-popup, lightbox, begrippenlijst met niveau/fase-filters en tijdlijn.
    ========================================================================== */
 
 (function () {
@@ -53,8 +53,8 @@
       hotspotsLayer: document.getElementById('hotspots-layer'),
       loadingOverlay: document.getElementById('loading-overlay'),
 
+      sectionNav: document.getElementById('section-nav'),
       btnOpenSummary: document.getElementById('btn-open-summary'),
-
       btnPlayEvolution: document.getElementById('btn-play-evolution'),
       iconPlay: document.getElementById('icon-play'),
       iconPause: document.getElementById('icon-pause'),
@@ -66,8 +66,6 @@
       infoPanel: document.getElementById('info-panel'),
       btnCollapsePanel: document.getElementById('btn-collapse-panel'),
       btnReopenPanel: document.getElementById('btn-reopen-panel'),
-      panelTabs: document.querySelectorAll('.panel-tab'),
-      tabPanes: document.querySelectorAll('.tab-pane'),
 
       phaseBadge: document.getElementById('phase-badge'),
       phaseTitle: document.getElementById('phase-title'),
@@ -87,8 +85,6 @@
       speedButtons: document.querySelectorAll('.speed-btn'),
       btnPrevPhase: document.getElementById('btn-prev-phase'),
       btnNextPhase: document.getElementById('btn-next-phase'),
-
-      hotspotList: document.getElementById('hotspot-list'),
       learningGoalsList: document.getElementById('learning-goals-list'),
 
       hotspotPopup: document.getElementById('hotspot-popup'),
@@ -110,6 +106,7 @@
       glossaryCount: document.getElementById('glossary-count'),
       glossarySearch: document.getElementById('glossary-search'),
       glossaryLevelFilters: document.getElementById('glossary-level-filters'),
+      glossaryFilters: document.getElementById('glossary-filters'),
       glossaryList: document.getElementById('glossary-list'),
 
       summaryModal: document.getElementById('summary-modal'),
@@ -144,7 +141,6 @@
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xd5e3ee);
-    // Rustige atmosferische kustmist voor grote zichtafstand met helder kustcontrast
     scene.fog = new THREE.FogExp2(0xd5e3ee, 0.00145);
 
     const camera = new THREE.PerspectiveCamera(
@@ -154,12 +150,9 @@
       820
     );
 
-    // Fysiek uitgebalanceerde kustbelichting
     const hemiLight = new THREE.HemisphereLight(0xcfe4f5, 0x6b604e, 0.62);
     scene.add(hemiLight);
 
-    // Zonlicht vanuit zuidwestelijke richting (-X = west/zee, +Z = zuid)
-    // Werpt lange, rustige schaduwen over de windribbels en de steile afschuivingswand richting het bos!
     const sunLight = new THREE.DirectionalLight(0xfff1da, 1.55);
     sunLight.position.set(-135, 76, 118);
     sunLight.castShadow = true;
@@ -175,7 +168,6 @@
     sunLight.shadow.bias = -0.00055;
     scene.add(sunLight);
 
-    // Zachte koele invulverlichting vanuit noordoostelijke hemel
     const fillLight = new THREE.DirectionalLight(0xb9d0e2, 0.32);
     fillLight.position.set(110, 58, -110);
     scene.add(fillLight);
@@ -198,7 +190,7 @@
     const processes = new window.CoastalProcesses(scene, terrain, textures);
     const camCtrl = new window.CoastalCamera(camera, dom.canvas, terrain);
     const hotspotMgr = new window.HotspotManager(dom.hotspotsLayer, camera, terrain, function (id) {
-      // Exact als in het gletsjermodel: klikken op een 3D-kopje opent/sluit de uitleg zonder de camera weg te trekken
+      // Exact als in GletsjerSim 3D: klikken op een 3D-kopje opent/sluit de uitleg zonder de camera weg te trekken
       toggleHotspot(id, false);
     });
 
@@ -214,10 +206,33 @@
     };
 
     // =========================================================================
-    // 4. UI Opbouwen: Leerdoelen, Hotspot-lijst, Samenvatting, Begrippen
+    // 4. Bovenste Fasetabs (#section-nav — exact GletsjerSim 3D .sec-pill) & Statische UI
     // =========================================================================
+    const navPills = [];
+
+    function buildTopNavTabs() {
+      dom.sectionNav.innerHTML = '';
+      for (let i = 0; i < DATA.PHASES.length; i++) {
+        const ph = DATA.PHASES[i];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sec-pill';
+        btn.dataset.phaseIndex = String(i);
+        btn.innerHTML =
+          '<span class="sec-num">' + (i + 1) + '</span>' +
+          '<span>' + ph.shortLabel + '</span>';
+
+        btn.addEventListener('click', function () {
+          goToPhase(i);
+        });
+
+        dom.sectionNav.appendChild(btn);
+        navPills.push(btn);
+      }
+    }
+    buildTopNavTabs();
+
     function buildStaticUI() {
-      // Leerdoelen
       dom.learningGoalsList.innerHTML = '';
       for (let i = 0; i < DATA.LEARNING_GOALS.length; i++) {
         const li = document.createElement('li');
@@ -225,27 +240,6 @@
         dom.learningGoalsList.appendChild(li);
       }
 
-      // Hotspotlijst in linkerpaneel
-      dom.hotspotList.innerHTML = '';
-      for (let i = 0; i < DATA.HOTSPOTS.length; i++) {
-        const hs = DATA.HOTSPOTS[i];
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'hotspot-list-item';
-        btn.dataset.hotspotId = hs.id;
-        btn.innerHTML =
-          '<span class="hotspot-list-dot" aria-hidden="true"></span>' +
-          '<span class="hotspot-list-info">' +
-            '<span class="hotspot-list-title">' + hs.title + '</span>' +
-            '<span class="hotspot-list-loc">' + hs.locationLabel + '</span>' +
-          '</span>';
-        btn.addEventListener('click', function () {
-          toggleHotspot(hs.id, true);
-        });
-        dom.hotspotList.appendChild(btn);
-      }
-
-      // Samenvattende infographic keten
       dom.summaryChain.innerHTML = '';
       const chain = DATA.SUMMARY.chain;
       for (let i = 0; i < chain.length; i++) {
@@ -270,7 +264,7 @@
     buildStaticUI();
 
     // =========================================================================
-    // 5. Fasen, Meetwaarden & Tijdanimatie ('Ontwikkeling bekijken')
+    // 5. Fasen, Meetwaarden & Tijdanimatie
     // =========================================================================
     function getPhaseIndexForProgress(p) {
       return N.clamp(Math.round(p), 0, DATA.PHASES.length - 1);
@@ -308,13 +302,16 @@
         btn.classList.toggle('active', Number(btn.dataset.phase) === idx);
       });
 
+      for (let i = 0; i < navPills.length; i++) {
+        navPills[i].classList.toggle('active', i === idx);
+      }
+
       dom.btnPrevPhase.disabled = idx === 0;
       dom.btnNextPhase.disabled = idx === DATA.PHASES.length - 1;
     }
 
     function updateMetrics(p) {
       const prof = terrain.getProfileAt(0, p);
-      // 1 unit ≈ 4.5 meter voor herkenbare praktijkwaarden van La Dune du Pilat
       const heightM = Math.max(2, Math.round(prof.duneHeight * 4.6));
       const beachM = Math.round((prof.duneFootSeaX - prof.shorelineX) * 4.2);
       const shoreStart = terrain.getProfileAt(0, 0).shorelineX;
@@ -332,13 +329,13 @@
       state.isPlaying = !!playing;
       dom.iconPlay.classList.toggle('hidden', state.isPlaying);
       dom.iconPause.classList.toggle('hidden', !state.isPlaying);
-      dom.playLabel.textContent = state.isPlaying ? 'Pauzeren' : 'Ontwikkeling bekijken';
+      dom.playLabel.textContent = state.isPlaying ? 'Pauze' : 'Afspelen';
       dom.btnPlayEvolution.classList.toggle('playing', state.isPlaying);
       dom.btnPanelPlay.textContent = state.isPlaying ? 'Pauzeren' : 'Ontwikkeling bekijken';
+      dom.btnPanelPlay.classList.toggle('active', state.isPlaying);
     }
 
     function startEvolutionPlayback() {
-      // Sluit eventuele open modals en keer terug naar vogelvlucht-overzicht voor heldere tijdreeks
       closeSummaryModal();
       closeHotspotPopup();
       state.targetProgress = null;
@@ -357,16 +354,8 @@
     }
 
     // =========================================================================
-    // 6. Hotspots (identiek aan GletsjerSim 3D: toggle open/sluiten)
+    // 6. Hotspots & Lightbox (identiek aan GletsjerSim 3D)
     // =========================================================================
-    function syncHotspotListUI() {
-      const items = dom.hotspotList.querySelectorAll('.hotspot-list-item');
-      items.forEach(function (el) {
-        const id = el.dataset.hotspotId;
-        el.classList.toggle('active', state.selectedHotspotId === id);
-      });
-    }
-
     function toggleHotspot(id, flyCamera) {
       if (state.selectedHotspotId === id) {
         closeHotspotPopup();
@@ -399,8 +388,6 @@
         setActiveCamButton(null);
         camCtrl.flyToConfig(hs.camera);
       }
-
-      syncHotspotListUI();
     }
 
     function closeHotspotPopup() {
@@ -409,7 +396,6 @@
       processes.setActiveHotspot(null);
       dom.hotspotPopup.classList.add('hidden');
       if (dom.popupPhotoWrap) dom.popupPhotoWrap.classList.add('hidden');
-      syncHotspotListUI();
     }
 
     function openLightbox(title, imgSrc) {
@@ -425,9 +411,41 @@
     }
 
     // =========================================================================
-    // 7. Begrippenlijst & Samenvatting Modals
+    // 7. Begrippenlijst & Samenvatting Modals (identiek aan GletsjerSim 3D)
     // =========================================================================
     let glossaryLevelFilter = 'all';
+    let glossaryPhaseFilter = 'all';
+
+    function renderGlossaryPhaseFilters() {
+      if (!dom.glossaryFilters) return;
+      const totalKeys = Object.keys(DATA.TERMS).length;
+      dom.glossaryFilters.innerHTML = '';
+
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.className = 'glossary-filter-btn' + (glossaryPhaseFilter === 'all' ? ' is-active' : '');
+      allBtn.textContent = 'Alle (' + totalKeys + ')';
+      allBtn.addEventListener('click', function () {
+        glossaryPhaseFilter = 'all';
+        renderGlossaryPhaseFilters();
+        renderGlossary();
+      });
+      dom.glossaryFilters.appendChild(allBtn);
+
+      for (let i = 0; i < DATA.PHASES.length; i++) {
+        const ph = DATA.PHASES[i];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'glossary-filter-btn' + (glossaryPhaseFilter === i ? ' is-active' : '');
+        btn.textContent = (i + 1) + ' ' + ph.shortLabel;
+        btn.addEventListener('click', function () {
+          glossaryPhaseFilter = i;
+          renderGlossaryPhaseFilters();
+          renderGlossary();
+        });
+        dom.glossaryFilters.appendChild(btn);
+      }
+    }
 
     function renderGlossary(query) {
       const q = (query !== undefined ? query : dom.glossarySearch.value || '').trim().toLowerCase();
@@ -439,43 +457,74 @@
         const term = keys[i];
         const entry = DATA.TERMS[term];
         const level = entry.level || 'onderbouw';
+        const phaseIdx = typeof entry.phase === 'number' ? entry.phase : 0;
+        const phaseObj = DATA.PHASES[phaseIdx] || DATA.PHASES[0];
 
         if (glossaryLevelFilter !== 'all' && level !== glossaryLevelFilter) {
           continue;
         }
+        if (glossaryPhaseFilter !== 'all' && phaseIdx !== glossaryPhaseFilter) {
+          continue;
+        }
         if (q) {
-          const hay = (term + ' ' + entry.def + ' ' + (entry.extra || '') + ' ' + level).toLowerCase();
+          const hay = (term + ' ' + entry.def + ' ' + (entry.extra || '') + ' ' + level + ' ' + phaseObj.shortLabel).toLowerCase();
           if (hay.indexOf(q) === -1) continue;
         }
         shown++;
         const levelLabel = level === 'bovenbouw' ? 'Bovenbouw' : 'Onderbouw';
-        const card = document.createElement('div');
-        card.className = 'glossary-card';
+        const card = document.createElement('article');
+        card.className = 'glossary-item';
         card.innerHTML =
-          '<div class="glossary-card-head">' +
-            '<h3>' + term + '</h3>' +
-            '<span class="glossary-level-tag level-' + level + '">' + levelLabel + '</span>' +
+          '<div class="glossary-item-head">' +
+            '<h3 class="glossary-term">' + term + '</h3>' +
+            '<div class="glossary-item-tags">' +
+              '<span class="glossary-level-tag level-' + level + '">' + levelLabel + '</span>' +
+              '<span class="glossary-sec-tag">' + (phaseIdx + 1) + ' &middot; ' + phaseObj.shortLabel + '</span>' +
+            '</div>' +
           '</div>' +
-          '<p>' + entry.def + '</p>' +
+          '<p class="glossary-def">' + entry.def + '</p>' +
+          (entry.extra ? '<p class="glossary-extra">' + entry.extra + '</p>' : '') +
           (entry.image
-            ? '<button type="button" class="real-photo-btn glossary-photo-btn" title="Klik om de afbeelding te vergroten">' +
+            ? '<button type="button" class="glossary-thumb-btn" title="Klik om de afbeelding te vergroten">' +
                 '<img src="' + entry.image + '" alt="' + term + '" />' +
               '</button>'
             : '') +
-          (entry.extra ? '<p class="glossary-extra">' + entry.extra + '</p>' : '');
+          '<div class="glossary-item-foot">' +
+            '<span class="metric-label">Fase ' + (phaseIdx + 1) + ' / ' + DATA.PHASES.length + '</span>' +
+            '<button type="button" class="glossary-jump-btn">Bekijk in 3D &rarr;</button>' +
+          '</div>';
+
         if (entry.image) {
-          const photoBtn = card.querySelector('.glossary-photo-btn');
+          const photoBtn = card.querySelector('.glossary-thumb-btn');
           if (photoBtn) {
             photoBtn.addEventListener('click', function () {
               openLightbox(term, entry.image);
             });
           }
         }
+
+        const jumpBtn = card.querySelector('.glossary-jump-btn');
+        if (jumpBtn) {
+          jumpBtn.addEventListener('click', function () {
+            closeGlossaryModal();
+            if (entry.hotspotId) {
+              if (state.progress < phaseIdx) {
+                goToPhase(Math.max(phaseIdx, 6));
+              }
+              if (state.selectedHotspotId !== entry.hotspotId) {
+                toggleHotspot(entry.hotspotId, true);
+              }
+            } else {
+              goToPhase(phaseIdx);
+            }
+          });
+        }
+
         dom.glossaryList.appendChild(card);
       }
 
       if (dom.glossaryCount) {
-        dom.glossaryCount.textContent = 'Begrippenlijst · ' + shown + ' van ' + keys.length + ' begrippen';
+        dom.glossaryCount.textContent = shown + ' van ' + keys.length + ' begrippen · ' + DATA.PHASES.length + ' fasen';
       }
       if (shown === 0) {
         dom.glossaryList.innerHTML = '<div class="glossary-empty">Geen begrippen gevonden voor deze combinatie van filters.</div>';
@@ -485,6 +534,7 @@
     function openGlossaryWithTerm(term) {
       if (term) {
         glossaryLevelFilter = 'all';
+        glossaryPhaseFilter = 'all';
         if (dom.glossaryLevelFilters) {
           dom.glossaryLevelFilters.querySelectorAll('.glossary-level-btn').forEach(function (b) {
             b.classList.toggle('is-active', b.dataset.level === 'all');
@@ -492,6 +542,7 @@
         }
       }
       dom.glossarySearch.value = term || '';
+      renderGlossaryPhaseFilters();
       renderGlossary(term || '');
       dom.glossaryModal.classList.remove('hidden');
     }
@@ -537,7 +588,6 @@
     dom.btnZoomIn.addEventListener('click', function () { camCtrl.zoomBy(0.82); });
     dom.btnZoomOut.addEventListener('click', function () { camCtrl.zoomBy(1.22); });
 
-    // Topbar & tijdlijnknoppen
     dom.btnPlayEvolution.addEventListener('click', function () {
       if (state.isPlaying) {
         setPlaying(false);
@@ -570,7 +620,6 @@
       dom.btnOpenSummary.addEventListener('click', openSummaryModal);
     }
 
-    // Linkerpaneel inklappen/openen & tabs
     dom.btnCollapsePanel.addEventListener('click', function () {
       state.panelCollapsed = true;
       dom.infoPanel.classList.add('collapsed');
@@ -583,21 +632,6 @@
       dom.btnReopenPanel.classList.add('hidden');
     });
 
-    dom.panelTabs.forEach(function (tabBtn) {
-      tabBtn.addEventListener('click', function () {
-        const target = tabBtn.dataset.tab;
-        dom.panelTabs.forEach(function (b) {
-          const isAct = b === tabBtn;
-          b.classList.toggle('active', isAct);
-          b.setAttribute('aria-selected', String(isAct));
-        });
-        dom.tabPanes.forEach(function (pane) {
-          pane.classList.toggle('active', pane.id === 'tab-' + target);
-        });
-      });
-    });
-
-    // Tijdlijn slider & ticks
     dom.timelineSlider.addEventListener('input', function () {
       setPlaying(false);
       state.targetProgress = null;
@@ -626,7 +660,6 @@
       goToPhase(state.currentPhaseIdx + 1);
     });
 
-    // Hotspot popup sluiten & lightbox
     dom.popupClose.addEventListener('click', closeHotspotPopup);
     if (dom.popupPhotoBtn) {
       dom.popupPhotoBtn.addEventListener('click', function () {
@@ -642,7 +675,6 @@
       });
     }
 
-    // Modals sluiten
     dom.glossaryClose.addEventListener('click', closeGlossaryModal);
     dom.glossaryModal.addEventListener('click', function (e) {
       if (e.target === dom.glossaryModal) closeGlossaryModal();
@@ -671,7 +703,6 @@
       if (e.target === dom.summaryModal) closeSummaryModal();
     });
 
-    // Sneltoetsen (1-6 voor camerapresets, F voor vliegen, Spatie voor afspelen, I voor paneel, H voor hotspots, Esc)
     window.addEventListener('keydown', function (e) {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       const presetOrder = ['overzicht', 'strand', 'duinvoet', 'duintop', 'bosrand', 'zeezijde'];
@@ -698,7 +729,6 @@
       }
     });
 
-    // Resize
     window.addEventListener('resize', function () {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
@@ -708,7 +738,6 @@
     // Initiële UI-status
     renderPhasePanel(state.currentPhaseIdx);
     updateMetrics(state.progress);
-    syncHotspotListUI();
 
     // =========================================================================
     // 9. Animatielus (60 FPS)
@@ -722,7 +751,6 @@
       const dt = Math.min((now - lastTime) * 0.001, 0.05);
       lastTime = now;
 
-      // Tijdreeks vloeiend afspelen (Fase 1 -> Fase 7 in ca. 22 sec bij 1x snelheid)
       if (state.isPlaying) {
         state.progress += dt * 0.28 * state.playSpeed;
         if (state.progress >= 6.0) {
@@ -750,7 +778,6 @@
         updateMetrics(state.progress);
       }
 
-      // Update alle 3D-wereldsystemen
       terrain.update(state.progress);
       ocean.update(dt, state.progress);
       vegetation.update(dt, state.progress);
@@ -759,8 +786,6 @@
       camCtrl.update(dt, state.progress);
 
       renderer.render(scene, camera);
-
-      // Projecteer 3D-hotspots na camera-update
       hotspotMgr.update(state.progress, window.innerWidth, window.innerHeight);
 
       if (frameCount === 3 && dom.loadingOverlay) {
