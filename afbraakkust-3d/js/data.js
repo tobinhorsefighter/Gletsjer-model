@@ -52,7 +52,17 @@
       level: 'onderbouw',
       def: 'Een holte in een vooruitstekende rotskaap, ontstaan doordat golven op een zwakke plek (zoals een scheur of zachtere laag) het gesteente uithollen.',
       extra: 'Omdat golfenergie zich door golfbreking concentreert op vooruitstekende kapen, worden zwakke zones daar extra snel uitgesleten tot een doorlopende grot en uiteindelijk een natuurlijke boog.',
-      image: 'img/zeegrot-praktijk.jpg',
+      images: [
+        {
+          src: 'img/zeegrot-praktijk.jpg',
+          caption: 'Praktijkvoorbeeld (Étretat, Normandië): zeegrot, natuurlijke boog en brandingspilaar.'
+        },
+        {
+          src: 'img/zeegrot-diagram.jpg',
+          caption: 'Schema: van zeegrot (1) via natuurlijke boog (2) en instorting (3) tot geërodeerd overblijfsel (4).',
+          isDiagram: true
+        }
+      ]
     },
     'Brandingsnis': {
       phaseIndex: 2,

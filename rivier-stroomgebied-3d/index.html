@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stroomgebied van de Rijn 3D — Alpen tot Noordzee</title>
+  <meta name="description" content="Interactief 3D-leermodel van het stroomgebied van de Rijn vanuit de Zwitserse Alpen tot de Noordzee, met onderscheid tussen bovenloop, middenloop en benedenloop." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=20261210a" />
+</head>
+<body>
+  <div id="viewport-container">
+    <!-- 3D WebGL-viewport -->
+    <canvas id="scene-canvas" aria-label="Interactief 3D-leermodel van het stroomgebied van de Rijn"></canvas>
+
+    <!-- Zone-banners langs de voorrand van het diorama (Bovenloop / Middenloop / Benedenloop) -->
+    <div id="zone-banners-layer" aria-label="Rivierlopen: Bovenloop, Middenloop en Benedenloop"></div>
+
+    <!-- Interactieve 3D-Hotspots / Labels -->
+    <div id="hotspots-layer" aria-label="Interactieve geologische labels"></div>
+
+    <!-- Bovenste navigatiebalk (exact GeoAtlas / GletsjerSim 3D stijl) -->
+    <header id="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 15L7.5 6l4 6.5 2.5-3.5L18 15" />
+            <path d="M9.5 11.5C11 13.5 9.5 16 12.5 17.5C15.5 19 18.5 18.5 22 19.5" stroke="#967D54" />
+            <path d="M16 18.5L21.5 16.5" stroke="#967D54" stroke-opacity="0.7" />
+          </svg>
+        </div>
+        <div>
+          <h1>Stroomgebied 3D</h1>
+          <p class="brand-sub">Alpen &amp; Rijn</p>
+        </div>
+      </div>
+
+      <!-- Genummerde onderdeeltabs in het midden -->
+      <nav id="section-nav" aria-label="Onderdelen van het stroomgebied"></nav>
+
+      <!-- Actieknoppen rechts -->
+      <div class="top-actions">
+        <button type="button" id="btn-glossary" class="icon-btn" title="Overzicht van alle begrippen in dit model">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Begrippen</span>
+        </button>
+
+        <button type="button" id="btn-play-journey" class="icon-btn" title="Reis langs de Rijn afspelen / pauzeren (Spatie)">
+          <svg id="icon-play" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <svg id="icon-pause" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          <span id="play-label">Volg Rijn</span>
+        </button>
+
+        <button type="button" id="btn-toggle-zones" class="icon-btn active" aria-pressed="true" title="Waterscheiding en rivierlopen tonen/verbergen (Z)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 17l5-10 4 6 4-4 5 8"/><line x1="9" y1="4" x2="9" y2="20" stroke-dasharray="2 2"/><line x1="16" y1="4" x2="16" y2="20" stroke-dasharray="2 2"/></svg>
+          <span>Zones</span>
+        </button>
+
+        <button type="button" id="btn-open-summary" class="icon-btn" title="Vergelijking boven-, midden- en benedenloop openen">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="17" y2="13"/><line x1="7" y1="17" x2="13" y2="17"/></svg>
+          <span>Samenvatting</span>
+        </button>
+
+        <button type="button" id="btn-toggle-hotspots" class="icon-btn active" aria-pressed="true" title="Labels tonen/verbergen (H)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9" stroke-dasharray="4 3"/></svg>
+          <span>Labels</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Linker inklapbaar uitlegpaneel (Museum Exhibit Sheet) -->
+    <aside id="info-panel" class="glass-panel" aria-label="Uitleg bij huidige onderdeel">
+      <div class="panel-header">
+        <div>
+          <span id="phase-badge" class="section-badge">Onderdeel 1 / 6</span>
+          <h2 id="phase-title">Stroomgebied van de Rijn</h2>
+        </div>
+        <button type="button" id="btn-collapse-panel" class="mini-btn" title="Paneel inklappen (I)" aria-label="Paneel inklappen">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+
+      <div id="panel-body">
+        <p id="phase-summary" class="section-desc section-lead"></p>
+        <p id="phase-detail" class="section-desc"></p>
+
+        <!-- Live Rijn-meetwaarden op huidige trajectpositie -->
+        <div class="metrics-grid" aria-live="polite">
+          <div class="metric-card">
+            <div class="metric-label">HOOGTE &middot; AFSTAND</div>
+            <div class="metric-value accent" id="metric-elev">2.345 m &middot; km 0</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">VERHANG</div>
+            <div class="metric-value warm" id="metric-slope">18,5 m/km</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">STROMSNELHEID</div>
+            <div class="metric-value" id="metric-speed">3,4 m/s</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">DOMINANT PROCES</div>
+            <div class="metric-value success" id="metric-process">Diepte-erosie</div>
+          </div>
+        </div>
+
+        <!-- Interactieve rivierschuif + miniatuur lengteprofiel -->
+        <div class="control-box">
+          <div class="control-row">
+            <span class="control-label">Riviertraject (Alpen &rarr; Noordzee)</span>
+            <span class="control-val" id="river-zone-readout">Bovenloop (Alpen)</span>
+          </div>
+
+          <!-- Compact SVG lengteprofiel met live positie-indicator -->
+          <div class="profile-mini-wrap" aria-hidden="true">
+            <svg id="profile-mini-svg" viewBox="0 0 300 58" preserveAspectRatio="none">
+              <!-- Zone-achtergronden -->
+              <rect x="0" y="0" width="108" height="58" fill="rgba(46,100,133,0.12)" />
+              <rect x="108" y="0" width="113" height="58" fill="rgba(33,64,55,0.10)" />
+              <rect x="221" y="0" width="79" height="58" fill="rgba(176,143,86,0.14)" />
+              <!-- Scheidingslijnen -->
+              <line x1="108" y1="0" x2="108" y2="58" stroke="rgba(18,38,52,0.22)" stroke-dasharray="2 2" />
+              <line x1="221" y1="0" x2="221" y2="58" stroke="rgba(18,38,52,0.22)" stroke-dasharray="2 2" />
+              <!-- Concaaf lengteprofiel van de Rijn -->
+              <path d="M 4 8 Q 48 34, 108 42 T 221 51 L 296 54 L 296 58 L 4 58 Z" fill="rgba(30,83,114,0.18)" />
+              <path id="profile-curve-path" d="M 4 8 Q 48 34, 108 42 T 221 51 L 296 54" fill="none" stroke="#1E5372" stroke-width="2" />
+              <!-- Zone-labels -->
+              <text x="54" y="12" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7.5" fill="#2E6485">BOVEN</text>
+              <text x="164" y="12" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7.5" fill="#214037">MIDDEN</text>
+              <text x="260" y="12" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7.5" fill="#967D54">BENEDEN</text>
+              <!-- Live positie-stip -->
+              <line id="profile-cursor-line" x1="4" y1="8" x2="4" y2="58" stroke="#967D54" stroke-width="1.2" stroke-dasharray="2 2" />
+              <circle id="profile-cursor-dot" cx="4" cy="8" r="4" fill="#214037" stroke="#FAF9F5" stroke-width="1.5" />
+            </svg>
+          </div>
+
+          <input id="river-slider" class="sim-slider" type="range" min="0" max="1" step="0.002" value="0" aria-label="Positie langs de Rijn van Alpen tot Noordzee" />
+
+          <div class="slider-ticks" id="river-ticks">
+            <button type="button" class="tick-btn active" data-progress="0.02">Alpen</button>
+            <button type="button" class="tick-btn" data-progress="0.18">V-dal</button>
+            <button type="button" class="tick-btn" data-progress="0.52">Meander</button>
+            <button type="button" class="tick-btn" data-progress="0.78">Splitsing</button>
+            <button type="button" class="tick-btn" data-progress="0.96">Delta</button>
+          </div>
+
+          <div class="control-row speed-row">
+            <div class="speed-group" role="group" aria-label="Afspeelsnelheid">
+              <button type="button" class="seg-btn speed-btn" data-speed="0.6">0,5&times;</button>
+              <button type="button" class="seg-btn speed-btn active" data-speed="1.0">1&times;</button>
+              <button type="button" class="seg-btn speed-btn" data-speed="1.8">2&times;</button>
+            </div>
+            <button type="button" id="btn-panel-play" class="seg-btn">Reis langs de Rijn</button>
+          </div>
+          <div class="sediment-strip">
+            <span class="sediment-strip-label">Sediment:</span>
+            <span id="metric-sediment" class="sediment-strip-val">Keien &amp; grof grind</span>
+          </div>
+        </div>
+
+        <!-- Seizoen / Gemengde Rivier (Smeltwater vs Regenwater) -->
+        <div class="control-box">
+          <div class="control-row">
+            <span class="control-label">Seizoen (Gemengde rivier)</span>
+            <span class="control-val" id="season-readout">Juni &middot; 2.380 m&sup3;/s</span>
+          </div>
+          <input id="season-slider" class="sim-slider" type="range" min="0" max="11" step="0.05" value="5" aria-label="Maand van het jaar voor seizoensregime van de Rijn" />
+          <div class="season-bars">
+            <div class="season-bar-row">
+              <span class="season-bar-lbl">Smeltwater (Alpen)</span>
+              <div class="season-bar-track"><div id="bar-melt" class="season-bar-fill fill-melt" style="width:94%"></div></div>
+            </div>
+            <div class="season-bar-row">
+              <span class="season-bar-lbl">Regenwater (Laagland)</span>
+              <div class="season-bar-track"><div id="bar-rain" class="season-bar-fill fill-rain" style="width:46%"></div></div>
+            </div>
+          </div>
+          <p id="season-note" class="season-note"></p>
+        </div>
+
+        <!-- Kenmerken van dit onderdeel -->
+        <div class="legend-box">
+          <span class="legend-title">BELANGRIJKSTE PROCESSEN &amp; KENMERKEN</span>
+          <ul id="phase-points" class="phase-points"></ul>
+        </div>
+
+        <!-- Klikbare begrippen bij dit onderdeel -->
+        <div class="legend-box">
+          <span class="legend-title">BEGRIPPEN IN DIT ONDERDEEL</span>
+          <div id="phase-terms" class="term-chips"></div>
+        </div>
+
+        <!-- Leerdoelen -->
+        <div class="legend-box">
+          <span class="legend-title">LEERDOELEN</span>
+          <ol id="learning-goals-list" class="goals-list"></ol>
+        </div>
+      </div>
+
+      <!-- Altijd zichtbare Vorige / Volgende knoppen onderaan paneel -->
+      <div class="panel-footer">
+        <button type="button" id="btn-prev-phase" class="nav-step-btn">&larr; Vorige</button>
+        <button type="button" id="btn-next-phase" class="nav-step-btn nav-step-primary">Volgende &rarr;</button>
+      </div>
+    </aside>
+
+    <!-- Zwevende knop om het linkerpaneel weer te openen -->
+    <button type="button" id="btn-reopen-panel" class="glass-pill hidden" title="Uitlegpaneel openen (I)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+      <span>Uitleg</span>
+    </button>
+
+    <!-- Educatieve Hotspot Popup rechtsboven (identiek aan de overige modellen) -->
+    <section id="hotspot-popup" class="glass-panel hidden" role="dialog" aria-modal="false" aria-labelledby="popup-title">
+      <div class="popup-header">
+        <div class="popup-title-wrap">
+          <span class="popup-dot" aria-hidden="true"></span>
+          <h3 id="popup-title">Hotspot</h3>
+        </div>
+        <button type="button" id="popup-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+      </div>
+      <div id="popup-location" class="popup-location"></div>
+      <p id="popup-text" class="popup-text"></p>
+      <div id="popup-details" class="popup-details"></div>
+      <div class="popup-footer">
+        <button type="button" id="popup-term-btn" class="glossary-jump-btn">Bekijk in begrippenlijst &rarr;</button>
+      </div>
+    </section>
+
+    <!-- Begrippenlijst Modal (exact zelfde stijl als GletsjerSim 3D, Afbraakkust 3D & Aanslibbingskust 3D) -->
+    <div id="glossary-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-title">
+      <div class="glossary-dialog glass-panel">
+        <div class="glossary-header">
+          <div>
+            <span class="section-badge" id="glossary-count">Begrippenlijst &middot; 6 onderdelen</span>
+            <h2 id="glossary-title">Alle begrippen in dit riviermodel</h2>
+          </div>
+          <button type="button" id="glossary-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+        </div>
+        <div class="glossary-toolbar">
+          <div class="glossary-search-row">
+            <input id="glossary-search" class="glossary-search" type="search" placeholder="Zoek op begrip, proces of uitleg..." aria-label="Zoek een begrip" />
+            <div id="glossary-level-filters" class="glossary-level-filters" role="group" aria-label="Filter op leerniveau">
+              <span class="glossary-filter-label">Niveau</span>
+              <button type="button" class="glossary-level-btn is-active" data-level="all">Alle</button>
+              <button type="button" class="glossary-level-btn" data-level="onderbouw">Onderbouw</button>
+              <button type="button" class="glossary-level-btn" data-level="bovenbouw">Bovenbouw</button>
+            </div>
+          </div>
+          <div id="glossary-filters" class="glossary-filters" role="tablist" aria-label="Filter op onderdeel"></div>
+        </div>
+        <div id="glossary-list" class="glossary-list"></div>
+      </div>
+    </div>
+
+    <!-- Samenvattende Vergelijking Modal (Bovenloop vs Middenloop vs Benedenloop) -->
+    <div id="summary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+      <div class="modal-dialog summary-dialog glass-panel">
+        <div class="modal-header">
+          <div>
+            <span class="section-badge">Alpen &amp; Rijn &middot; Vergelijking</span>
+            <h2 id="summary-title">Bovenloop, middenloop en benedenloop</h2>
+          </div>
+          <button type="button" id="summary-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+        </div>
+
+        <div class="summary-body">
+          <div class="zones-compare-list" id="summary-zones"></div>
+          <div class="summary-text-card">
+            <span class="legend-title">SAMENVATTING</span>
+            <p id="summary-text" class="summary-paragraph"></p>
+          </div>
+        </div>
+
+        <div class="summary-footer">
+          <button type="button" id="btn-summary-journey" class="nav-step-btn">Reis langs de Rijn</button>
+          <button type="button" id="btn-summary-continue" class="nav-step-btn nav-step-primary">Verder verkennen in 3D</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Onderste camerabalk (exact GeoAtlas / GletsjerSim 3D stijl) -->
+    <div id="camera-bar" class="glass-panel" aria-label="Camerastandpunten en navigatie">
+      <div class="cam-group">
+        <span class="cam-group-label">Standpunt</span>
+        <button type="button" class="cam-btn active" data-preset="overzicht" title="Volledig stroomgebied van Alpen tot Noordzee (1)">Overzicht</button>
+        <button type="button" class="cam-btn" data-preset="bovenloop" title="Zwitserse Alpen &amp; V-dal (2)">Bovenloop</button>
+        <button type="button" class="cam-btn" data-preset="middenloop" title="Heuvelland, zijrivieren &amp; meanders (3)">Middenloop</button>
+        <button type="button" class="cam-btn" data-preset="benedenloop" title="Nederland &amp; Rijn-Maasdelta (4)">Benedenloop</button>
+        <button type="button" class="cam-btn" data-preset="waterscheiding" title="Hoog zicht op waterscheiding en stroomstelsel (5)">Stroomgebied</button>
+        <button type="button" class="cam-btn" data-preset="lengteprofiel" title="Zijaanzicht van het hoogteverloop (6)">Lengteprofiel</button>
+      </div>
+      <div class="cam-divider"></div>
+      <div class="cam-group">
+        <button type="button" id="btn-fly-mode" class="cam-btn" title="Schakel vrij vliegen in/uit (F — bestuur met muis en WASD/Q/E)">Vliegen</button>
+      </div>
+      <div class="cam-divider"></div>
+      <div class="cam-group cam-zoom-group">
+        <button type="button" id="btn-zoom-in" class="mini-btn" aria-label="Inzoomen" title="Inzoomen">+</button>
+        <button type="button" id="btn-zoom-out" class="mini-btn" aria-label="Uitzoomen" title="Uitzoomen">&minus;</button>
+      </div>
+    </div>
+
+    <!-- Subtiele camerabediening-tip -->
+    <div id="controls-hint" class="glass-pill">
+      <span id="controls-hint-text">Sleep om te draaien &bull; Scroll om te zoomen &bull; Rechtermuisknop om te pannen &bull; WASD om te vliegen</span>
+    </div>
+
+    <!-- Laadscherm -->
+    <div id="loading-overlay" role="status" aria-live="polite">
+      <div class="loader-card">
+        <div class="loader-spinner" aria-hidden="true"></div>
+        <h2>Stroomgebied van de Rijn opbouwen...</h2>
+        <p>Alpenreliëf, zijrivieren, meanders, hoefijzermeer en Rijn-Maasdelta worden geladen.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js r147 UMD met multi-CDN fallback -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script>
+    (function () {
+      if (window.THREE) return;
+      var urls = [
+        'https://unpkg.com/three@0.147.0/build/three.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/three.js/r147/three.min.js'
+      ];
+      window.__waitForThree = true;
+      function tryNext(idx) {
+        if (window.THREE) {
+          if (typeof window.initRhineBasinApp === 'function') window.initRhineBasinApp();
+          return;
+        }
+        if (idx >= urls.length) {
+          var box = document.querySelector('#loading-overlay .loader-card');
+          if (box) {
+            box.innerHTML =
+              '<h2>3D-bibliotheek kon niet laden</h2>' +
+              '<p>Controleer je internetverbinding of herlaad de pagina (Ctrl+F5).</p>';
+          }
+          return;
+        }
+        var s = document.createElement('script');
+        s.src = urls[idx];
+        s.onload = function () {
+          if (typeof window.initRhineBasinApp === 'function') window.initRhineBasinApp();
+        };
+        s.onerror = function () { tryNext(idx + 1); };
+        document.head.appendChild(s);
+      }
+      tryNext(0);
+    })();
+  </script>
+
+  <!-- Modulaire 3D-simulatiebestanden -->
+  <script src="js/noise.js?v=20261210a"></script>
+  <script src="js/data.js?v=20261210a"></script>
+  <script src="js/textures.js?v=20261210a"></script>
+  <script src="js/terrain.js?v=20261210a"></script>
+  <script src="js/river.js?v=20261210a"></script>
+  <script src="js/landscape.js?v=20261210a"></script>
+  <script src="js/processes.js?v=20261210a"></script>
+  <script src="js/camera.js?v=20261210a"></script>
+  <script src="js/hotspots.js?v=20261210a"></script>
+  <script src="js/app.js?v=20261210a"></script>
+</body>
+</html>

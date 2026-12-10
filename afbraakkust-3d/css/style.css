@@ -735,9 +735,13 @@ input[type="range"].sim-slider::-webkit-slider-thumb:hover {
   right: 14px;
   z-index: 28;
   width: 324px;
+  max-height: calc(100vh - 148px);
+  overflow-y: auto;
   padding: 15px 16px;
   border-left: 3px solid var(--sand-accent);
   animation: popupSlideIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(18, 38, 52, 0.22) transparent;
 }
 
 @keyframes popupSlideIn {
@@ -883,6 +887,40 @@ input[type="range"].sim-slider::-webkit-slider-thumb:hover {
   width: 100%;
   height: 126px;
   object-fit: cover;
+}
+
+.glossary-thumb-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.glossary-thumb-grid .glossary-thumb-btn {
+  margin-top: 0;
+}
+
+.real-photo-btn.is-diagram,
+.glossary-thumb-btn.is-diagram {
+  background: #ffffff;
+  padding: 5px;
+}
+
+.real-photo-btn.is-diagram img {
+  max-height: 240px;
+  object-fit: contain;
+  background: #ffffff;
+}
+
+.glossary-thumb-btn.is-diagram img {
+  height: 126px;
+  object-fit: contain;
+  background: #ffffff;
+}
+
+.lightbox-img.is-diagram {
+  background: #ffffff;
+  padding: 8px;
 }
 
 .real-photo-caption,

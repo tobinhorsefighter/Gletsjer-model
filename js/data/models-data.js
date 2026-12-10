@@ -620,19 +620,21 @@ window.GEO_ATLAS_DATA = {
     {
       id: 'riviersystemen',
       plate: 'Plaat 04',
-      workInProgress: true,
-      title: 'Riviersystemen',
-      subtitle: 'Van bergrivier via meanders tot kustdelta',
-      shortDesc: 'Volg het volledige lengteprofiel van een rivier: steile erosie in de bovenloop, meanderende afzetting in de middenloop en deltavorming aan zee.',
+      title: 'Stroomgebied Rijn',
+      subtitle: 'Alpen & Rijn · Bovenloop, middenloop & benedenloop',
+      shortDesc: 'Verken het stroomgebied van de Rijn vanuit de Zwitserse Alpen tot de Noordzee en ontdek het verschil tussen bovenloop, middenloop en benedenloop.',
       difficulty: 'Onderbouw',
       theme: 'Exogene krachten',
-      region: 'Rijn-Maasbekken & Mississippi',
+      region: 'Alpen & Stroomgebied van de Rijn',
       coordinates: '51°55′N 4°29′O',
-      scale: '1 : 250.000',
+      scale: '1 : 1.000.000',
       continents: ['europa', 'noord-amerika', 'afrika', 'azie', 'zuid-amerika'],
-      mapPin: { x: 484, y: 112, label: 'Rijn-Maasdelta', dx: -8, dy: -5, anchor: 'end' },
+      mapPin: { x: 484, y: 112, label: 'Rijn · Alpen–Noordzee', dx: -8, dy: -5, anchor: 'end' },
       previewImage: 'assets/previews/riviersystemen.jpg',
       cardLayout: 'standard',
+      directSimUrl: 'rivier-stroomgebied-3d/index.html?v=20261210a',
+      externalAppUrl: 'rivier-stroomgebied-3d/index.html?v=20261210a',
+      externalAppLabel: 'Open in nieuw tabblad',
       overview: [
         'Een rivier is een dynamisch transportsysteem van water en verweringsmateriaal dat onder invloed van de zwaartekracht van hoog naar laag stroomt. Het evenwicht tussen erosie, transport en sedimentatie verandert voortdurend langs de rivierloop.',
         'Waar het verhang groot is (bovenloop), schuurt het water een diep V-dal uit. In het vlakke laagland neemt de stroomsnelheid af, gaat de rivier breed slingeren (meanderen) en zet fijn slib af tot vruchtbare riviervlakten en een delta aan de kust.'
@@ -682,125 +684,8 @@ window.GEO_ATLAS_DATA = {
           focusLocationId: 'riv-delta'
         }
       ],
-      locations: [
-        {
-          id: 'riv-bovenloop',
-          index: '01',
-          name: 'Bovenloop & V-dal',
-          position: [-3.2, 1.85, -1.4],
-          cameraPos: [-6.4, 4.4, 2.2],
-          cameraTarget: [-2.8, 1.3, -1.2],
-          summary: 'Groot verhang, hoge stroomsnelheid en sterke verticale diepte-erosie.',
-          details: 'In het brongebied neemt het snelstromende water zware stenen en grof grind mee. Dit schurende puin zaagt de dalbodem steeds dieper uit tot een kenmerkend V-vormig dal.',
-          metrics: [
-            { label: 'Dominant proces', value: 'Diepte-erosie' },
-            { label: 'Sediment', value: 'Keien & grof grind' },
-            { label: 'Dalvorm', value: 'Smal V-dal' }
-          ]
-        },
-        {
-          id: 'riv-puinwaaier',
-          index: '02',
-          name: 'Dalovergang & puinwaaier',
-          position: [-1.4, 0.75, -0.5],
-          cameraPos: [-3.2, 3.8, 4.2],
-          cameraTarget: [-1.2, 0.5, -0.3],
-          summary: 'Plotselinge afname van de helling bij het verlaten van het gebergte.',
-          details: 'Zodra de rivier de bergvoet bereikt, valt de stroomsnelheid terug. Het grofste grind kan niet langer worden meegevoerd en blijft waaiervormig achter.',
-          metrics: [
-            { label: 'Verhang', value: 'Matig tot snel dalend' },
-            { label: 'Geulpatroon', value: 'Vlechtend → slingerend' },
-            { label: 'Sediment', value: 'Grind & grof zand' }
-          ]
-        },
-        {
-          id: 'riv-meander',
-          index: '03',
-          name: 'Meanderende middenloop',
-          position: [0.35, 0.25, 0.65],
-          cameraPos: [0.8, 3.6, 5.4],
-          cameraTarget: [0.4, 0.1, 0.5],
-          summary: 'Zijdelingse erosie in de buitenbocht en zandafzetting in de binnenbocht.',
-          details: 'In de buitenbocht stroomt het water sneller en schuurt de oever weg (stootoever). In de luwe binnenbocht zakt de snelheid en groeit een zandbank aan (glij-oever).',
-          metrics: [
-            { label: 'Buitenbocht', value: 'Erosie (stootoever)' },
-            { label: 'Binnenbocht', value: 'Sedimentatie (glij-oever)' },
-            { label: 'Sediment', value: 'Zand & fijn grind' }
-          ]
-        },
-        {
-          id: 'riv-hoefijzer',
-          index: '04',
-          name: 'Hoefijzermeer (afgesneden lus)',
-          position: [1.35, 0.22, -0.95],
-          cameraPos: [3.2, 3.8, -4.2],
-          cameraTarget: [1.2, 0.1, -0.8],
-          summary: 'Oude rivierbocht die bij hoogwater door de rivier is afgesneden.',
-          details: 'Wanneer twee buitenbochten elkaar bijna raken, breekt de rivier bij hoogwater door de smalle landengte. De oude bocht slibt aan beide einden dicht en vormt een stilstaand meer.',
-          metrics: [
-            { label: 'Ontstaan', value: 'Meanderhals-doorbraak' },
-            { label: 'Watertype', value: 'Stilstaand / verlandend' },
-            { label: 'Ecologie', value: 'Rijke riviernatuur' }
-          ]
-        },
-        {
-          id: 'riv-delta',
-          index: '05',
-          name: 'Benedenloop & kustdelta',
-          position: [3.2, 0.1, 0.5],
-          cameraPos: [6.8, 3.8, 4.8],
-          cameraTarget: [2.8, 0.0, 0.4],
-          summary: 'Uitwaaierende rivierarmen die klei en slib afzetten waar de rivier in zee uitmondt.',
-          details: 'Bij het bereiken van de stille zee valt de stroming stil. Zelfs het fijnste slib zinkt naar de bodem en bouwt eilanden en zandplaten op, waardoor de rivier zich steeds opnieuw vertakt.',
-          metrics: [
-            { label: 'Dominant proces', value: 'Sedimentatie' },
-            { label: 'Sediment', value: 'Fijn zand, klei & slib' },
-            { label: 'Verhang', value: '< 10 cm / km' }
-          ]
-        }
-      ],
-      timeline: [
-        {
-          step: 1,
-          period: 'Traject 1 · Brongebied',
-          title: 'Steile insnijding in het gebergte',
-          description: 'Regen- en smeltwater verzamelen zich in smalle bergbeken. Door het steile verhang overheerst diepte-erosie en ontstaat een V-dal.',
-          stateValue: 0.15,
-          cameraPos: [-6.4, 4.4, 2.8],
-          cameraTarget: [-2.6, 1.2, -1.0],
-          focusLocationId: 'riv-bovenloop'
-        },
-        {
-          step: 2,
-          period: 'Traject 2 · Middenloop',
-          title: 'Groei van riviermeanders',
-          description: 'In het bredere dal slingert de rivier. De buitenbochten schuren steeds verder uit, waardoor de rivierlussen breder en sterker gekromd raken.',
-          stateValue: 0.5,
-          cameraPos: [0.6, 4.2, 5.6],
-          cameraTarget: [0.3, 0.15, 0.3],
-          focusLocationId: 'riv-meander'
-        },
-        {
-          step: 3,
-          period: 'Traject 3 · Hoogwater',
-          title: 'Doorbraak en hoefijzermeer',
-          description: 'Een piekafvoer breekt door de smalle meanderhals. De stroom kiest de kortere route en laat een boogvormig hoefijzermeer achter in de uiterwaard.',
-          stateValue: 0.8,
-          cameraPos: [2.8, 4.2, -4.4],
-          cameraTarget: [1.1, 0.1, -0.6],
-          focusLocationId: 'riv-hoefijzer'
-        },
-        {
-          step: 4,
-          period: 'Traject 4 · Monding',
-          title: 'Opbouw van de kustdelta',
-          description: 'Miljoenen tonnen klei en zand bezinken aan de kustlijn en bouwen een vertakt deltalandschap uit in de ondiepe kustzee.',
-          stateValue: 1.0,
-          cameraPos: [6.6, 4.0, 5.2],
-          cameraTarget: [2.5, 0.0, 0.3],
-          focusLocationId: 'riv-delta'
-        }
-      ]
+      locations: [],
+      timeline: []
     },
 
     {
@@ -1192,8 +1077,8 @@ window.GEO_ATLAS_DATA = {
       mapPin: { x: 500, y: 112, label: 'Étretat / Klifkust' },
       previewImage: 'assets/previews/klifkust.jpg',
       cardLayout: 'standard',
-      directSimUrl: 'afbraakkust-3d/index.html?v=20261209a',
-      externalAppUrl: 'afbraakkust-3d/index.html?v=20261209a',
+      directSimUrl: 'afbraakkust-3d/index.html?v=20261210a',
+      externalAppUrl: 'afbraakkust-3d/index.html?v=20261210a',
       externalAppLabel: 'Open in nieuw tabblad',
       overview: [
         'Kustlandschappen worden voortdurend gevormd door de wisselwerking tussen afbraak (mariene erosie) en opbouw (sedimentatie). Langs steile rotskusten slaan golven met grote kracht tegen de voet van het gesteente, waardoor een brandingsnis ontstaat en de bovenliggende klif geleidelijk instort.',

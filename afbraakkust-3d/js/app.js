@@ -311,11 +311,23 @@
   // =========================================================================
   // 5. Begrips-Popup rechtsboven (#hotspot-popup)
   // =========================================================================
-  function openLightbox(title, imgSrc, caption) {
+  function getEntryImages(entry) {
+    if (!entry || typeof entry !== 'object') return [];
+    if (Array.isArray(entry.images) && entry.images.length > 0) {
+      return entry.images;
+    }
+    if (entry.image) {
+      return [{ src: entry.image, caption: entry.imageCaption || '', isDiagram: !!entry.isDiagram }];
+    }
+    return [];
+  }
+
+  function openLightbox(title, imgSrc, caption, isDiagram) {
     if (!dom.photoLightbox || !imgSrc) return;
     dom.lightboxTitle.textContent = title || 'Praktijkvoorbeeld';
     dom.lightboxImg.src = imgSrc;
     dom.lightboxImg.alt = caption || title || '';
+    dom.lightboxImg.classList.toggle('is-diagram', !!isDiagram);
     dom.lightboxCaption.textContent = caption || '';
     dom.photoLightbox.classList.remove('hidden');
   }
@@ -335,12 +347,37 @@
     dom.popupText.textContent = typeof entry === 'string' ? entry : entry.def;
     dom.popupDetails.textContent = (typeof entry === 'object' && entry.extra) ? entry.extra : '';
 
-    if (typeof entry === 'object' && entry.image && dom.popupPhotoWrap) {
-      dom.popupPhotoImg.src = entry.image;
-      dom.popupPhotoImg.alt = entry.imageCaption || termKey;
-      dom.popupPhotoCaption.textContent = entry.imageCaption || '';
+    const imgs = getEntryImages(entry);
+    if (imgs.length > 0 && dom.popupPhotoWrap) {
+      dom.popupPhotoWrap.innerHTML = '';
+      for (let i = 0; i < imgs.length; i++) {
+        const imgObj = imgs[i];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'real-photo-btn' + (imgObj.isDiagram ? ' is-diagram' : '');
+        btn.title = 'Klik om de afbeelding te vergroten';
+
+        const img = document.createElement('img');
+        img.src = imgObj.src;
+        img.alt = imgObj.caption || termKey;
+        btn.appendChild(img);
+
+        btn.addEventListener('click', function () {
+          openLightbox(termKey + (imgObj.isDiagram ? ' — Schema' : ' — Praktijkvoorbeeld'), imgObj.src, imgObj.caption || dom.popupText.textContent, imgObj.isDiagram);
+        });
+
+        dom.popupPhotoWrap.appendChild(btn);
+
+        if (imgObj.caption) {
+          const cap = document.createElement('p');
+          cap.className = 'popup-photo-caption';
+          cap.textContent = imgObj.caption;
+          dom.popupPhotoWrap.appendChild(cap);
+        }
+      }
       dom.popupPhotoWrap.classList.remove('hidden');
     } else if (dom.popupPhotoWrap) {
+      dom.popupPhotoWrap.innerHTML = '';
       dom.popupPhotoWrap.classList.add('hidden');
     }
 
@@ -448,19 +485,28 @@
       card.appendChild(head);
       card.appendChild(defEl);
 
-      if (typeof entry === 'object' && entry.image) {
-        const thumbBtn = document.createElement('button');
-        thumbBtn.type = 'button';
-        thumbBtn.className = 'glossary-thumb-btn';
-        thumbBtn.title = 'Klik om de praktijkfoto te vergroten';
-        const thumbImg = document.createElement('img');
-        thumbImg.src = entry.image;
-        thumbImg.alt = entry.imageCaption || term;
-        thumbBtn.appendChild(thumbImg);
-        thumbBtn.addEventListener('click', function () {
-          openLightbox(term + ' — Praktijkvoorbeeld', entry.image, entry.imageCaption || defText);
-        });
-        card.appendChild(thumbBtn);
+      const entryImgs = getEntryImages(entry);
+      if (entryImgs.length > 0) {
+        const mediaWrap = document.createElement('div');
+        mediaWrap.className = entryImgs.length > 1 ? 'glossary-thumb-grid' : 'glossary-thumb-single';
+
+        for (let k = 0; k < entryImgs.length; k++) {
+          const imgObj = entryImgs[k];
+          const thumbBtn = document.createElement('button');
+          thumbBtn.type = 'button';
+          thumbBtn.className = 'glossary-thumb-btn' + (imgObj.isDiagram ? ' is-diagram' : '');
+          thumbBtn.title = 'Klik om de afbeelding te vergroten';
+          const thumbImg = document.createElement('img');
+          thumbImg.src = imgObj.src;
+          thumbImg.alt = imgObj.caption || term;
+          thumbBtn.appendChild(thumbImg);
+          thumbBtn.addEventListener('click', function () {
+            openLightbox(term + (imgObj.isDiagram ? ' — Schema' : ' — Praktijkvoorbeeld'), imgObj.src, imgObj.caption || defText, imgObj.isDiagram);
+          });
+          mediaWrap.appendChild(thumbBtn);
+        }
+
+        card.appendChild(mediaWrap);
       }
 
       if (extraText) {
