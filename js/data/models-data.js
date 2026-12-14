@@ -737,21 +737,45 @@ window.GEO_ATLAS_DATA = {
           focusLocationId: 'gle-udal'
         },
         {
+          term: 'Firnbekken',
+          level: 'onderbouw',
+          def: 'Hooggelegen komvormig dal boven de sneeuwgrens waar sneeuw zich jarenlang ophoopt en wordt samengeperst tot ijs.',
+          focusLocationId: 'gle-firn'
+        },
+        {
+          term: 'Firn',
+          level: 'onderbouw',
+          def: 'Meerjarige, korrelige sneeuw die onder het gewicht van nieuwe sneeuwlagen is samengeperst als tussenfase tussen sneeuw en gletsjerijs.',
+          focusLocationId: 'gle-firn'
+        },
+        {
           term: 'Morene',
           level: 'onderbouw',
           def: 'Ongesorteerde puinwal van keien, grind en leem die door de gletsjer is vervoerd en achtergelaten.',
           focusLocationId: 'gle-morene'
         },
         {
-          term: 'Gletsjerspleet (crevasse)',
+          term: 'Grondmorene',
           level: 'onderbouw',
+          def: 'De laag vermalen gesteente, keien en leem die zich direct onder de gletsjer bevindt en na het smelten op de dalbodem achterblijft.',
+          focusLocationId: 'gle-morene'
+        },
+        {
+          term: 'Gletsjerspleet (crevasse)',
+          level: 'bovenbouw',
           def: 'Diepe scheur in het bovenste, brosse ijs wanneer de gletsjer over een drempel of bocht beweegt.',
           focusLocationId: 'gle-tong'
         },
         {
+          term: 'Gletsjertunnel',
+          level: 'onderbouw',
+          def: 'Een uitgesmolten en uitgeschuurde watergang diep onder het gletsjerijs waardoor smeltwater afstroomt.',
+          focusLocationId: 'gle-smelt'
+        },
+        {
           term: 'Gletsjerpoort',
-          level: 'bovenbouw',
-          def: 'Gewelfde ijsopening aan de gletsjertong waar het subglaciale smeltwater als gletsjerrivier naar buiten stroomt.',
+          level: 'onderbouw',
+          def: 'De plek waar het smeltwater van een gletsjer onder het ijsgewelf uit de gletsjer stroomt.',
           focusLocationId: 'gle-smelt'
         }
       ],
