@@ -298,7 +298,8 @@ window.GeoWorldMap = (function () {
     'zuid-limburg': { lon: 5.8, lat: 50.8, dx: 7, dy: -4, anchor: 'start', hideWorldLabel: true },
     'klimaatzones': { lon: 18.0, lat: 0.5, dx: 7, dy: 3, anchor: 'start' },
     'kustvormen': { lon: 0.2, lat: 49.7, dx: -7, dy: 2, anchor: 'end', hideWorldLabel: true },
-    'aanslibbingskust': { lon: -1.21, lat: 44.59, dx: -7, dy: 4, anchor: 'end', hideWorldLabel: true }
+    'aanslibbingskust': { lon: -1.21, lat: 44.59, dx: -7, dy: 4, anchor: 'end', hideWorldLabel: true },
+    'moesson-itcz': { lon: 77.2, lat: 19.1, dx: 7, dy: 3, anchor: 'start' }
   };
 
   function easeOutCubic(t) {

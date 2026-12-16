@@ -7,7 +7,7 @@ window.GEO_ATLAS_DATA = {
     {
       id: 'all',
       name: 'Wereldwijd overzicht',
-      subtitle: 'Alle zeven interactieve 3D-modellen',
+      subtitle: 'Alle negen interactieve 3D-modellen',
       viewBox: [0, 0, 1000, 500],
       description: 'Selecteer een continent op de kaart om direct naar de bijbehorende geologische en klimatologische 3D-modellen in te zoomen.'
     },
@@ -1327,6 +1327,65 @@ window.GEO_ATLAS_DATA = {
           level: 'bovenbouw',
           def: 'De steile, windluwe landzijde van een duin waarlangs zand omlaag schuift en bos kan bedekken.',
           focusLocationId: 'aan-bos'
+        }
+      ],
+      locations: [],
+      timeline: []
+    },
+
+    {
+      id: 'moesson-itcz',
+      plate: 'Plaat 09',
+      title: 'ITCZ & Moesson in India',
+      subtitle: 'Hadleycel, luchtdruk, seizoensverschuiving & stuwingsregen',
+      shortDesc: 'Verken in 4 interactieve 3D-fasen hoe de Hadleycel, de jaarlijkse verschuiving van de ITCZ en het Zuid-Aziatische reliëf de natte zomer- en droge wintermoesson aandrijven.',
+      difficulty: 'Onderbouw',
+      theme: 'Klimaat & Atmosfeer',
+      region: 'Indische Oceaan, India & Himalaya',
+      coordinates: '19°04′N 77°12′O',
+      scale: '1 : 25.000.000',
+      continents: ['azie', 'afrika', 'oceanie'],
+      mapPin: { x: 716, y: 196, label: 'India / ITCZ & Moesson' },
+      previewImage: 'assets/previews/moesson-itcz.jpg',
+      cardLayout: 'standard',
+      directSimUrl: 'moesson-itcz-3d/index.html?v=20261216a',
+      externalAppUrl: 'moesson-itcz-3d/index.html?v=20261216a',
+      externalAppLabel: 'Open in nieuw tabblad',
+      overview: [
+        'Rond de evenaar stijgt warme, vochtige lucht op in de Intertropische Convergentiezone (ITCZ), wat zorgt voor een lagedrukgordel met zware tropische neerslag. Rond 30° NB en ZB daalt deze lucht via de Hadleycel droog weer neer in subtropische hogedrukgebieden.',
+        'Doordat het Aziatische continent in de zomer veel sneller opwarmt dan de Indische Oceaan, trekt de ITCZ in juli ver noordwaarts over Noord-India. De zuidoostpassaat steekt de evenaar over, buigt door het Corioliseffect af tot de natte zuidwestmoesson en veroorzaakt zware stuwingsregen tegen de West-Ghats en de Himalaya. In januari keert het drukpatroon om en brengt de aflandige noordoostmoesson droog, zonnig weer.'
+      ],
+      caseStudy: 'Mumbai en de hellingen van de West-Ghats en Assam (Cherrapunji/Mawsynram) ontvangen tijdens de zomermoesson duizenden millimeters stuwingsregen, terwijl het achterliggende Hoogland van Dekan in de regenschaduw veel droger blijft.',
+      learningGoals: [
+        'Het verband uitleggen tussen zonnestand, luchtdruk (H en L), de Hadleycel en de ITCZ.',
+        'Verklaren waarom de ITCZ in juli veel verder noordwaarts buigt boven land dan boven de oceaan.',
+        'Beschrijven hoe het Corioliseffect de ZO-passaat verandert in de aanlandige ZW-moesson.',
+        'Het verschil tussen de natte zomermoesson (stuwingsregen & regenschaduw) en droge wintermoesson in India uitleggen.'
+      ],
+      glossary: [
+        {
+          term: 'ITCZ',
+          level: 'onderbouw',
+          def: 'Intertropische Convergentiezone: de lagedrukgordel rond de thermische evenaar waar passaten samenkomen en lucht opstijgt.',
+          focusLocationId: ''
+        },
+        {
+          term: 'Hadleycel',
+          level: 'bovenbouw',
+          def: 'Tropische luchtcirculatie met opstijgende lucht bij de ITCZ, bovenluchtdivergentie en dalende droge lucht rond 30° NB/ZB.',
+          focusLocationId: ''
+        },
+        {
+          term: 'Corioliseffect',
+          level: 'bovenbouw',
+          def: 'Afwijking van windrichtingen door de aardrotatie (naar rechts op het noordelijk halfrond, naar links op het zuidelijk halfrond).',
+          focusLocationId: ''
+        },
+        {
+          term: 'Stuwingsregen',
+          level: 'onderbouw',
+          def: 'Neerslag die ontstaat wanneer vochtige zeewind tegen een gebergte (zoals de West-Ghats of Himalaya) opstijgt, afkoelt en condenseert.',
+          focusLocationId: ''
         }
       ],
       locations: [],

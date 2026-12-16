@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ITCZ &amp; Moesson 3D — Hadleycel, Luchtdruk &amp; India</title>
+  <meta name="description" content="Interactief 3D-leermodel van de ITCZ, Hadleycel, seizoensverschuiving en de zomer- en wintermoesson in India." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=20261215c" />
+</head>
+<body>
+  <div id="viewport-container">
+    <!-- Full-bleed 3D WebGL-viewport -->
+    <div id="webgl-container" aria-label="Interactief 3D-leermodel van de ITCZ en moessons"></div>
+
+    <!-- 3D-geprojecteerde labels / hotspots -->
+    <div id="hotspots-layer" aria-label="Interactieve klimatologische labels" aria-live="polite"></div>
+
+    <!-- Bovenste navigatiebalk (exact GeoAtlas / GletsjerSim 3D / Stroomgebied 3D stijl) -->
+    <header id="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3.5 12h17" stroke="#967D54" />
+            <path d="M5 8.5c4 1.6 10 1.6 14 0" />
+            <path d="M5 15.5c4-1.6 10-1.6 14 0" />
+            <path d="M12 3a13 13 0 0 1 0 18" stroke-opacity="0.55" />
+          </svg>
+        </div>
+        <div>
+          <h1>ITCZ &amp; Moesson 3D</h1>
+          <p class="brand-sub">Hadleycel &amp; Zuid-Azië</p>
+        </div>
+      </div>
+
+      <!-- Genummerde onderdeeltabs in het midden -->
+      <nav id="section-nav" aria-label="Onderdelen van het moessonmodel">
+        <button type="button" class="sec-pill active" data-phase="1" aria-pressed="true">
+          <span class="sec-num">01</span>
+          <span>Wereldbol &amp; Luchtdruk</span>
+        </button>
+        <button type="button" class="sec-pill" data-phase="2" aria-pressed="false">
+          <span class="sec-num">02</span>
+          <span>Doorsnede Hadleycel</span>
+        </button>
+        <button type="button" class="sec-pill" data-phase="3" aria-pressed="false">
+          <span class="sec-num">03</span>
+          <span>ITCZ-verschuiving</span>
+        </button>
+        <button type="button" class="sec-pill" data-phase="4" aria-pressed="false">
+          <span class="sec-num">04</span>
+          <span>Moesson in India</span>
+        </button>
+      </nav>
+
+      <!-- Actieknoppen rechts -->
+      <div class="top-actions">
+        <button type="button" id="btn-glossary" class="icon-btn" title="Overzicht van alle begrippen in dit model">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Begrippen</span>
+        </button>
+
+        <button type="button" id="btn-open-summary" class="icon-btn" title="Vergelijking zomer- en wintermoesson openen">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="17" y2="13"/><line x1="7" y1="17" x2="13" y2="17"/></svg>
+          <span>Samenvatting</span>
+        </button>
+
+        <button type="button" id="btn-toggle-rotate" class="icon-btn active" aria-pressed="true" title="Automatische rotatie aan/uit">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 3 21 9 15 9"/></svg>
+          <span>Rotatie</span>
+        </button>
+
+        <button type="button" id="btn-toggle-labels" class="icon-btn active" aria-pressed="true" title="Labels tonen/verbergen (H)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9" stroke-dasharray="4 3"/></svg>
+          <span>Labels</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Linker inklapbaar uitlegpaneel (Museum Exhibit Sheet) -->
+    <aside id="info-panel" class="glass-panel" aria-label="Uitleg bij het huidige onderdeel">
+      <div class="panel-header">
+        <div>
+          <span id="phase-badge" class="section-badge">Onderdeel 1 / 4 &middot; Mondiaal</span>
+          <h2 id="phase-title">Wereldbol &amp; Luchtdrukverdeling</h2>
+        </div>
+        <button type="button" id="btn-collapse-panel" class="mini-btn" title="Paneel inklappen (I)" aria-label="Paneel inklappen">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+
+      <div id="panel-body">
+        <p id="phase-summary" class="section-desc section-lead"></p>
+        <p id="phase-detail" class="section-desc"></p>
+
+        <!-- Live atmosferische kernwaarden -->
+        <div class="metrics-grid" id="metrics-grid" aria-live="polite"></div>
+
+        <!-- FASE 1: Passaatwinden & Coriolis toggle -->
+        <div id="control-phase-1" class="control-box">
+          <div class="control-row">
+            <span class="control-label">Passaatwinden &amp; Corioliskracht</span>
+            <span class="control-val" id="trades-readout">Zichtbaar</span>
+          </div>
+          <div class="seg-row">
+            <button type="button" id="btn-trades-on" class="seg-btn active">Toon passaten</button>
+            <button type="button" id="btn-trades-off" class="seg-btn">Alleen drukgordels</button>
+          </div>
+        </div>
+
+        <!-- FASE 2: Zonnestand Hadleycel -->
+        <div id="control-phase-2" class="control-box hidden">
+          <div class="control-row">
+            <span class="control-label">Zonnestand (verschuiving Hadleycel)</span>
+            <span class="control-val" id="hadley-sun-readout">0&deg; (Evenaar)</span>
+          </div>
+          <div class="seg-row seg-row-3" id="hadley-sun-buttons">
+            <button type="button" class="seg-btn" data-hadley-mode="jan">Jan (23,5&deg; ZB)</button>
+            <button type="button" class="seg-btn active" data-hadley-mode="equinox">Mrt/Sep (0&deg;)</button>
+            <button type="button" class="seg-btn" data-hadley-mode="jul">Jul (23,5&deg; NB)</button>
+          </div>
+        </div>
+
+        <!-- FASE 3: Interactieve maandslider voor ITCZ-verschuiving -->
+        <div id="control-phase-3" class="control-box hidden">
+          <div class="control-row">
+            <span class="control-label">Jaarcyclus ITCZ (Jan &rarr; Dec)</span>
+            <span class="control-val" id="month-readout">Juli &middot; 28&deg; NB</span>
+          </div>
+          <input id="month-slider" class="sim-slider" type="range" min="0" max="11" step="0.05" value="6" aria-label="Maand van het jaar voor ITCZ-verschuiving" />
+          <div class="slider-ticks" id="month-ticks">
+            <button type="button" class="tick-btn" data-month="0">Jan</button>
+            <button type="button" class="tick-btn" data-month="3">Apr</button>
+            <button type="button" class="tick-btn active" data-month="6">Jul</button>
+            <button type="button" class="tick-btn" data-month="9">Okt</button>
+          </div>
+          <div class="control-row speed-row">
+            <span class="sediment-strip-label">Animatie</span>
+            <button type="button" id="btn-play-cycle" class="seg-btn">&#9654; Jaarcyclus afspelen</button>
+          </div>
+        </div>
+
+        <!-- FASE 4: Seizoensschakelaar India (Zomer vs Winter) -->
+        <div id="control-phase-4" class="control-box hidden">
+          <div class="control-row">
+            <span class="control-label">Seizoensstand Zuid-Azië</span>
+            <span class="control-val" id="season-readout">Zomer (Juli)</span>
+          </div>
+          <div class="seg-row">
+            <button type="button" id="btn-season-summer" class="seg-btn season-summer active" data-season="summer">Zomer (Juli) &middot; ZW</button>
+            <button type="button" id="btn-season-winter" class="seg-btn season-winter" data-season="winter">Winter (Jan) &middot; NO</button>
+          </div>
+        </div>
+
+        <!-- Belangrijkste processen & kenmerken -->
+        <div class="legend-box">
+          <span class="legend-title">BELANGRIJKSTE PROCESSEN &amp; KENMERKEN</span>
+          <ul id="phase-points" class="phase-points"></ul>
+        </div>
+
+        <!-- Klikbare begrippen -->
+        <div class="legend-box">
+          <span class="legend-title">BEGRIPPEN IN DIT ONDERDEEL</span>
+          <div id="phase-terms" class="term-chips"></div>
+        </div>
+
+        <!-- Leerdoelen -->
+        <div class="legend-box">
+          <span class="legend-title">LEERDOELEN</span>
+          <ol id="learning-goals-list" class="goals-list"></ol>
+        </div>
+      </div>
+
+      <!-- Altijd zichtbare Vorige / Volgende knoppen onderaan paneel -->
+      <div class="panel-footer">
+        <button type="button" id="btn-prev-phase" class="nav-step-btn">&larr; Vorige</button>
+        <button type="button" id="btn-next-phase" class="nav-step-btn nav-step-primary">Volgende &rarr;</button>
+      </div>
+    </aside>
+
+    <!-- Zwevende knop om het linkerpaneel weer te openen -->
+    <button type="button" id="btn-reopen-panel" class="glass-pill hidden" title="Uitlegpaneel openen (I)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+      <span>Uitleg</span>
+    </button>
+
+    <!-- Begrippenlijst Modal (exact GeoAtlas stijl) -->
+    <div id="glossary-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-title">
+      <div class="glossary-dialog glass-panel">
+        <div class="glossary-header">
+          <div>
+            <span class="section-badge" id="glossary-count">Begrippenlijst &middot; 4 onderdelen</span>
+            <h2 id="glossary-title">Alle begrippen in dit moessonmodel</h2>
+          </div>
+          <button type="button" id="glossary-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+        </div>
+        <div class="glossary-toolbar">
+          <div class="glossary-search-row">
+            <input id="glossary-search" class="glossary-search" type="search" placeholder="Zoek op begrip, proces of uitleg..." aria-label="Zoek een begrip" />
+            <div id="glossary-level-filters" class="glossary-level-filters" role="group" aria-label="Filter op leerniveau">
+              <span class="glossary-filter-label">Niveau</span>
+              <button type="button" class="glossary-level-btn is-active" data-level="all">Alle</button>
+              <button type="button" class="glossary-level-btn" data-level="onderbouw">Onderbouw</button>
+              <button type="button" class="glossary-level-btn" data-level="bovenbouw">Bovenbouw</button>
+            </div>
+          </div>
+          <div id="glossary-filters" class="glossary-filters" role="tablist" aria-label="Filter op onderdeel"></div>
+        </div>
+        <div id="glossary-list" class="glossary-list"></div>
+      </div>
+    </div>
+
+    <!-- Samenvattende Vergelijking Modal (Zomermoesson vs Wintermoesson) -->
+    <div id="summary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+      <div class="modal-dialog summary-dialog glass-panel">
+        <div class="modal-header">
+          <div>
+            <span class="section-badge">Zuid-Azië &middot; Vergelijking</span>
+            <h2 id="summary-title">Zomermoesson versus wintermoesson</h2>
+          </div>
+          <button type="button" id="summary-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+        </div>
+
+        <div class="summary-body">
+          <div class="zones-compare-list" id="summary-zones"></div>
+          <div class="summary-text-card">
+            <span class="legend-title">SAMENVATTING</span>
+            <p id="summary-text" class="summary-paragraph"></p>
+          </div>
+        </div>
+
+        <div class="summary-footer">
+          <button type="button" id="btn-summary-india" class="nav-step-btn">Bekijk India in 3D</button>
+          <button type="button" id="btn-summary-continue" class="nav-step-btn nav-step-primary">Verder verkennen in 3D</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Onderste camerabalk (exact GeoAtlas / Stroomgebied 3D stijl) -->
+    <div id="camera-bar" class="glass-panel" aria-label="Standpunten en camerabediening">
+      <div class="cam-group">
+        <span class="cam-group-label">Standpunt</span>
+        <button type="button" class="cam-btn active" data-cam-preset="phase1" title="Wereldbol &amp; Luchtdruk (1)">Wereldbol</button>
+        <button type="button" class="cam-btn" data-cam-preset="phase2" title="Doorsnede Hadleycel (2)">Hadleycel</button>
+        <button type="button" class="cam-btn" data-cam-preset="phase3" title="ITCZ-verschuiving (3)">ITCZ-verschuiving</button>
+        <button type="button" class="cam-btn" data-cam-preset="india-summer" title="India Zomermoesson (Juli)">India Zomer</button>
+        <button type="button" class="cam-btn" data-cam-preset="india-winter" title="India Wintermoesson (Jan)">India Winter</button>
+      </div>
+      <div class="cam-divider"></div>
+      <div class="cam-group">
+        <button type="button" id="btn-reset-cam" class="cam-btn" title="Camera herstellen (R)">Reset</button>
+      </div>
+      <div class="cam-divider"></div>
+      <div class="cam-group cam-zoom-group">
+        <button type="button" id="btn-zoom-in" class="mini-btn" aria-label="Inzoomen" title="Inzoomen">+</button>
+        <button type="button" id="btn-zoom-out" class="mini-btn" aria-label="Uitzoomen" title="Uitzoomen">&minus;</button>
+      </div>
+    </div>
+
+    <!-- Subtiele camerabediening-tip -->
+    <div id="controls-hint" class="glass-pill">
+      <span>Sleep om te draaien &bull; Scroll om te zoomen &bull; Rechtermuisknop om te verschuiven &bull; Toetsen 1&ndash;4 voor fasen</span>
+    </div>
+
+    <!-- Laadscherm (Editorial Paper stijl) -->
+    <div id="loading-overlay" role="status" aria-live="polite">
+      <div class="loader-card">
+        <div class="loader-spinner" aria-hidden="true"></div>
+        <h2>ITCZ &amp; Moessonmodel opbouwen...</h2>
+        <p>Wereldbol, Hadleycel en Zuid-Aziatisch reliëf (West-Ghats, Dekan &amp; Himalaya) worden geladen.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js r147 UMD met multi-CDN fallback -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script>
+    (function () {
+      if (window.THREE) return;
+      var urls = [
+        'https://unpkg.com/three@0.147.0/build/three.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/three.js/r147/three.min.js'
+      ];
+      window.__waitForThree = true;
+      function tryNext(idx) {
+        if (window.THREE) {
+          if (typeof window.initItczMoessonApp === 'function') window.initItczMoessonApp();
+          return;
+        }
+        if (idx >= urls.length) {
+          var box = document.querySelector('#loading-overlay .loader-card');
+          if (box) {
+            box.innerHTML =
+              '<h2>3D-bibliotheek kon niet laden</h2>' +
+              '<p>Controleer je internetverbinding of herlaad de pagina (Ctrl+F5).</p>';
+          }
+          return;
+        }
+        var s = document.createElement('script');
+        s.src = urls[idx];
+        s.onload = function () {
+          if (typeof window.initItczMoessonApp === 'function') window.initItczMoessonApp();
+        };
+        s.onerror = function () { tryNext(idx + 1); };
+        document.head.appendChild(s);
+      }
+      tryNext(0);
+    })();
+  </script>
+
+  <script src="js/data.js?v=20261215c"></script>
+  <script src="js/textures.js?v=20261215c"></script>
+  <script src="js/scenes.js?v=20261215c"></script>
+  <script src="js/app.js?v=20261215c"></script>
+</body>
+</html>
