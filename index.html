@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=20261208c" />
+  <link rel="stylesheet" href="css/styles.css?v=20261217g" />
 </head>
 <body>
   <!-- =====================================================================
@@ -16,7 +16,7 @@
        ===================================================================== -->
   <header class="site-header" id="site-header">
     <div class="header-inner">
-      <a href="#collectie" class="brand-mark" id="brand-home" aria-label="Terug naar het overzicht">
+      <a href="#hoofdstukken" class="brand-mark" id="brand-home" aria-label="Terug naar het overzicht">
         <svg class="brand-emblem" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.35" />
           <ellipse cx="12" cy="12" rx="4.5" ry="9.5" stroke="currentColor" stroke-width="1.15" />
@@ -31,9 +31,8 @@
       </a>
 
       <nav class="site-nav" aria-label="Hoofdnavigatie">
-        <a href="#collectie" class="nav-link is-active" data-nav="collectie">Collectie</a>
-        <a href="#wereldkaart" class="nav-link" data-nav="wereldkaart">Wereldkaart</a>
-        <a href="bevolking.html" class="nav-link" data-nav="bevolking">Bevolkingsdata</a>
+        <a href="#hoofdstukken" class="nav-link is-active" data-nav="hoofdstukken">Hoofdstukken</a>
+        <a href="wereldkaart.html" class="nav-link" data-nav="wereldkaart">Wereldkaart</a>
         <a href="#over" class="nav-link" data-nav="over">Verantwoording</a>
       </nav>
     </div>
@@ -53,33 +52,33 @@
 
       <div class="hero-inner">
         <div class="hero-meta-line">
-          <span class="mono-note">52°05′N 5°07′O</span>
+          <span class="mono-note">De Geo · LRN-line (havo/vwo)</span>
           <span class="meta-sep" aria-hidden="true">·</span>
-          <span class="mono-note">Editie Aardrijkskunde VO</span>
+          <span class="mono-note">Klas 1, 2 &amp; 3 · Aardrijkskunde VO</span>
         </div>
 
         <h1 class="hero-title" id="hero-title">Interactieve Aardrijkskunde</h1>
         <p class="hero-lead">
-          Verken geologische processen en landschappen in interactieve 3D.
+          Verken geologische processen, landschappen, klimaat en bevolking in interactieve 3D — overzichtelijk ingedeeld per hoofdstuk en paragraaf van lesmethode De Geo.
         </p>
 
         <div class="hero-actions">
-          <a href="#collectie-sectie" class="btn-primary" id="btn-hero-models">Bekijk modellen</a>
-          <a href="#wereldkaart-sectie" class="btn-quiet" id="btn-hero-map">Navigeer per continent</a>
+          <a href="#hoofdstukken-sectie" class="btn-primary" id="btn-hero-models">Bekijk hoofdstukken</a>
+          <a href="#wereldkaart-sectie" class="btn-quiet" id="btn-hero-map">Verken de wereldkaart</a>
         </div>
 
         <dl class="hero-colophon" aria-label="Overzicht van de bibliotheek">
           <div class="colophon-item">
-            <dt>Collectie</dt>
-            <dd>Interactieve 3D-modellen voor in de klas</dd>
+            <dt>Methode</dt>
+            <dd>De Geo · LRN-line (havo/vwo)</dd>
           </div>
           <div class="colophon-item">
-            <dt>Onderdelen</dt>
-            <dd>Doorsneden, data &amp; begrippen</dd>
+            <dt>Indeling</dt>
+            <dd>Klas 1, 2 &amp; 3 · Hoofdstukken &amp; paragrafen</dd>
           </div>
           <div class="colophon-item">
-            <dt>Niveau</dt>
-            <dd>(voor nu alleen) Onderbouw </dd>
+            <dt>Lesmateriaal</dt>
+            <dd>9 interactieve 3D-modellen, Oefenmodule Australië, Migratie- &amp; Bevolkingsdata</dd>
           </div>
         </dl>
       </div>
@@ -103,7 +102,11 @@
             <button type="button" class="layer-chip is-active" data-map-layer="relief" aria-pressed="true">Reliëf</button>
             <button type="button" class="layer-chip is-active" data-map-layer="plates" aria-pressed="true">Plaatgrenzen</button>
             <button type="button" class="layer-chip" data-map-layer="climate" aria-pressed="false">Klimaatzones</button>
+            <button type="button" class="layer-chip" data-map-layer="latitudes" aria-pressed="false">Breedtegraden</button>
             <button type="button" class="layer-chip" id="btn-toggle-profile" aria-pressed="false">Hoogteprofiel</button>
+            <a href="wereldkaart.html" class="map-standalone-link" title="Open de wereldkaart als aparte lespagina voor het digibord">
+              Losse lespagina <span aria-hidden="true">→</span>
+            </a>
           </div>
         </div>
 
@@ -180,39 +183,40 @@
       </div>
     </section>
 
-    <!-- HOOFDINHOUD: Collectie van alle 9 interactieve 3D-modellen -->
-    <section class="collection-section" id="collectie-sectie" aria-labelledby="collection-heading">
+    <!-- HOOFDINHOUD: Hoofdstukken & Paragrafen volgens lesmethode De Geo (LRN-line · havo/vwo) -->
+    <section class="collection-section" id="hoofdstukken-sectie" aria-labelledby="collection-heading">
       <div class="section-container">
         <div class="section-header-row">
           <div class="section-heading-group">
-            <h2 class="section-title" id="collection-heading">Collectie 3D-modellen</h2>
+            <h2 class="section-title" id="collection-heading">Hoofdstukken &amp; paragrafen · De Geo LRN-line</h2>
             <p class="section-subtitle">
-              Negen wetenschappelijk opgebouwde maquettes met interactieve doorsneden, tijdlijnen en leerdoelen voor de aardrijkskundeles.
+              Alle 3D-modellen, kaarten en bevolkingsdata op hun eigen plek binnen de hoofdstukken en paragrafen van De Geo LRN-line (havo/vwo) voor klas 1, 2 en 3.
             </p>
           </div>
 
-          <div class="collection-count mono-note" id="collection-count">9 platen</div>
+          <div class="collection-count mono-note" id="collection-count">8 hoofdstukken</div>
         </div>
 
-        <!-- Rustige redactionele filterbalk -->
-        <div class="filter-bar" aria-label="Filter modellen">
-          <div class="filter-group" id="theme-filters" role="group" aria-label="Thema">
-            <button type="button" class="filter-tab is-active" data-theme="all">Alle thema’s</button>
-            <button type="button" class="filter-tab" data-theme="Endogene krachten">Endogene krachten</button>
-            <button type="button" class="filter-tab" data-theme="Exogene krachten">Exogene krachten</button>
-            <button type="button" class="filter-tab" data-theme="Klimaat & Atmosfeer">Klimaat &amp; Atmosfeer</button>
-          </div>
+        <!-- Leerjaar-tabs, filter en zoekbalk -->
+        <div class="degeo-toolbar" aria-label="Navigeer per leerjaar en hoofdstuk">
+          <div class="degeo-grade-tabs" id="degeo-grade-tabs" role="tablist" aria-label="Selecteer leerjaar"></div>
 
-          <div class="filter-group filter-group-level" id="difficulty-filters" role="group" aria-label="Moeilijkheidsgraad">
-            <span class="control-label">Niveau</span>
-            <button type="button" class="level-chip is-active" data-difficulty="all">Alle</button>
-            <button type="button" class="level-chip" data-difficulty="Onderbouw">Onderbouw</button>
-            <button type="button" class="level-chip" data-difficulty="Bovenbouw">Bovenbouw</button>
+          <div class="degeo-toolbar-right">
+            <div class="filter-group" id="degeo-content-filter" role="group" aria-label="Filter hoofdstukken">
+              <button type="button" class="level-chip is-active" data-content-mode="all">Alle hoofdstukken</button>
+              <button type="button" class="level-chip" data-content-mode="populated">Met lesmateriaal</button>
+            </div>
+
+            <div class="degeo-search-wrap">
+              <input type="search" id="degeo-search-input" class="degeo-search-input"
+                     placeholder="Zoek hoofdstuk, paragraaf of model…"
+                     aria-label="Zoek hoofdstuk, paragraaf of model" />
+            </div>
           </div>
         </div>
 
-        <!-- Responsieve editorial gallery / masonry-grid -->
-        <div class="models-gallery" id="models-gallery"></div>
+        <!-- Hoofdstukoverzicht of Paragraafweergave (gevuld door gallery.js) -->
+        <div class="degeo-curriculum-container" id="models-gallery"></div>
       </div>
     </section>
 
@@ -261,7 +265,7 @@
             <line x1="19" y1="12" x2="5" y2="12"></line>
             <polyline points="12 19 5 12 12 5"></polyline>
           </svg>
-          <span>Collectie</span>
+          <span>Hoofdstukken</span>
         </button>
         <div class="viewer-divider" aria-hidden="true"></div>
         <div class="viewer-title-block">
@@ -364,13 +368,14 @@
 
   <!-- Applicatiemodules -->
   <script src="js/data/models-data.js?v=20261216a"></script>
+  <script src="js/data/de-geo-curriculum.js?v=20261217d"></script>
   <script src="js/data/world-geo.js"></script>
   <script src="js/three/scene-engine.js"></script>
   <script src="js/three/models-builder.js?v=20261210a"></script>
   <script src="js/components/hero-relief.js"></script>
-  <script src="js/components/world-map.js?v=20261216a"></script>
-  <script src="js/components/gallery.js"></script>
-  <script src="js/components/model-viewer.js?v=20261209b"></script>
-  <script src="js/app.js"></script>
+  <script src="js/components/world-map.js?v=20261217g"></script>
+  <script src="js/components/gallery.js?v=20261217c"></script>
+  <script src="js/components/model-viewer.js?v=20261217a"></script>
+  <script src="js/app.js?v=20261217a"></script>
 </body>
 </html>

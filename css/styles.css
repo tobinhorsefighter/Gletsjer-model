@@ -657,6 +657,141 @@ img {
   fill: #356B8C;
   opacity: 0.78;
   pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
+.world-svg.has-latitudes-active .bosatlas-degree-label {
+  opacity: 0;
+}
+
+/* Benadrukte breedtegraden-laag (Evenaar, Keerkringen, Poolcirkels & 30°/60°) */
+.lat-line-halo {
+  fill: none;
+  stroke: rgba(250, 249, 245, 0.82);
+  stroke-width: 2.6;
+}
+
+.lat-line-halo.kind-equator {
+  stroke-width: 4.1;
+}
+
+.lat-line-halo.kind-tropic,
+.lat-line-halo.kind-polar {
+  stroke-width: 3.1;
+}
+
+.lat-line {
+  fill: none;
+  stroke: #122634;
+  stroke-width: 1.1;
+  opacity: 0.82;
+}
+
+.lat-line.kind-equator {
+  stroke: #A12F22;
+  stroke-width: 2.15;
+  opacity: 0.96;
+}
+
+.lat-line.kind-tropic {
+  stroke: #9C5618;
+  stroke-width: 1.45;
+  stroke-dasharray: 6.5 3.5;
+  opacity: 0.94;
+}
+
+.lat-line.kind-polar {
+  stroke: #1E5578;
+  stroke-width: 1.4;
+  stroke-dasharray: 5 3.5;
+  opacity: 0.94;
+}
+
+.lat-edge-label {
+  font-family: var(--font-mono);
+  font-size: 7.4px;
+  font-weight: 600;
+  fill: #122634;
+  paint-order: stroke;
+  stroke: rgba(250, 249, 245, 0.94);
+  stroke-width: 2.4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.lat-edge-label.kind-equator {
+  font-size: 8.4px;
+  fill: #8E2318;
+}
+
+.lat-edge-label.kind-tropic {
+  fill: #7E4310;
+}
+
+.lat-edge-label.kind-polar {
+  fill: #174664;
+}
+
+.lat-name-label {
+  font-family: var(--font-sans);
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  fill: #122634;
+  paint-order: stroke;
+  stroke: rgba(250, 249, 245, 0.94);
+  stroke-width: 2.6px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.lat-name-label.kind-equator {
+  font-size: 9px;
+  fill: #8E2318;
+}
+
+.lat-name-label.kind-tropic {
+  fill: #7E4310;
+}
+
+.lat-name-label.kind-polar {
+  fill: #174664;
+}
+
+.world-svg.is-zoomed .lat-line-halo {
+  stroke-width: 1.5;
+}
+
+.world-svg.is-zoomed .lat-line-halo.kind-equator {
+  stroke-width: 2.3;
+}
+
+.world-svg.is-zoomed .lat-line {
+  stroke-width: 0.7;
+}
+
+.world-svg.is-zoomed .lat-line.kind-equator {
+  stroke-width: 1.25;
+}
+
+.world-svg.is-zoomed .lat-line.kind-tropic,
+.world-svg.is-zoomed .lat-line.kind-polar {
+  stroke-width: 0.9;
+  stroke-dasharray: 4 2.2;
+}
+
+.world-svg.is-zoomed .lat-edge-label {
+  font-size: 4.5px;
+  stroke-width: 1.3px;
+}
+
+.world-svg.is-zoomed .lat-name-label {
+  font-size: 5px;
+  stroke-width: 1.4px;
+}
+
+.world-svg.is-zoomed .lat-name-label.kind-equator {
+  font-size: 5.6px;
 }
 
 .bosatlas-peak-label {
@@ -2916,5 +3051,1596 @@ img {
 
   .pop-select-row {
     grid-template-columns: 1fr;
+  }
+}
+
+
+/* ==========================================================================
+   De Geo (10e editie · havo/vwo) Hoofdstuk- & Paragraafnavigatie
+   ========================================================================== */
+.degeo-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding-bottom: 18px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.degeo-grade-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.degeo-grade-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-paper-elevated);
+  color: var(--slate-volcanic);
+  font-size: 0.92rem;
+  font-weight: 500;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+.degeo-grade-tab:hover {
+  border-color: var(--border-strong);
+  color: var(--ink-ocean);
+}
+
+.degeo-grade-tab.is-active {
+  background: var(--ink-ocean);
+  border-color: var(--ink-ocean);
+  color: var(--bg-paper-elevated);
+  box-shadow: var(--shadow-subtle);
+}
+
+.grade-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  background: var(--bg-paper-tint);
+  color: var(--slate-volcanic);
+}
+
+.degeo-grade-tab.is-active .grade-tab-count {
+  background: rgba(250, 249, 245, 0.18);
+  color: var(--sand-soft);
+}
+
+.degeo-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.degeo-search-wrap {
+  position: relative;
+}
+
+.degeo-search-input {
+  width: 260px;
+  max-width: 100%;
+  padding: 8px 13px;
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  color: var(--ink-ocean);
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.degeo-search-input::placeholder {
+  color: var(--slate-muted);
+}
+
+.degeo-search-input:focus {
+  border-color: var(--green-deep);
+  box-shadow: 0 0 0 3px var(--green-tint);
+}
+
+.degeo-grade-intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+  padding: 18px 22px;
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-hairline);
+  border-left: 3px solid var(--green-deep);
+  border-radius: var(--radius-sm);
+}
+
+.degeo-edition-kicker {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--green-deep);
+}
+
+.degeo-grade-title {
+  font-family: var(--font-serif);
+  font-size: 1.55rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ink-ocean);
+}
+
+.degeo-grade-desc {
+  max-width: 560px;
+  font-size: 0.9rem;
+  color: var(--slate-volcanic);
+}
+
+/* Hoofdstukkenoverzicht (8 hoofdstukkaarten) */
+.chapters-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  align-items: stretch;
+}
+
+.chapter-card {
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card);
+  padding: 20px 22px 18px;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 180ms ease;
+}
+
+.chapter-card.has-items {
+  border-color: rgba(33, 64, 55, 0.3);
+}
+
+.chapter-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+  border-color: var(--border-strong);
+}
+
+.chapter-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.chapter-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chapter-code-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+  background: var(--ink-ocean);
+  color: var(--bg-paper-elevated);
+  border-radius: 2px;
+}
+
+.chapter-theme-label {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--green-deep);
+}
+
+.chapter-count-pill {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-paper-tint);
+  color: var(--slate-muted);
+  border: 1px solid var(--border-hairline);
+}
+
+.chapter-count-pill.is-populated {
+  background: var(--green-tint);
+  color: var(--green-deep);
+  border-color: rgba(33, 64, 55, 0.28);
+  font-weight: 500;
+}
+
+.chapter-card-title {
+  font-family: var(--font-serif);
+  font-size: 1.38rem;
+  font-weight: 500;
+  line-height: 1.22;
+  color: var(--ink-ocean);
+}
+
+.chapter-card-summary {
+  margin-top: 6px;
+  font-size: 0.87rem;
+  line-height: 1.5;
+  color: var(--slate-muted);
+}
+
+.chapter-para-preview {
+  list-style: none;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.para-preview-btn {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  text-align: left;
+  padding: 5px 8px;
+  border-radius: var(--radius-xs);
+  font-size: 0.84rem;
+  color: var(--slate-volcanic);
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.para-preview-btn:hover {
+  background: var(--bg-paper-tint);
+  color: var(--ink-ocean);
+}
+
+.para-preview-btn.has-items {
+  color: var(--ink-ocean);
+  font-weight: 500;
+}
+
+.para-preview-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(18, 38, 52, 0.18);
+  flex-shrink: 0;
+  transform: translateY(-1px);
+}
+
+.para-preview-btn.has-items .para-preview-dot {
+  background: var(--green-deep);
+}
+
+.para-preview-code {
+  flex-shrink: 0;
+  min-width: 34px;
+  color: var(--slate-muted);
+}
+
+.para-preview-title {
+  flex: 1;
+  min-width: 140px;
+}
+
+.para-preview-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.para-mini-tag {
+  padding: 1px 6px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  border-radius: 2px;
+  background: var(--sand-soft);
+  color: var(--ink-ocean);
+  border: 1px solid rgba(150, 125, 84, 0.32);
+}
+
+.chapter-card-footer {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.btn-open-chapter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 0.83rem;
+  font-weight: 500;
+  color: var(--ink-ocean);
+  background: var(--bg-paper);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.chapter-card:hover .btn-open-chapter,
+.btn-open-chapter:hover {
+  background: var(--ink-ocean);
+  color: var(--bg-paper-elevated);
+  border-color: var(--ink-ocean);
+}
+
+/* Hoofdstuk-detailweergave & Paragrafen */
+.chapter-detail-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.btn-back-chapters {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--ink-ocean);
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.btn-back-chapters:hover {
+  background: var(--ink-ocean);
+  color: var(--bg-paper-elevated);
+  border-color: var(--ink-ocean);
+}
+
+.chapter-sibling-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sibling-ch-btn {
+  padding: 7px 12px;
+  font-size: 0.8rem;
+  color: var(--slate-volcanic);
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+  transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease;
+}
+
+.sibling-ch-btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--ink-ocean);
+  background: var(--bg-paper-tint);
+}
+
+.sibling-ch-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.chapter-detail-header {
+  padding: 24px 26px;
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-hairline);
+  border-left: 4px solid var(--ink-ocean);
+  border-radius: var(--radius-sm);
+  margin-bottom: 26px;
+}
+
+.chapter-detail-kicker {
+  color: var(--green-deep);
+  margin-bottom: 6px;
+}
+
+.chapter-detail-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.6rem, 2.5vw, 2.05rem);
+  font-weight: 500;
+  line-height: 1.18;
+  color: var(--ink-ocean);
+}
+
+.chapter-detail-summary {
+  margin-top: 8px;
+  max-width: 720px;
+  font-size: 0.94rem;
+  color: var(--slate-volcanic);
+}
+
+.paragraph-jump-strip {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.para-jump-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  font-size: 0.82rem;
+  color: var(--slate-volcanic);
+  background: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.para-jump-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--ink-ocean);
+}
+
+.para-jump-pill.has-items {
+  border-color: rgba(33, 64, 55, 0.35);
+  color: var(--ink-ocean);
+  font-weight: 500;
+}
+
+.para-jump-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(18, 38, 52, 0.2);
+}
+
+.para-jump-pill.has-items .para-jump-dot {
+  background: var(--green-deep);
+}
+
+.paragraphs-stack,
+.degeo-search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.paragraph-block {
+  scroll-margin-top: calc(var(--header-h) + 20px);
+  padding: 20px 24px;
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  transition: border-color 260ms ease, box-shadow 260ms ease;
+}
+
+.paragraph-block.has-items {
+  border-color: rgba(33, 64, 55, 0.28);
+  box-shadow: var(--shadow-card);
+}
+
+.paragraph-block.is-empty {
+  background: rgba(250, 249, 245, 0.62);
+}
+
+.paragraph-block.is-highlighted {
+  border-color: var(--green-deep);
+  box-shadow: 0 0 0 3px var(--green-tint), var(--shadow-card);
+}
+
+.paragraph-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.paragraph-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.para-breadcrumb-btn {
+  align-self: flex-start;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--green-deep);
+  transition: opacity 150ms ease;
+}
+
+.para-breadcrumb-btn:hover {
+  text-decoration: underline;
+}
+
+.paragraph-heading-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.paragraph-code {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 2px;
+  background: var(--bg-paper-tint);
+  color: var(--ink-ocean);
+  font-weight: 500;
+}
+
+.paragraph-block.has-items .paragraph-code {
+  background: var(--green-deep);
+  color: var(--bg-paper-elevated);
+}
+
+.paragraph-title {
+  font-family: var(--font-serif);
+  font-size: 1.32rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--ink-ocean);
+}
+
+.paragraph-status-pill {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bg-paper-tint);
+  color: var(--slate-muted);
+  border: 1px solid var(--border-hairline);
+}
+
+.paragraph-status-pill.has-content {
+  background: var(--green-tint);
+  color: var(--green-deep);
+  border-color: rgba(33, 64, 55, 0.28);
+  font-weight: 500;
+}
+
+.paragraph-empty-note {
+  margin-top: 10px;
+  font-size: 0.86rem;
+  color: var(--slate-muted);
+}
+
+.paragraph-cards-grid {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 390px));
+  gap: 22px;
+}
+
+.curriculum-item-card {
+  grid-column: auto;
+}
+
+/* Bevolkingsdata-kaart in §8.2 */
+.page-resource-media {
+  background: var(--ink-ocean);
+}
+
+.page-resource-graphic {
+  width: 100%;
+  height: 100%;
+}
+
+.page-resource-graphic svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.card-data-tag {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 3px 8px;
+  background: rgba(33, 64, 55, 0.92);
+  border: 1px solid rgba(250, 249, 245, 0.24);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--bg-paper-elevated);
+}
+
+.pop-back-para-link {
+  color: var(--green-deep) !important;
+  font-weight: 500;
+}
+
+.pop-back-para-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 960px) {
+  .chapters-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .paragraph-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .degeo-search-input {
+    width: 100%;
+  }
+
+  .degeo-toolbar-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .chapter-detail-header,
+  .paragraph-block {
+    padding: 16px 16px;
+  }
+}
+
+/* ==========================================================================
+   Migratiestromen richting Europa (Klas 2 havo · De Geo H4 §4.4 Fort Europa)
+   Sluit volledig aan op het Bosatlas- en redactieontwerp van Meneer Sijs
+   ========================================================================== */
+.mig-toolbar-stack {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.mig-timeline-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  margin-bottom: 16px;
+}
+
+.mig-play-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-strong);
+  background: var(--ink-ocean);
+  color: var(--bg-paper-elevated);
+  font-size: 0.8rem;
+  font-weight: 500;
+  transition: background-color 160ms ease;
+}
+
+.mig-play-btn:hover {
+  background: var(--green-deep);
+}
+
+.mig-year-pills {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.mig-year-pill {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 5px 11px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-paper);
+  color: var(--slate-volcanic);
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.mig-year-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--ink-ocean);
+}
+
+.mig-year-pill.is-active {
+  background: var(--green-deep);
+  border-color: var(--green-deep);
+  color: var(--bg-paper-elevated);
+}
+
+.mig-year-tag {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--green-deep);
+  background: var(--green-tint);
+  border: 1px solid rgba(33, 64, 55, 0.22);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+/* Hoofdindeling: Kaart links (2fr) + Infopaneel rechts (1fr) */
+.mig-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.mig-map-frame {
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.mig-map-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--bg-paper);
+  border-bottom: 1px solid var(--border-hairline);
+  flex-wrap: wrap;
+}
+
+.mig-zoom-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mig-zoom-btn {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--bg-paper-elevated);
+  color: var(--ink-ocean);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 500;
+  transition: background-color 140ms ease;
+}
+
+.mig-zoom-btn:hover {
+  background: var(--bg-paper-tint);
+}
+
+.mig-map-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  min-height: 410px;
+  background: #A8CFE4;
+  overflow: hidden;
+}
+
+.mig-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.mig-svg.is-dragging {
+  cursor: grabbing;
+}
+
+.mig-country {
+  transition: fill-opacity 150ms ease, stroke-width 150ms ease;
+}
+
+.mig-country:hover {
+  filter: brightness(1.06);
+}
+
+.mig-route-group {
+  cursor: pointer;
+  transition: opacity 200ms ease;
+}
+
+@keyframes migFlowDash {
+  from { stroke-dashoffset: 14; }
+  to { stroke-dashoffset: 0; }
+}
+
+.mig-flow-dash {
+  animation: migFlowDash var(--mig-speed, 2.2s) linear infinite;
+}
+
+.mig-flow-dash.is-paused {
+  animation-play-state: paused;
+}
+
+@keyframes migHubPulse {
+  0% { transform: scale(1); opacity: 0.85; }
+  75% { transform: scale(2.35); opacity: 0; }
+  100% { transform: scale(2.35); opacity: 0; }
+}
+
+.mig-hub-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: migHubPulse 2.6s ease-out infinite;
+}
+
+.mig-tooltip {
+  position: absolute;
+  z-index: 25;
+  pointer-events: none;
+  max-width: 265px;
+  background: rgba(250, 249, 245, 0.97);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card-hover);
+  padding: 9px 12px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--ink-ocean);
+}
+
+.mig-tooltip-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  color: var(--ink-ocean);
+  margin-bottom: 3px;
+}
+
+.mig-tooltip-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.mig-tooltip-num {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 0.82rem;
+  color: var(--ink-ocean);
+}
+
+.mig-tooltip-hint {
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: var(--green-deep);
+  font-weight: 500;
+}
+
+/* Legenda onder de kaart */
+.mig-legend-panel {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border-hairline);
+  background: var(--bg-paper-elevated);
+}
+
+.mig-legend-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 9px;
+}
+
+.mig-legend-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mig-legend-chip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-paper);
+  font-size: 0.77rem;
+  color: var(--slate-volcanic);
+  text-align: left;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.mig-legend-chip:hover,
+.mig-legend-chip.is-active {
+  border-color: var(--ink-ocean);
+  background: var(--bg-paper-elevated);
+  color: var(--ink-ocean);
+  font-weight: 500;
+}
+
+.mig-legend-line {
+  width: 16px;
+  height: 4px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+/* Rechter zijpaneel: route-uitleg en jaaroverzicht */
+.mig-drawer {
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mig-drawer-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mig-drawer-title {
+  font-family: var(--font-serif);
+  font-size: 1.32rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink-ocean);
+}
+
+.mig-drawer-summary {
+  font-size: 0.89rem;
+  color: var(--slate-volcanic);
+  line-height: 1.58;
+}
+
+.mig-route-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mig-route-row {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+  background: var(--bg-paper);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
+}
+
+.mig-route-row:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-paper-elevated);
+  transform: translateX(2px);
+}
+
+.mig-route-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+.mig-route-row-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  color: var(--ink-ocean);
+}
+
+.mig-route-row-val {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-ocean);
+}
+
+.mig-bar-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--bg-paper-tint);
+  overflow: hidden;
+}
+
+.mig-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+}
+
+.mig-route-row-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--slate-muted);
+}
+
+.mig-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--green-deep);
+  align-self: flex-start;
+}
+
+.mig-back-btn:hover {
+  text-decoration: underline;
+}
+
+/* Trendgrafiek 2015-2025 in zijpaneel */
+.mig-trend-box {
+  background: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+  padding: 10px 12px;
+}
+
+.mig-trend-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 76px;
+  margin-top: 8px;
+}
+
+.mig-trend-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  justify-content: flex-end;
+}
+
+.mig-trend-bar {
+  width: 100%;
+  max-width: 24px;
+  border-radius: 2px 2px 0 0;
+  opacity: 0.6;
+  transition: opacity 140ms ease;
+}
+
+.mig-trend-col:hover .mig-trend-bar,
+.mig-trend-col.is-active .mig-trend-bar {
+  opacity: 1;
+}
+
+.mig-trend-col.is-active .mig-trend-bar {
+  outline: 2px solid var(--ink-ocean);
+  outline-offset: 1px;
+}
+
+.mig-trend-yr {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--slate-muted);
+}
+
+.mig-trend-col.is-active .mig-trend-yr {
+  color: var(--ink-ocean);
+  font-weight: 600;
+}
+
+.mig-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mig-tag {
+  font-size: 0.78rem;
+  padding: 3px 9px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-paper-tint);
+  color: var(--ink-ocean);
+  border: 1px solid var(--border-hairline);
+}
+
+.mig-pp-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mig-pp-card {
+  padding: 10px 11px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-paper);
+  font-size: 0.81rem;
+  line-height: 1.48;
+  color: var(--slate-volcanic);
+}
+
+.mig-pp-card.is-push {
+  border-left: 3px solid #B03A2E;
+}
+
+.mig-pp-card.is-pull {
+  border-left: 3px solid var(--green-deep);
+}
+
+.mig-pp-label {
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+  color: var(--ink-ocean);
+}
+
+.mig-info-block {
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--slate-volcanic);
+}
+
+.mig-info-block h4 {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-ocean);
+  margin-bottom: 3px;
+}
+
+/* Sectie 2: Push/Pull, Legaal vs Illegaal & 2-havo Begrippen */
+.mig-edu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.mig-edu-card {
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card);
+  padding: 20px 22px;
+}
+
+.mig-edu-card h3 {
+  font-family: var(--font-serif);
+  font-size: 1.24rem;
+  font-weight: 600;
+  color: var(--ink-ocean);
+  margin-bottom: 8px;
+}
+
+.mig-edu-card p {
+  font-size: 0.9rem;
+  color: var(--slate-volcanic);
+  margin-bottom: 12px;
+}
+
+.mig-factor-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.mig-factor-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: var(--slate-volcanic);
+}
+
+.mig-factor-list li::before {
+  content: '· ';
+  font-weight: 700;
+  color: var(--ink-ocean);
+}
+
+.mig-ratio-bar {
+  display: flex;
+  height: 22px;
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  margin: 12px 0 10px;
+}
+
+.mig-ratio-legal {
+  background: var(--green-deep);
+  width: 96%;
+}
+
+.mig-ratio-illegal {
+  background: #B03A2E;
+  width: 4%;
+}
+
+.mig-ratio-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 0.82rem;
+  color: var(--ink-ocean);
+  margin-bottom: 10px;
+}
+
+.mig-glossary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.mig-glossary-item {
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-hairline);
+  border-top: 2.5px solid var(--green-deep);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+}
+
+.mig-glossary-term {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--ink-ocean);
+  margin-bottom: 4px;
+}
+
+.mig-glossary-def {
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--slate-volcanic);
+}
+
+/* Sectie 3: Interactieve 2-havo Kaartopdrachten */
+.mig-quiz-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.mig-quiz-card {
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mig-quiz-q {
+  font-weight: 600;
+  font-size: 0.94rem;
+  color: var(--ink-ocean);
+  line-height: 1.4;
+}
+
+.mig-quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mig-quiz-opt {
+  text-align: left;
+  padding: 8px 12px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-paper);
+  font-size: 0.85rem;
+  color: var(--ink-ocean);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.mig-quiz-opt:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-paper-tint);
+}
+
+.mig-quiz-opt.is-correct {
+  background: rgba(33, 64, 55, 0.14);
+  border-color: var(--green-deep);
+  color: var(--green-deep);
+  font-weight: 600;
+}
+
+.mig-quiz-opt.is-wrong {
+  background: rgba(176, 58, 46, 0.12);
+  border-color: #B03A2E;
+  color: #8C281E;
+}
+
+.mig-quiz-feedback {
+  font-size: 0.83rem;
+  line-height: 1.5;
+  padding: 9px 12px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-paper);
+  border-left: 3px solid var(--green-deep);
+  color: var(--slate-volcanic);
+}
+
+@media (max-width: 1080px) {
+  .mig-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .mig-glossary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .mig-edu-grid,
+  .mig-quiz-grid,
+  .mig-factor-cols,
+  .mig-pp-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mig-legend-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mig-glossary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mig-year-tag {
+    margin-left: 0;
+  }
+}
+
+/* ==========================================================================
+   Standalone Wereldkaart Lespagina (wereldkaart.html) & Kaart-uitbreidingen
+   ========================================================================== */
+.map-standalone-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ink-ocean);
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  white-space: nowrap;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.map-standalone-link:hover {
+  background: var(--ink-ocean);
+  border-color: var(--ink-ocean);
+  color: var(--bg-paper-elevated);
+  transform: translateY(-1px);
+}
+
+.wm-page-body {
+  background-color: var(--bg-paper-tint);
+}
+
+.wm-header-inner,
+.wm-container {
+  max-width: 100%;
+  padding-left: 20px;
+  padding-right: 20px;
+}
+
+.wm-main {
+  min-height: calc(100vh - 68px);
+  display: flex;
+  flex-direction: column;
+}
+
+.wm-section {
+  flex: 1;
+  padding: 12px 0 18px;
+  border-bottom: none;
+}
+
+.wm-header-row {
+  margin-bottom: 10px;
+  align-items: center;
+  gap: 14px;
+}
+
+.wm-title-bar {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.wm-page-title {
+  font-size: clamp(1.35rem, 1.9vw, 1.65rem);
+  line-height: 1.15;
+}
+
+.wm-map-frame {
+  width: 100%;
+}
+
+.wm-map-toolbar {
+  padding: 8px 14px;
+  gap: 10px;
+}
+
+.wm-canvas-wrap {
+  aspect-ratio: auto;
+  height: clamp(460px, calc(100vh - 235px), 980px);
+}
+
+.wm-legend-panel {
+  padding: 10px 14px;
+}
+
+.wm-legend-panel .climate-legend-header {
+  margin-bottom: 7px;
+  min-height: 20px;
+}
+
+.wm-legend-panel .climate-legend-detail {
+  margin-top: 7px;
+  padding: 6px 10px;
+  min-height: 34px;
+}
+
+.wm-map-frame .climate-legend-grid.relief-legend-grid {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.wm-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wm-zoom-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.wm-icon-btn {
+  min-width: 30px;
+  padding: 5px 8px;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.map-reset-btn.is-active {
+  background: var(--ink-ocean);
+  color: var(--bg-paper-elevated);
+  border-color: var(--ink-ocean);
+}
+
+.map-reset-btn.is-active:hover {
+  background: var(--green-deep);
+  border-color: var(--green-deep);
+}
+
+.world-svg.is-pannable {
+  cursor: grab;
+  touch-action: none;
+}
+
+.world-svg.is-pannable.is-dragging {
+  cursor: grabbing;
+}
+
+.world-svg.is-pannable.is-profile-picking {
+  cursor: crosshair;
+}
+
+/* Digibord / Volledig scherm weergave */
+.wm-fullscreen-wrap:fullscreen {
+  background: var(--bg-paper-tint);
+  padding: 10px 16px 14px;
+  overflow-y: auto;
+  width: 100vw;
+  height: 100vh;
+}
+
+.wm-fullscreen-wrap:fullscreen .wm-header-row {
+  margin-bottom: 8px;
+}
+
+.wm-fullscreen-wrap:fullscreen .wm-title-bar .pop-back-para-link {
+  display: none;
+}
+
+.wm-fullscreen-wrap:fullscreen .wm-canvas-wrap {
+  height: clamp(500px, calc(100vh - 180px), 1180px);
+}
+
+@media (max-width: 1180px) {
+  .wm-map-frame .climate-legend-grid.relief-legend-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .wm-header-inner,
+  .wm-container {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .wm-section {
+    padding: 10px 0 18px;
+  }
+
+  .wm-canvas-wrap {
+    height: auto;
+    aspect-ratio: 2 / 1;
+  }
+
+  .wm-toolbar-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .wm-map-frame .climate-legend-grid.relief-legend-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Migratiestromen richting Europa — Fort Europa (2 havo) · Meneer Sijs</title>
+  <meta name="description" content="Interactieve Bosatlas-kaart over de grote migratiestromen richting Europa (2015–2025). Speciaal voor aardrijkskunde 2 havo (De Geo · H4 §4.4 Fort Europa)." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css?v=20261217d" />
+</head>
+<body>
+  <!-- =====================================================================
+       Bovenste navigatiebalk — identieke atlasheader van Meneer Sijs
+       ===================================================================== -->
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="brand-mark" aria-label="Terug naar de 3D-atlas">
+        <svg class="brand-emblem" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.35" />
+          <ellipse cx="12" cy="12" rx="4.5" ry="9.5" stroke="currentColor" stroke-width="1.15" />
+          <line x1="2.5" y1="12" x2="21.5" y2="12" stroke="currentColor" stroke-width="1.15" />
+          <path d="M4.2 7.5C6.8 8.6 9.3 9.1 12 9.1C14.7 9.1 17.2 8.6 19.8 7.5" stroke="currentColor" stroke-width="1.05" />
+          <path d="M4.2 16.5C6.8 15.4 9.3 14.9 12 14.9C14.7 14.9 17.2 15.4 19.8 16.5" stroke="currentColor" stroke-width="1.05" />
+        </svg>
+        <div class="brand-copy">
+          <span class="brand-name">Meneer Sijs</span>
+          <span class="brand-edition">Digitale Geologie- &amp; Landschapsbibliotheek</span>
+        </div>
+      </a>
+
+      <nav class="site-nav" aria-label="Hoofdnavigatie">
+        <a href="index.html#hoofdstukken" class="nav-link">Hoofdstukken</a>
+        <a href="wereldkaart.html" class="nav-link">Wereldkaart</a>
+        <a href="index.html#paragraaf/k2-h4-p4" class="nav-link is-active" aria-current="page">Klas 2 · H4 §4.4</a>
+        <a href="index.html#over" class="nav-link">Verantwoording</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="pop-main">
+    <!-- ===================================================================
+         HERO met subtiele reliëfachtergrond en 2-havo kerncijfers
+         =================================================================== -->
+    <section class="hero pop-hero" id="hero-section" aria-labelledby="mig-hero-title">
+      <div class="hero-relief-stage" id="hero-relief-stage" aria-hidden="true">
+        <div class="relief-layer relief-layer-base" data-parallax="0.35"></div>
+        <div class="relief-layer relief-layer-contours" data-parallax="0.75"></div>
+        <div class="relief-layer relief-layer-graticule" data-parallax="0.18"></div>
+      </div>
+
+      <div class="hero-inner">
+        <div class="hero-meta-line">
+          <a href="index.html#paragraaf/k2-h4-p4" class="mono-note pop-back-para-link">← De Geo · Klas 2 · H4 §4.4 Bronnen: Fort Europa</a>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <span class="mono-note">Niveau: 2 havo</span>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <span class="mono-note">Cijfers: Frontex, UNHCR &amp; Eurostat (2015–2025)</span>
+        </div>
+
+        <h1 class="hero-title" id="mig-hero-title">Migratiestromen richting Europa</h1>
+        <p class="hero-lead">
+          Elk jaar verhuizen mensen vanuit Afrika, het Midden-Oosten, Azië en andere werelddelen naar Europa. De meesten komen legaal voor werk, studie of familie; anderen vluchten voor oorlog of armoede via gevaarlijke routes. Ontdek op deze kaart hoe die routes lopen en waarom Europa soms <em>‘Fort Europa’</em> wordt genoemd.
+        </p>
+
+        <div class="hero-actions">
+          <a href="#migratiekaart-sectie" class="btn-primary">Verken de migratiekaart</a>
+          <a href="#uitleg-begrippen" class="btn-quiet">Push- &amp; pullfactoren (2 havo)</a>
+        </div>
+
+        <!-- 4 dynamische kerncijfers (veranderen mee met het gekozen jaartal) -->
+        <dl class="hero-colophon pop-kpi-strip" id="mig-kpi-strip" aria-label="Kerncijfers migratie naar Europa">
+          <!-- Gevuld door migration-europe.js -->
+        </dl>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECTIE 1: Realistische Bosatlas-Migratiekaart (2015–2025)
+         =================================================================== -->
+    <section class="atlas-section" id="migratiekaart-sectie" aria-labelledby="mig-map-heading">
+      <div class="section-container">
+        <div class="section-header-row">
+          <div class="section-heading-group">
+            <h2 class="section-title" id="mig-map-heading">Interactieve kaart: routes naar Europa</h2>
+            <p class="section-subtitle">
+              Kies een jaartal om te zien hoe migratiestromen door de tijd verschuiven. Klik op een route of knooppunt voor uitleg over vertreklanden, oorzaken en grensbewaking.
+            </p>
+          </div>
+
+          <!-- Kaartlagen (identieke stijl als de wereldkaart op index.html) -->
+          <div class="map-layer-controls" role="group" aria-label="Kaartlagen">
+            <span class="control-label">Kaartlagen</span>
+            <button type="button" class="layer-chip is-active" data-mig-layer="relief" aria-pressed="true">Reliëf</button>
+            <button type="button" class="layer-chip is-active" data-mig-layer="eu" aria-pressed="true">EU-buitengrens</button>
+            <button type="button" class="layer-chip is-active" data-mig-layer="hubs" aria-pressed="true">Knooppunten</button>
+            <button type="button" class="layer-chip is-active" data-mig-layer="animate" aria-pressed="true">Animatie</button>
+          </div>
+        </div>
+
+        <!-- Tijdlijnbalk (2015–2025) -->
+        <div class="mig-timeline-bar" aria-label="Kies jaartal">
+          <button type="button" class="mig-play-btn" id="mig-play-btn" title="Speel de jaren achter elkaar af">
+            <span id="mig-play-icon">▶</span>
+            <span id="mig-play-label">Speel af</span>
+          </button>
+          <span class="control-label">Jaartal</span>
+          <div class="mig-year-pills" id="mig-year-pills" role="tablist"></div>
+          <span class="mig-year-tag" id="mig-year-tag">2025</span>
+        </div>
+
+        <!-- Filterbalk op type route -->
+        <div class="filter-bar pop-indicator-bar" id="mig-category-tabs" role="tablist" aria-label="Filter op soort route">
+          <!-- Gevuld door migration-europe.js -->
+        </div>
+
+        <!-- Kaart + zijpaneel -->
+        <div class="mig-layout">
+          <div class="mig-map-frame">
+            <!-- Bovenbalk van de kaart met land-aflezing + regio-zoom -->
+            <div class="mig-map-toolbar">
+              <div class="continent-tabs" id="mig-region-presets" role="group" aria-label="Zoom op regio">
+                <button type="button" class="continent-tab is-active" data-preset="all">Hele kaart</button>
+                <button type="button" class="continent-tab" data-preset="med">Middellandse Zee</button>
+                <button type="button" class="continent-tab" data-preset="west">West-Afrika &amp; Spanje</button>
+                <button type="button" class="continent-tab" data-preset="east">Oost-Europa &amp; Balkan</button>
+              </div>
+
+              <div class="mig-zoom-controls">
+                <button type="button" class="mig-zoom-btn" id="mig-zoom-in" title="Inzoomen">+</button>
+                <button type="button" class="mig-zoom-btn" id="mig-zoom-out" title="Uitzoomen">−</button>
+                <button type="button" class="mig-zoom-btn" id="mig-zoom-reset" title="Reset kaartbeeld">Reset</button>
+              </div>
+            </div>
+
+            <!-- Live afleesbalk (zoals op bevolking.html) -->
+            <div class="pop-map-readout" id="mig-map-readout">
+              <span class="pop-readout-country" id="mig-readout-main">Beweeg over een land of migratieroute op de kaart</span>
+              <span class="pop-readout-value mono-note" id="mig-readout-sub">Sleep om te verschuiven · Scroll om in te zoomen</span>
+            </div>
+
+            <!-- Realistische Bosatlas SVG-kaart (OSM DEM Reliëf + Natural Earth) -->
+            <div class="mig-map-stage" id="mig-map-stage">
+              <!-- SVG wordt opgebouwd door migration-europe.js -->
+              <div class="mig-tooltip is-hidden" id="mig-tooltip" role="status"></div>
+            </div>
+
+            <!-- Interactieve legenda onder de kaart -->
+            <div class="mig-legend-panel">
+              <div class="mig-legend-head">
+                <span class="climate-legend-title">Legenda migratiestromen (dikte pijl = aantal mensen)</span>
+                <span class="mono-note" id="mig-scale-note">Schaal ± 1.000 km · OSM/DEM reliëf + Natural Earth</span>
+              </div>
+              <div class="mig-legend-grid" id="mig-legend-grid"></div>
+            </div>
+
+            <div class="map-footer-bar">
+              <span class="mono-note">Groen omlijnd = Europese Unie (EU-buitengrens / ‘Fort Europa’)</span>
+              <div class="map-legend">
+                <span class="legend-entry"><span class="legend-swatch" style="background:#B03A2E;border-radius:50%;"></span>Aankomstpunt EU</span>
+                <span class="legend-entry"><span class="legend-swatch" style="background:#C97A24;border-radius:50%;"></span>Doorvoerplaats</span>
+                <span class="legend-entry"><span class="legend-swatch swatch-river"></span>Rivier / meer</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rechter zijpaneel: jaaroverzicht of uitgekozen route -->
+          <aside class="mig-drawer" id="mig-drawer" aria-live="polite">
+            <!-- Gevuld door migration-europe.js -->
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECTIE 2: 2-havo Uitleg — Push- & Pullfactoren, Legaal vs. Illegaal & Begrippen
+         =================================================================== -->
+    <section class="collection-section" id="uitleg-begrippen" aria-labelledby="edu-heading">
+      <div class="section-container">
+        <div class="section-header-row">
+          <div class="section-heading-group">
+            <h2 class="section-title" id="edu-heading">Waarom verhuizen mensen naar Europa?</h2>
+            <p class="section-subtitle">
+              De belangrijkste oorzaken, cijfers en begrippen uit <strong>De Geo · Klas 2 · H4 §4.4 (Fort Europa)</strong> overzichtelijk op een rij.
+            </p>
+          </div>
+          <span class="mono-note">Aardrijkskunde · 2 havo</span>
+        </div>
+
+        <div class="mig-edu-grid">
+          <!-- Kaart 1: Push- en pullfactoren -->
+          <article class="mig-edu-card">
+            <h3>Push- en pullfactoren</h3>
+            <p>
+              Mensen verlaten hun land bijna nooit zomaar. In de aardrijkskunde kijken we naar twee kanten: redenen om weg te gaan (<strong>pushfactoren</strong>) en redenen die Europa aantrekkelijk maken (<strong>pullfactoren</strong>).
+            </p>
+            <div class="mig-factor-cols">
+              <div class="mig-pp-card is-push">
+                <div class="mig-pp-label">Pushfactoren (weg uit eigen land)</div>
+                <ul class="mig-factor-list">
+                  <li>Oorlog, geweld of onveiligheid (bijv. Oekraïne, Syrië, Soedan)</li>
+                  <li>Armoede en weinig kans op een baan</li>
+                  <li>Droogte, mislukte oogsten en klimaatverandering</li>
+                  <li>Geen vrijheid of onderdrukking door de overheid</li>
+                </ul>
+              </div>
+              <div class="mig-pp-card is-pull">
+                <div class="mig-pp-label">Pullfactoren (aangetrokken door Europa)</div>
+                <ul class="mig-factor-list">
+                  <li>Vrede, veiligheid en bescherming van mensenrechten</li>
+                  <li>Meer werk en hogere lonen (hoge welvaart)</li>
+                  <li>Goed onderwijs en goede gezondheidszorg</li>
+                  <li>Familie of bekenden die er al wonen</li>
+                </ul>
+              </div>
+            </div>
+          </article>
+
+          <!-- Kaart 2: Groot misverstand — legaal vs. illegaal -->
+          <article class="mig-edu-card">
+            <h3>Legaal of illegaal? Kijk goed naar de verhouding</h3>
+            <p>
+              Op tv en sociale media zie je vooral overvolle bootjes op de Middellandse Zee. Toch komt het allergrootste deel van de migranten gewoon <strong>legaal</strong> met een paspoort en vergunning naar Europa — bijvoorbeeld voor werk, studie of om bij hun gezin te wonen.
+            </p>
+
+            <div class="mig-ratio-bar" role="img" aria-label="Ongeveer 96 procent legale immigratie tegenover ongeveer 4 procent illegale grensoverschrijdingen">
+              <div class="mig-ratio-legal" title="Legale immigratie: ~4,2 miljoen per jaar"></div>
+              <div class="mig-ratio-illegal" title="Illegale grensoverschrijdingen (2025): ~178.000"></div>
+            </div>
+
+            <div class="mig-ratio-legend">
+              <span><strong style="color:#214037;">■ ± 96% Legaal</strong> (~4,2 miljoen mensen per jaar van buiten de EU)</span>
+              <span><strong style="color:#B03A2E;">■ ± 4% Illegaal over buitengrens</strong> (~178.000 detecties in 2025)</span>
+            </div>
+
+            <div class="case-study-box">
+              <div class="case-study-label">Let op bij Frontex-cijfers</div>
+              <p class="case-study-text">
+                Grensbewaker Frontex telt hoe vaak iemand zonder geldige papieren wordt gezien bij de buitengrens (<em>detecties</em>). Als iemand twee keer probeert over te steken, telt dat als twee detecties.
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <!-- Begrippenlijst 2 havo -->
+        <div class="mig-glossary-grid" aria-label="Begrippenlijst 2 havo">
+          <div class="mig-glossary-item">
+            <div class="mig-glossary-term">Migratie</div>
+            <p class="mig-glossary-def">Het verhuizen naar een ander gebied of land. Vertrekken heet <em>emigratie</em>, binnenkomen heet <em>immigratie</em>.</p>
+          </div>
+          <div class="mig-glossary-item">
+            <div class="mig-glossary-term">Vluchteling</div>
+            <p class="mig-glossary-def">Iemand die zijn eigen land moet verlaten omdat het er niet veilig is door oorlog, geweld of vervolging.</p>
+          </div>
+          <div class="mig-glossary-item">
+            <div class="mig-glossary-term">Economische migrant</div>
+            <p class="mig-glossary-def">Iemand die naar een ander land verhuist om daar werk te vinden en een beter inkomen te verdienen.</p>
+          </div>
+          <div class="mig-glossary-item">
+            <div class="mig-glossary-term">Doorvoerland</div>
+            <p class="mig-glossary-def">Een land waar migranten doorheen reizen op weg naar Europa, zoals Turkije, Libië, Tunesië of Marokko.</p>
+          </div>
+          <div class="mig-glossary-item">
+            <div class="mig-glossary-term">Schengengebied</div>
+            <p class="mig-glossary-def">Groep Europese landen zonder vaste paspoortcontroles aan de binnengrenzen, zodat mensen en goederen vrij kunnen reizen.</p>
+          </div>
+          <div class="mig-glossary-item">
+            <div class="mig-glossary-term">Buitengrens</div>
+            <p class="mig-glossary-def">De grens tussen de Europese Unie (en Schengen) en landen daarbuiten. Deze grens wordt extra streng bewaakt.</p>
+          </div>
+          <div class="mig-glossary-item">
+            <div class="mig-glossary-term">Fort Europa</div>
+            <p class="mig-glossary-def">Bijnaam voor de strenge bewaking van de EU-buitengrenzen met hekken, patrouilles en afspraken met buurlanden.</p>
+          </div>
+          <div class="mig-glossary-item">
+            <div class="mig-glossary-term">Frontex</div>
+            <p class="mig-glossary-def">De Europese grens- en kustwacht die EU-landen helpt bij het bewaken van de buitengrenzen op land en op zee.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECTIE 3: Test jezelf — Korte 2-havo kaartopdrachten
+         =================================================================== -->
+    <section class="atlas-section" id="kaartopdrachten" aria-labelledby="quiz-heading">
+      <div class="section-container">
+        <div class="section-header-row">
+          <div class="section-heading-group">
+            <h2 class="section-title" id="quiz-heading">Test jezelf: kaartopdrachten (2 havo)</h2>
+            <p class="section-subtitle">
+              Gebruik de interactieve kaart hierboven om deze vier vragen te beantwoorden. Je ziet direct of je antwoord klopt en waarom.
+            </p>
+          </div>
+          <span class="mono-note" id="mig-quiz-score">Score: 0 / 4</span>
+        </div>
+
+        <div class="mig-quiz-grid" id="mig-quiz-grid">
+          <!-- Gevuld door migration-europe.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Colofon & bronvermelding -->
+    <section class="colophon-section" aria-labelledby="mig-source-heading">
+      <div class="section-container colophon-grid">
+        <div>
+          <h2 class="section-title" id="mig-source-heading">Bronnen &amp; verantwoording</h2>
+          <p class="editorial-paragraph">
+            De routes en aantallen op deze kaart zijn gebaseerd op openbare jaarcijfers van <strong>Frontex</strong> (irreguliere grensoverschrijdingen 2015–2025), <strong>UNHCR</strong> (Oekraïense vluchtelingen in Europa) en <strong>Eurostat</strong> (eerste asielaanvragen en legale immigratie naar de EU). De kaartondergrond maakt gebruik van echt OpenStreetMap/Terrarium-reliëf en Natural Earth-landsgrenzen.
+          </p>
+        </div>
+        <div class="colophon-notes">
+          <div class="note-block">
+            <h3 class="note-heading">Aansluiting bij De Geo (2 havo)</h3>
+            <p>Sluit direct aan bij <em>Hoofdstuk 4: Grenzeloos Europa?</em>, met name <em>§4.4 Bronnen: Fort Europa</em> (binnengrenzen, buitengrenzen, push- en pullfactoren en migratieroutes).</p>
+          </div>
+          <div class="note-block">
+            <h3 class="note-heading">Tip voor in de klas</h3>
+            <p>Laat leerlingen de tijdlijn afspelen van <strong>2015 naar 2025</strong> en bespreek waarom een drukke route plotseling kan verschuiven (waterbedeffect na afspraken met buurlanden).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <div class="section-container footer-inner">
+        <span>Meneer Sijs · Migratiestromen richting Europa (2 havo)</span>
+        <span class="mono-note">De Geo · Klas 2 · H4 §4.4 Fort Europa</span>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Echte cartografische gegevens uit de bibliotheek -->
+  <script src="js/data/world-countries-iso.js"></script>
+  <script src="js/data/world-geo.js"></script>
+  <script src="js/components/hero-relief.js"></script>
+  <script src="js/pages/migration-europe.js?v=20261217b"></script>
+</body>
+</html>

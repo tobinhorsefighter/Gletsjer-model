@@ -142,7 +142,8 @@ window.GeoModelViewer = (function () {
     document.body.classList.add('viewer-open');
 
     // Update topbar
-    plateEl.textContent = model.plate;
+    const deGeoTag = window.DE_GEO_CURRICULUM ? window.DE_GEO_CURRICULUM.getCurriculumTag(model.id) : '';
+    plateEl.textContent = deGeoTag ? `${deGeoTag} · ${model.plate}` : model.plate;
     titleEl.innerHTML = model.workInProgress
       ? `${model.title} <span class="viewer-wip-tag">Work in progress</span>`
       : model.title;

@@ -306,11 +306,13 @@ window.GeoWorldMap = (function () {
     return 1 - Math.pow(1 - t, 3);
   }
 
-  function init(onOpenModel) {
+  function init(onOpenModel, options = {}) {
     const container = document.getElementById('world-map-container');
     const tabsEl = document.getElementById('continent-tabs');
     const drawerEl = document.getElementById('map-side-drawer');
     const resetBtn = document.getElementById('btn-map-reset');
+    const zoomInBtn = document.getElementById('btn-map-zoom-in');
+    const zoomOutBtn = document.getElementById('btn-map-zoom-out');
     const layerButtons = document.querySelectorAll('[data-map-layer]');
     const projectionNoteEl = document.getElementById('map-projection-note');
 
@@ -334,7 +336,11 @@ window.GeoWorldMap = (function () {
     const profileStatsInfo = document.getElementById('profile-stats-info');
     const profileInstruction = document.getElementById('profile-instruction');
 
-    if (!container || !tabsEl || !drawerEl || !window.GEO_ATLAS_DATA || !window.GEO_WORLD_PATHS) return;
+    const showPins = options.showPins !== false;
+    const showModelsDrawer = options.showModelsDrawer !== false;
+    const onStateChange = typeof options.onStateChange === 'function' ? options.onStateChange : null;
+
+    if (!container || !tabsEl || (showModelsDrawer && !drawerEl) || !window.GEO_ATLAS_DATA || !window.GEO_WORLD_PATHS) return;
 
     const { continents, models } = window.GEO_ATLAS_DATA;
     const worldPaths = window.GEO_WORLD_PATHS;
@@ -346,6 +352,15 @@ window.GeoWorldMap = (function () {
     let zoomRaf = null;
     let lockedClimateId = null;
     let lockedReliefId = null;
+    let currentClimateFocusId = null;
+    let currentReliefFocusId = null;
+    let suppressNextClick = false;
+    const activeLayers = {
+      relief: true,
+      plates: true,
+      climate: false,
+      latitudes: false
+    };
 
     // DEM & Beck 2023 Climate pixel lookup states (loaded asynchronously from assets/maps/)
     const dem = {
@@ -369,11 +384,37 @@ window.GeoWorldMap = (function () {
     // Interactive Hoogteprofiel state
     const profileState = {
       active: false,
+      presetKey: 'alpen',
       pointA: PROFILE_PRESETS.alpen.a,
       pointB: PROFILE_PRESETS.alpen.b,
       label: PROFILE_PRESETS.alpen.title,
       pendingFirstClick: null
     };
+
+    function getStateSnapshot(trigger = 'update', lastLayer = null) {
+      return {
+        trigger,
+        lastLayer,
+        continentId: activeContinentId,
+        layers: {
+          relief: activeLayers.relief,
+          plates: activeLayers.plates,
+          climate: activeLayers.climate,
+          latitudes: activeLayers.latitudes,
+          profile: profileState.active
+        },
+        profilePreset: profileState.presetKey,
+        profileLabel: profileState.label,
+        focusedReliefId: currentReliefFocusId,
+        focusedClimateId: currentClimateFocusId
+      };
+    }
+
+    function emitStateChange(trigger, lastLayer = null) {
+      if (onStateChange) {
+        onStateChange(getStateSnapshot(trigger, lastLayer));
+      }
+    }
 
     // Build continent tab strip
     tabsEl.innerHTML = continents.map((c) => `
@@ -414,6 +455,38 @@ window.GeoWorldMap = (function () {
         degreeLabels.push(`<text class="bosatlas-degree-label" x="994" y="${(y - 2.5).toFixed(1)}" text-anchor="end">${l.label}</text>`);
       }
     });
+
+    // Benadrukte breedtegraden-laag (Evenaar, Keerkringen, Poolcirkels & 30°/60°-parallellen over land en zee)
+    const emphasisLatitudes = [
+      { lat: 66.5, kind: 'polar', deg: '66,5° NB', name: 'Noordpoolcirkel', nameX: 472 },
+      { lat: 60, kind: 'major', deg: '60° NB' },
+      { lat: 30, kind: 'major', deg: '30° NB' },
+      { lat: 23.5, kind: 'tropic', deg: '23,5° NB', name: 'Kreeftskeerkring', nameX: 404 },
+      { lat: 0, kind: 'equator', deg: '0°', name: 'Evenaar', nameX: 432 },
+      { lat: -23.5, kind: 'tropic', deg: '23,5° ZB', name: 'Steenbokskeerkring', nameX: 444 },
+      { lat: -30, kind: 'major', deg: '30° ZB' },
+      { lat: -60, kind: 'major', deg: '60° ZB' },
+      { lat: -66.5, kind: 'polar', deg: '66,5° ZB', name: 'Zuidpoolcirkel', nameX: 444 }
+    ];
+    const latitudesEmphasisMarkup = emphasisLatitudes.map((l) => {
+      const [, y] = proj(0, l.lat);
+      const yStr = y.toFixed(1);
+      const isSpecial = l.kind === 'equator' || l.kind === 'tropic' || l.kind === 'polar';
+      const labelOffsetY = l.lat === 66.5 || l.lat === 23.5 ? -3.4 : (l.lat === -23.5 || l.lat === -66.5 ? 8.2 : -3.2);
+      const edgeOffsetY = l.lat === 66.5 ? -3.2 : (l.lat === 60 ? 7.8 : (l.lat === 23.5 ? 7.8 : (l.lat === -23.5 ? -3.2 : (l.lat === -60 ? -3.2 : (l.lat === -66.5 ? 7.8 : -3.2)))));
+      const nameLabel = l.name
+        ? `<text class="lat-name-label kind-${l.kind}" x="${l.nameX}" y="${(y + labelOffsetY).toFixed(1)}" text-anchor="middle">${l.name} (${l.deg})</text>`
+        : '';
+      return `
+        <g class="lat-parallel kind-${l.kind}">
+          <line class="lat-line-halo kind-${l.kind}" x1="0" y1="${yStr}" x2="1000" y2="${yStr}" />
+          <line class="lat-line kind-${l.kind}" x1="0" y1="${yStr}" x2="1000" y2="${yStr}" />
+          <text class="lat-edge-label ${isSpecial ? 'is-special' : ''} kind-${l.kind}" x="7" y="${(y + edgeOffsetY).toFixed(1)}">${l.deg}</text>
+          <text class="lat-edge-label ${isSpecial ? 'is-special' : ''} kind-${l.kind}" x="993" y="${(y + edgeOffsetY).toFixed(1)}" text-anchor="end">${l.deg}</text>
+          ${nameLabel}
+        </g>
+      `;
+    }).join('');
 
     // Collect real Natural Earth land paths
     const allLandPaths = [];
@@ -472,7 +545,7 @@ window.GeoWorldMap = (function () {
       return `<text class="bosatlas-ocean-label" x="${ox.toFixed(1)}" y="${oy.toFixed(1)}" text-anchor="middle">${o.text}</text>`;
     }).join('');
 
-    const pinGroups = models.map((m) => {
+    const pinGroups = showPins ? models.map((m) => {
       const pg = PIN_GEO[m.id] || { lon: 0, lat: 0, dx: 7, dy: 3, anchor: 'start' };
       const [px, py] = proj(pg.lon, pg.lat);
       const clusterClass = pg.hideWorldLabel ? 'is-cluster-label' : '';
@@ -484,7 +557,7 @@ window.GeoWorldMap = (function () {
           <text class="map-pin-label ${clusterClass}" x="${(px + pg.dx).toFixed(1)}" y="${(py + pg.dy).toFixed(1)}" text-anchor="${pg.anchor}">${m.title}</text>
         </g>
       `;
-    }).join('');
+    }).join('') : '';
 
     const allLandCombinedMarkup = allLandPaths.map((d) => `<path d="${d}" />`).join('');
 
@@ -565,6 +638,11 @@ window.GeoWorldMap = (function () {
           <g>${plateLabelsMarkup}</g>
         </g>
 
+        <!-- Kaartlaag 4: Benadrukte breedtegraden (Evenaar, Keerkringen, Poolcirkels & 30°/60°) -->
+        <g class="map-layer-group is-layer-hidden" data-layer-group="latitudes" pointer-events="none">
+          ${latitudesEmphasisMarkup}
+        </g>
+
         <!-- Hoogteprofiel doorsnedelijn A -> B op de wereldkaart -->
         <g id="map-profile-overlay" class="is-hidden" pointer-events="none">
           <line id="profile-line-halo" x1="0" y1="0" x2="0" y2="0" stroke="#FAF9F5" stroke-width="3.6" stroke-linecap="round" opacity="0.9" />
@@ -584,9 +662,7 @@ window.GeoWorldMap = (function () {
         <g pointer-events="none">${degreeLabels.join('')}</g>
 
         <!-- 3D-studielocaties -->
-        <g id="map-pins-layer">
-          ${pinGroups}
-        </g>
+        ${showPins ? `<g id="map-pins-layer" class="map-layer-group" data-layer-group="pins">${pinGroups}</g>` : ''}
       </svg>
     `;
 
@@ -950,19 +1026,48 @@ window.GeoWorldMap = (function () {
     }
 
     // Bind Hoogteprofiel toggle & presets
-    if (profileToggleBtn && profilePanel) {
-      profileToggleBtn.addEventListener('click', () => {
-        profileState.active = !profileState.active;
-        profileState.pendingFirstClick = null;
+    function setProfileActive(nextActive) {
+      profileState.active = Boolean(nextActive);
+      profileState.pendingFirstClick = null;
+      if (profileToggleBtn) {
         profileToggleBtn.classList.toggle('is-active', profileState.active);
         profileToggleBtn.setAttribute('aria-pressed', String(profileState.active));
+      }
+      if (profilePanel) {
         profilePanel.classList.toggle('is-hidden', !profileState.active);
-        svgEl.classList.toggle('is-profile-picking', profileState.active);
-        if (profileState.active) {
-          renderElevationProfile();
-        } else {
-          updateProfileMapLine();
-        }
+      }
+      svgEl.classList.toggle('is-profile-picking', profileState.active);
+      if (profileState.active) {
+        renderElevationProfile();
+      } else {
+        updateProfileMapLine();
+      }
+      emitStateChange('profile', profileState.active ? 'profile' : null);
+    }
+
+    function selectProfilePreset(presetKey) {
+      const p = PROFILE_PRESETS[presetKey];
+      if (!p) return;
+      profileState.presetKey = presetKey;
+      profileState.pointA = p.a;
+      profileState.pointB = p.b;
+      profileState.label = p.title;
+      profileState.pendingFirstClick = null;
+      if (profilePresetsWrap) {
+        profilePresetsWrap.querySelectorAll('[data-profile-preset]').forEach((b) => {
+          b.classList.toggle('is-active', b.dataset.profilePreset === presetKey);
+        });
+      }
+      if (profileInstruction) {
+        profileInstruction.textContent = 'Klik op 2 punten op de kaart voor een eigen doorsnede, of kies een voorbeeldtraject.';
+      }
+      if (profileState.active) renderElevationProfile();
+      emitStateChange('profilePreset', 'profile');
+    }
+
+    if (profileToggleBtn && profilePanel) {
+      profileToggleBtn.addEventListener('click', () => {
+        setProfileActive(!profileState.active);
       });
     }
 
@@ -970,24 +1075,13 @@ window.GeoWorldMap = (function () {
       profilePresetsWrap.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-profile-preset]');
         if (!btn) return;
-        const p = PROFILE_PRESETS[btn.dataset.profilePreset];
-        if (!p) return;
-        profileState.pointA = p.a;
-        profileState.pointB = p.b;
-        profileState.label = p.title;
-        profileState.pendingFirstClick = null;
-        profilePresetsWrap.querySelectorAll('[data-profile-preset]').forEach((b) => {
-          b.classList.toggle('is-active', b === btn);
-        });
-        if (profileInstruction) {
-          profileInstruction.textContent = 'Klik op 2 punten op de kaart voor een eigen doorsnede, of kies een voorbeeldtraject.';
-        }
-        renderElevationProfile();
+        selectProfilePreset(btn.dataset.profilePreset);
       });
     }
 
     // Allow clicking 2 points anywhere on the map when Hoogteprofiel is active!
     svgEl.addEventListener('click', (e) => {
+      if (suppressNextClick) return;
       if (!profileState.active) return;
       if (e.target.closest('.map-pin-group')) return; // let 3D model pins work normally
       const [mx, my] = svgClientToMapXY(e.clientX, e.clientY);
@@ -1005,6 +1099,7 @@ window.GeoWorldMap = (function () {
         profileState.pointA = profileState.pendingFirstClick;
         profileState.pointB = [lon, lat];
         profileState.pendingFirstClick = null;
+        profileState.presetKey = 'custom';
         profileState.label = `Eigen doorsnede (${formatCoordNl(profileState.pointA[0], profileState.pointA[1])} → ${formatCoordNl(lon, lat)})`;
         if (profilePresetsWrap) {
           profilePresetsWrap.querySelectorAll('[data-profile-preset]').forEach((b) => b.classList.remove('is-active'));
@@ -1013,6 +1108,7 @@ window.GeoWorldMap = (function () {
           profileInstruction.textContent = 'Eigen doorsnede getekend. Klik opnieuw op 2 punten voor een nieuw traject.';
         }
         renderElevationProfile();
+        emitStateChange('profilePreset', 'profile');
       }
     });
 
@@ -1022,11 +1118,13 @@ window.GeoWorldMap = (function () {
     const defaultLegendPrompt = 'Klik op een klimaatzone om alleen die zone op de Bosatlas-kaart te tonen.';
 
     function setClimateFocus(zoneId) {
+      currentClimateFocusId = zoneId || null;
       if (!zoneId) {
         svgEl.classList.remove('has-climate-focus');
         if (climateLegendInfo) climateLegendInfo.textContent = defaultLegendPrompt;
         if (climateDetailSwatch) climateDetailSwatch.style.background = '#C9B28A';
         if (climateResetBtn) climateResetBtn.classList.add('is-hidden');
+        emitStateChange('climateFocus', 'climate');
         return;
       }
       const zone = CLIMATE_ZONES.find((z) => z.id === zoneId);
@@ -1044,6 +1142,7 @@ window.GeoWorldMap = (function () {
       if (climateResetBtn) {
         climateResetBtn.classList.toggle('is-hidden', !lockedClimateId);
       }
+      emitStateChange('climateFocus', 'climate');
     }
 
     if (climateResetBtn) {
@@ -1099,11 +1198,13 @@ window.GeoWorldMap = (function () {
     const defaultReliefPrompt = 'Klik op een hoogteklasse om alleen die gebergten of laagvlakten op de Bosatlas-kaart uit te lichten.';
 
     function setReliefFocus(zoneId) {
+      currentReliefFocusId = zoneId || null;
       if (!zoneId) {
         svgEl.classList.remove('has-relief-focus');
         if (reliefLegendInfo) reliefLegendInfo.textContent = defaultReliefPrompt;
         if (reliefDetailSwatch) reliefDetailSwatch.style.background = '#D29250';
         if (reliefResetBtn) reliefResetBtn.classList.add('is-hidden');
+        emitStateChange('reliefFocus', 'relief');
         return;
       }
       const bandObj = RELIEF_BANDS.find((z) => z.id === zoneId);
@@ -1121,6 +1222,7 @@ window.GeoWorldMap = (function () {
       if (reliefResetBtn) {
         reliefResetBtn.classList.toggle('is-hidden', !lockedReliefId);
       }
+      emitStateChange('reliefFocus', 'relief');
     }
 
     if (reliefResetBtn) {
@@ -1216,40 +1318,56 @@ window.GeoWorldMap = (function () {
         g.classList.toggle('is-dimmed', continentId !== 'all' && id !== continentId);
       });
 
-      const matchingModels = continentId === 'all'
-        ? models
-        : models.filter((m) => m.continents.includes(continentId));
+      if (showPins) {
+        const matchingModels = continentId === 'all'
+          ? models
+          : models.filter((m) => m.continents.includes(continentId));
 
-      svgEl.querySelectorAll('.map-pin-group').forEach((pin) => {
-        const mId = pin.dataset.modelId;
-        const match = matchingModels.some((m) => m.id === mId);
-        pin.classList.toggle('is-highlighted', match && continentId !== 'all');
-        pin.style.opacity = match ? '1' : '0.35';
-      });
+        svgEl.querySelectorAll('.map-pin-group').forEach((pin) => {
+          const mId = pin.dataset.modelId;
+          const match = matchingModels.some((m) => m.id === mId);
+          pin.classList.toggle('is-highlighted', match && continentId !== 'all');
+          pin.style.opacity = match ? '1' : '0.35';
+        });
+      }
 
-      drawerEl.innerHTML = `
-        <div>
-          <div class="drawer-region-kicker">${continentId === 'all' ? `Wereldkaart · ${models.length} modellen` : `${matchingModels.length} relevante 3D-modellen`}</div>
-          <h3 class="drawer-region-title">${continent.name}</h3>
-          <p class="drawer-region-desc">${continent.description}</p>
-        </div>
-        <div class="drawer-model-list">
-          ${matchingModels.map((m) => `
-            <button type="button" class="drawer-model-item" data-open-model="${m.id}">
-              <img class="drawer-thumb" src="${m.previewImage}" alt="${m.title}" loading="lazy" />
-              <div class="drawer-item-body">
-                <div class="drawer-item-title">${m.title}${m.workInProgress ? ' <span class="drawer-wip-tag">Work in progress</span>' : ''}</div>
-                <div class="drawer-item-meta">${m.theme} · ${m.difficulty}</div>
-              </div>
-              <span class="drawer-item-arrow" aria-hidden="true">→</span>
-            </button>
-          `).join('')}
-        </div>
-      `;
+      if (showModelsDrawer && drawerEl) {
+        const matchingModels = continentId === 'all'
+          ? models
+          : models.filter((m) => m.continents.includes(continentId));
 
-      drawerEl.querySelectorAll('[data-open-model]').forEach((btn) => {
-        btn.addEventListener('click', () => onOpenModel(btn.dataset.openModel));
-      });
+        drawerEl.innerHTML = `
+          <div>
+            <div class="drawer-region-kicker">${continentId === 'all' ? `Wereldkaart · ${models.length} modellen` : `${matchingModels.length} relevante 3D-modellen`}</div>
+            <h3 class="drawer-region-title">${continent.name}</h3>
+            <p class="drawer-region-desc">${continent.description}</p>
+          </div>
+          <div class="drawer-model-list">
+            ${matchingModels.map((m) => {
+              const deGeoTag = window.DE_GEO_CURRICULUM ? window.DE_GEO_CURRICULUM.getCurriculumTag(m.id) : '';
+              const metaLine = deGeoTag ? `${deGeoTag} · ${m.theme}` : `${m.theme} · ${m.difficulty}`;
+              return `
+              <button type="button" class="drawer-model-item" data-open-model="${m.id}">
+                <img class="drawer-thumb" src="${m.previewImage}" alt="${m.title}" loading="lazy" />
+                <div class="drawer-item-body">
+                  <div class="drawer-item-title">${m.title}${m.workInProgress ? ' <span class="drawer-wip-tag">Work in progress</span>' : ''}</div>
+                  <div class="drawer-item-meta">${metaLine}</div>
+                </div>
+                <span class="drawer-item-arrow" aria-hidden="true">→</span>
+              </button>
+            `;
+            }).join('')}
+          </div>
+        `;
+
+        drawerEl.querySelectorAll('[data-open-model]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (onOpenModel) onOpenModel(btn.dataset.openModel);
+          });
+        });
+      }
+
+      emitStateChange('continent');
     }
 
     tabsEl.addEventListener('click', (e) => {
@@ -1259,6 +1377,7 @@ window.GeoWorldMap = (function () {
 
     svgEl.querySelectorAll('.map-continent-group').forEach((g) => {
       const activate = () => {
+        if (suppressNextClick) return;
         if (profileState.active) return; // when drawing a Hoogteprofiel, clicks pick A & B instead of zooming
         const targetId = g.dataset.continent;
         selectContinent(targetId === activeContinentId ? 'all' : targetId);
@@ -1286,12 +1405,142 @@ window.GeoWorldMap = (function () {
       });
     });
 
+    function clampViewBox(vb) {
+      const w = Math.max(90, Math.min(1000, vb[2]));
+      const h = Math.max(45, Math.min(500, vb[3]));
+      const x = Math.max(0, Math.min(1000 - w, vb[0]));
+      const y = Math.max(0, Math.min(500 - h, vb[1]));
+      return [x, y, w, h];
+    }
+
+    function applyCurrentViewBox() {
+      currentViewBox = clampViewBox(currentViewBox);
+      svgEl.setAttribute('viewBox', currentViewBox.map((n) => n.toFixed(1)).join(' '));
+      svgEl.classList.toggle('is-zoomed', currentViewBox[2] < 850);
+    }
+
+    function getEffectiveViewBox() {
+      const rect = svgEl.getBoundingClientRect();
+      const aspect = (rect.width > 0 && rect.height > 0) ? (rect.width / rect.height) : 2;
+      const [x, y, w, h] = currentViewBox;
+      if (w / h < aspect) {
+        const visW = Math.min(1000, h * aspect);
+        const visH = visW / aspect;
+        return clampViewBox([x + (w - visW) / 2, y + (h - visH) / 2, visW, visH]);
+      }
+      const visH = Math.min(500, w / aspect);
+      const visW = visH * aspect;
+      return clampViewBox([x + (w - visW) / 2, y + (h - visH) / 2, visW, visH]);
+    }
+
+    function zoomBy(factor, clientX = null, clientY = null) {
+      if (zoomRaf) {
+        cancelAnimationFrame(zoomRaf);
+        zoomRaf = null;
+      }
+      const rect = svgEl.getBoundingClientRect();
+      const aspect = (rect.width > 0 && rect.height > 0) ? (rect.width / rect.height) : 2;
+      const rx = clientX != null && rect.width > 0 ? Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)) : 0.5;
+      const ry = clientY != null && rect.height > 0 ? Math.max(0, Math.min(1, (clientY - rect.top) / rect.height)) : 0.5;
+
+      const [oldX, oldY, oldW, oldH] = getEffectiveViewBox();
+      let newW = Math.max(90, Math.min(1000, oldW * factor));
+      let newH = newW / aspect;
+      if (newH > 500) {
+        newH = 500;
+        newW = Math.min(1000, newH * aspect);
+      }
+      const newX = oldX + (oldW - newW) * rx;
+      const newY = oldY + (oldH - newH) * ry;
+      currentViewBox = clampViewBox([newX, newY, newW, newH]);
+      applyCurrentViewBox();
+    }
+
+    if (zoomInBtn) {
+      zoomInBtn.addEventListener('click', () => zoomBy(0.74));
+    }
+    if (zoomOutBtn) {
+      zoomOutBtn.addEventListener('click', () => zoomBy(1.35));
+    }
+
+    if (options.enablePanZoom) {
+      svgEl.classList.add('is-pannable');
+      let dragging = false;
+      let dragMoved = false;
+      let dragStart = { cx: 0, cy: 0, vbx: 0, vby: 0, vbw: 1000, vbh: 500 };
+
+      svgEl.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        if (e.target.closest('.map-pin-group')) return;
+        dragging = true;
+        dragMoved = false;
+        const eff = getEffectiveViewBox();
+        dragStart = {
+          cx: e.clientX,
+          cy: e.clientY,
+          vbx: eff[0],
+          vby: eff[1],
+          vbw: eff[2],
+          vbh: eff[3]
+        };
+      });
+
+      svgEl.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dist = Math.hypot(e.clientX - dragStart.cx, e.clientY - dragStart.cy);
+        if (!dragMoved && dist > 5) {
+          dragMoved = true;
+          svgEl.classList.add('is-dragging');
+          if (zoomRaf) {
+            cancelAnimationFrame(zoomRaf);
+            zoomRaf = null;
+          }
+          try { svgEl.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+        }
+        if (!dragMoved) return;
+        const rect = svgEl.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const scale = Math.max(dragStart.vbw / rect.width, dragStart.vbh / rect.height);
+        const dx = (e.clientX - dragStart.cx) * scale;
+        const dy = (e.clientY - dragStart.cy) * scale;
+        currentViewBox = clampViewBox([
+          dragStart.vbx - dx,
+          dragStart.vby - dy,
+          dragStart.vbw,
+          dragStart.vbh
+        ]);
+        applyCurrentViewBox();
+      });
+
+      const endDrag = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        svgEl.classList.remove('is-dragging');
+        if (dragMoved) {
+          suppressNextClick = true;
+          setTimeout(() => { suppressNextClick = false; }, 40);
+          try { svgEl.releasePointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+        }
+      };
+
+      svgEl.addEventListener('pointerup', endDrag);
+      svgEl.addEventListener('pointercancel', endDrag);
+
+      svgEl.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        zoomBy(e.deltaY < 0 ? 0.84 : 1.18, e.clientX, e.clientY);
+      }, { passive: false });
+    }
+
     if (resetBtn) {
       resetBtn.addEventListener('click', () => selectContinent('all'));
     }
 
     // Toggleable map layers (Reliëf & Klimaatzones zijn onderling exclusief; Plaatgrenzen combineert met beide)
     function setLayerActive(layerName, active) {
+      if (Object.prototype.hasOwnProperty.call(activeLayers, layerName)) {
+        activeLayers[layerName] = Boolean(active);
+      }
       const btn = document.querySelector(`[data-map-layer="${layerName}"]`);
       if (btn) {
         btn.classList.toggle('is-active', active);
@@ -1317,6 +1566,10 @@ window.GeoWorldMap = (function () {
         svgEl.classList.toggle('has-plates-active', active);
       }
 
+      if (layerName === 'latitudes') {
+        svgEl.classList.toggle('has-latitudes-active', active);
+      }
+
       if (layerName === 'relief' && reliefLegendPanel) {
         reliefLegendPanel.classList.toggle('is-hidden', !active);
         if (!active) {
@@ -1327,6 +1580,8 @@ window.GeoWorldMap = (function () {
           }
         }
       }
+
+      emitStateChange('layer', active ? layerName : null);
     }
 
     layerButtons.forEach((btn) => {
@@ -1345,7 +1600,24 @@ window.GeoWorldMap = (function () {
     setLayerActive('relief', true);
     setLayerActive('plates', true);
     setLayerActive('climate', false);
+    setLayerActive('latitudes', false);
+    if (showPins && document.querySelector('[data-map-layer="pins"]')) {
+      setLayerActive('pins', true);
+    }
     selectContinent('all');
+    emitStateChange('init', 'relief');
+
+    return {
+      selectContinent,
+      setLayerActive,
+      setProfileActive,
+      selectProfilePreset,
+      zoomBy,
+      resetView: () => selectContinent('all'),
+      getState: () => getStateSnapshot('read'),
+      RELIEF_BANDS,
+      CLIMATE_ZONES
+    };
   }
 
   return { init };

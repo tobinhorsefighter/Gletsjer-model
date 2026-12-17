@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>H1 Australië &amp; Kaartvaardigheden (1 havo/vwo · De Geo) · Meneer Sijs</title>
+  <meta name="description" content="Interactieve oefenmodule voor aardrijkskunde 1 havo/vwo (De Geo Hoofdstuk 1 Australië): coördinaten op de wereldkaart, schaal &amp; liniaal, kaartonderdelen, schaalniveaus, landschap en bevolking." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css?v=20261217g" />
+  <link rel="stylesheet" href="css/australie-h1.css?v=20261217e" />
+</head>
+<body class="aus-page">
+  <!-- =====================================================================
+       Bovenste navigatiebalk — identieke atlasheader van Meneer Sijs
+       ===================================================================== -->
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="brand-mark" aria-label="Terug naar de 3D-atlas">
+        <svg class="brand-emblem" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.35" />
+          <ellipse cx="12" cy="12" rx="4.5" ry="9.5" stroke="currentColor" stroke-width="1.15" />
+          <line x1="2.5" y1="12" x2="21.5" y2="12" stroke="currentColor" stroke-width="1.15" />
+          <path d="M4.2 7.5C6.8 8.6 9.3 9.1 12 9.1C14.7 9.1 17.2 8.6 19.8 7.5" stroke="currentColor" stroke-width="1.05" />
+          <path d="M4.2 16.5C6.8 15.4 9.3 14.9 12 14.9C14.7 14.9 17.2 15.4 19.8 16.5" stroke="currentColor" stroke-width="1.05" />
+        </svg>
+        <div class="brand-copy">
+          <span class="brand-name">Meneer Sijs</span>
+          <span class="brand-edition">Digitale Geologie- &amp; Landschapsbibliotheek</span>
+        </div>
+      </a>
+
+      <nav class="site-nav" aria-label="Hoofdnavigatie">
+        <a href="index.html#hoofdstukken" class="nav-link">Hoofdstukken</a>
+        <a href="wereldkaart.html" class="nav-link">Wereldkaart</a>
+        <a href="index.html#hoofdstuk/k1-h1" class="nav-link is-active" aria-current="page">Klas 1 · H1 Australië</a>
+        <a href="index.html#over" class="nav-link">Verantwoording</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       Oefenmodule-balk: Titel, Score, Goed-teller, Ronde-tabs & Voortgang
+       ===================================================================== -->
+  <div class="aus-module-bar" id="aus-module-bar">
+    <div class="aus-container">
+      <div class="aus-bar-top">
+        <div class="aus-bar-title-group">
+          <a href="index.html#hoofdstuk/k1-h1" class="aus-back-pill">← Klas 1 · H1</a>
+          <div>
+            <div class="aus-bar-heading">H1 Australië · Oefenmodule</div>
+            <div class="aus-bar-sub mono-note">1 havo/vwo · Methode De Geo (LRN-line) · 41 interactieve opgaven</div>
+          </div>
+        </div>
+
+        <div class="aus-stats-group" aria-live="polite">
+          <div class="aus-stat-pill">
+            <span class="aus-stat-label">Score</span>
+            <strong class="aus-stat-val" id="aus-score-val">0 pt</strong>
+          </div>
+          <div class="aus-stat-pill">
+            <span class="aus-stat-label">Goed</span>
+            <strong class="aus-stat-val" id="aus-correct-val">0 / 0</strong>
+          </div>
+        </div>
+      </div>
+
+      <nav class="aus-nav-row" aria-label="Kies een ronde" id="aus-round-nav">
+        <!-- Gevuld door australie-h1.js -->
+      </nav>
+
+      <div class="aus-progress-wrap" aria-label="Totale voortgang">
+        <div class="aus-progress-track">
+          <div class="aus-progress-fill" id="aus-progress-fill" style="width: 0%"></div>
+        </div>
+        <span class="aus-progress-label mono-note" id="aus-progress-label">0% klaar (0 / 41)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       Dynamische hoofdinhoud van de oefenmodule
+       ===================================================================== -->
+  <main class="aus-main" id="aus-app-root">
+    <div class="aus-container">
+      <p class="mono-note">Oefenmodule laden…</p>
+    </div>
+  </main>
+
+  <footer class="aus-footer">
+    <div class="aus-container aus-footer-inner">
+      <span>Meneer Sijs · Aardrijkskunde 1 havo/vwo · De Geo H1 Australië</span>
+      <span class="mono-note">Werkt op laptop, Chromebook, tablet &amp; digibord</span>
+    </div>
+  </footer>
+
+  <!-- Lokale vectordata & module-scripts -->
+  <script src="js/data/world-countries-iso.js"></script>
+  <script src="js/data/australie-h1-data.js?v=20261217e"></script>
+  <script src="js/pages/australie-h1.js?v=20261217f"></script>
+</body>
+</html>
