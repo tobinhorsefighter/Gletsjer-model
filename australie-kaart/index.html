@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactieve Thematische Kaart: Australië (1 havo/vwo · De Geo H1) · Meneer Sijs</title>
+  <meta name="description" content="Interactieve thematische kaart van Australië voor 1 havo/vwo (methode De Geo, Hoofdstuk 1): landschap & reliëf, neerslag, bevolkingsdichtheid, coördinatenraster met Steenbokskeerkring, schaalvergelijking met Nederland en West-Europa en analysevragen." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css?v=20261217a" />
+</head>
+<body>
+  <!-- =====================================================================
+       1. RUSTIGE BOVENBALK (AANSLUITEND OP DE HOOFDWEBSITE)
+       ===================================================================== -->
+  <header class="site-header">
+    <div class="shell header-inner">
+      <div class="header-left">
+        <a href="../index.html#hoofdstuk/k1-h1" class="back-link" aria-label="Terug naar Klas 1 · H1 Australië">
+          <span aria-hidden="true">&larr;</span> Klas 1 · H1
+        </a>
+        <div class="brand-wrap">
+          <svg class="brand-globe" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5" stroke-width="1.35" />
+            <ellipse cx="12" cy="12" rx="4.5" ry="9.5" stroke-width="1.15" />
+            <line x1="2.5" y1="12" x2="21.5" y2="12" stroke-width="1.15" />
+            <path d="M4.2 7.5C6.8 8.6 9.3 9.1 12 9.1C14.7 9.1 17.2 8.6 19.8 7.5" stroke-width="1.05" />
+            <path d="M4.2 16.5C6.8 15.4 9.3 14.9 12 14.9C14.7 14.9 17.2 15.4 19.8 16.5" stroke-width="1.05" />
+          </svg>
+          <div>
+            <h1 class="brand-title">Thematische Kaart van Australië</h1>
+            <span class="brand-sub">Meneer Sijs · 1 havo/vwo · De Geo · Hoofdstuk 1: Australië</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="hdr-btn" id="digibordBtn" aria-pressed="false" title="Grotere letters en contrast voor klassikale uitleg">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+          <span>Digibord</span>
+        </button>
+        <a href="../australie-h1.html" class="hdr-btn hdr-btn-subtle">
+          Oefenmodule H1 <span aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       2. HOOFDWERKRUIMTE: KAARTPANEEL LINKS + LEGENDA & ONTDEK-PANEEL RECHTS
+       ===================================================================== -->
+  <main class="workspace-main">
+    <div class="shell workspace-grid">
+
+      <!-- LINKERKOLOM: INTERACTIEF KAARTPANEEL -->
+      <section class="map-column" aria-label="Interactief kaartpaneel van Australië">
+        <div class="card map-card">
+
+          <!-- Bovenbalk van het kaartpaneel: slimme combinaties + schaalvergelijking + meten -->
+          <div class="map-toolbar">
+            <div class="toolbar-group">
+              <span class="toolbar-label">Snelkeuze:</span>
+              <div class="preset-pills" id="presetPills" role="group" aria-label="Slimme laagcombinaties"></div>
+            </div>
+
+            <div class="toolbar-right">
+              <!-- Knop: Vergelijk grootte met Nederland / Europa -->
+              <div class="compare-control" role="group" aria-label="Vergelijk grootte met Nederland of West-Europa">
+                <span class="compare-icon" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                    <rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2"></rect>
+                    <rect x="7" y="9" width="6" height="6" rx="1"></rect>
+                  </svg>
+                </span>
+                <span class="compare-prefix">Vergelijk grootte:</span>
+                <button type="button" class="seg-btn active" data-compare="none" aria-pressed="true">Uit</button>
+                <button type="button" class="seg-btn" data-compare="nl" aria-pressed="false">Nederland</button>
+                <button type="button" class="seg-btn" data-compare="eu" aria-pressed="false">West-Europa</button>
+              </div>
+
+              <!-- Interactief afstanden meten (gekoppeld aan schaalstok) -->
+              <button type="button" class="tool-btn" id="measureBtn" aria-pressed="false" title="Meet de hemelsbrede afstand in km tussen twee punten op de kaart">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.4 2.4 0 0 1 0-3.4l2.6-2.6a2.4 2.4 0 0 1 3.4 0Z"></path>
+                  <path d="m14.5 12.5 2-2"></path>
+                  <path d="m11.5 9.5 2-2"></path>
+                  <path d="m8.5 6.5 2-2"></path>
+                  <path d="m17.5 15.5 2-2"></path>
+                </svg>
+                <span>Meet afstand</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Kaartvenster (SVG + floating HUD-elementen + pop-up) -->
+          <div class="map-viewport" id="mapViewport">
+            <svg
+              id="australiaSvg"
+              class="map-svg"
+              viewBox="0 0 1000 856"
+              role="img"
+              aria-label="Interactieve thematische kaart van Australië van 10 graden tot 44 graden zuiderbreedte en 113 tot 154 graden oosterlengte"
+            >
+              <defs>
+                <!-- Land-uitknipmasker (gevuld door JS uit GeoJSON) -->
+                <clipPath id="ausLandClip"></clipPath>
+
+                <!-- Subtiele oceaan-achtergrondgradient -->
+                <linearGradient id="oceanGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#E7F3FA" />
+                  <stop offset="100%" stop-color="#DCECF6" />
+                </linearGradient>
+
+                <!-- Subtiel woestijn-stippenpatroon voor de Outback -->
+                <pattern id="outbackPattern" width="12" height="12" patternUnits="userSpaceOnUse">
+                  <circle cx="3" cy="3" r="0.85" fill="#B58E4C" opacity="0.28" />
+                  <circle cx="9" cy="8.5" r="0.7" fill="#B58E4C" opacity="0.22" />
+                </pattern>
+
+                <!-- Kleurenblindveilige diagonale arcering voor Ingericht landschap -->
+                <pattern id="hatchIngericht" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <rect width="9" height="9" fill="#2A6F8E" fill-opacity="0.22" />
+                  <line x1="0" y1="0" x2="0" y2="9" stroke="#184E68" stroke-width="2.1" stroke-opacity="0.62" />
+                </pattern>
+
+                <!-- Koraal-stippelpatroon voor Great Barrier Reef -->
+                <pattern id="reefPattern" width="8" height="8" patternUnits="userSpaceOnUse">
+                  <circle cx="2.5" cy="2.5" r="1.25" fill="#007E8E" opacity="0.72" />
+                  <circle cx="6.2" cy="5.8" r="0.95" fill="#FFFFFF" opacity="0.82" />
+                </pattern>
+
+                <!-- Bosatlas-patronen voor Vegetatie & Natuurzones -->
+                <pattern id="vegSavannaPat" width="10" height="10" patternUnits="userSpaceOnUse">
+                  <circle cx="2.5" cy="3" r="1.05" fill="#9E700B" opacity="0.42" />
+                  <circle cx="7.5" cy="8" r="0.9" fill="#9E700B" opacity="0.34" />
+                </pattern>
+                <pattern id="vegTempGrassPat" width="10" height="10" patternUnits="userSpaceOnUse">
+                  <line x1="3" y1="2" x2="3" y2="6.5" stroke="#6B2E66" stroke-width="1" opacity="0.38" />
+                  <line x1="8" y1="5" x2="8" y2="9.5" stroke="#6B2E66" stroke-width="1" opacity="0.38" />
+                </pattern>
+                <pattern id="vegMedPat" width="12" height="10" patternUnits="userSpaceOnUse">
+                  <path d="M 2 6 L 4.5 2.5 L 7 6" fill="none" stroke="#8C4212" stroke-width="1" opacity="0.45" />
+                  <path d="M 8 9 L 10 6 L 12 9" fill="none" stroke="#8C4212" stroke-width="0.9" opacity="0.36" />
+                </pattern>
+                <pattern id="vegShrubsPat" width="11" height="11" patternUnits="userSpaceOnUse">
+                  <circle cx="3" cy="3" r="0.85" fill="#9A762A" opacity="0.42" />
+                  <circle cx="8.5" cy="7.5" r="0.85" fill="#9A762A" opacity="0.38" />
+                </pattern>
+
+                <!-- De Geo stippelpatroon: Beschermd gebied voor de oorspronkelijke bevolking (Aboriginals) -->
+                <pattern id="aboriginalPattern" width="7" height="7" patternUnits="userSpaceOnUse">
+                  <rect width="7" height="7" fill="#4A3F35" fill-opacity="0.11" />
+                  <circle cx="1.8" cy="1.8" r="1.1" fill="#2F2924" opacity="0.72" />
+                  <circle cx="5.3" cy="5.3" r="1.1" fill="#2F2924" opacity="0.72" />
+                </pattern>
+
+                <!-- Zachte vervaging voor vloeiende neerslagovergangen -->
+                <filter id="rainSmooth" x="-6%" y="-6%" width="112%" height="112%">
+                  <feGaussianBlur stdDeviation="5.5" />
+                </filter>
+
+                <!-- Zachte schaduw voor vasteland & vergelijkingsomtrek -->
+                <filter id="landShadow" x="-5%" y="-5%" width="110%" height="110%">
+                  <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0B3D35" flood-opacity="0.11" />
+                </filter>
+
+                <filter id="overlayShadow" x="-15%" y="-15%" width="130%" height="130%">
+                  <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#1E1B18" flood-opacity="0.25" />
+                </filter>
+              </defs>
+
+              <!-- Oceaan-achtergrond -->
+              <rect x="0" y="0" width="1000" height="856" fill="url(#oceanGrad)" />
+
+              <!-- Zoom- & pangroep -->
+              <g id="mapPanZoom">
+                <!-- Context: buureilanden noord (Indonesië / Papoea-Nieuw-Guinea) -->
+                <g id="layerNeighbors"></g>
+
+                <!-- Oceaannamen -->
+                <g id="layerOceanLabels" aria-hidden="true"></g>
+
+                <!-- Basis-landmassa van Australië (altijd zichtbaar) -->
+                <g id="layerBaseLand" filter="url(#landShadow)"></g>
+
+                <!-- THEMATISCHE LAAG: NEERSLAG (geclipt op Australië) -->
+                <g id="layerRainfall" clip-path="url(#ausLandClip)"></g>
+
+                <!-- THEMATISCHE LAAG: VEGETATIE & NATUURZONES (Bosatlas) -->
+                <g id="layerVegetation">
+                  <g id="layerVegetationLand" clip-path="url(#ausLandClip)"></g>
+                  <g id="layerVegetationLabels"></g>
+                </g>
+
+                <!-- THEMATISCHE LAAG: LANDSCHAP & RELIËF -->
+                <g id="layerLandscape">
+                  <g id="layerLandscapeLand" clip-path="url(#ausLandClip)"></g>
+                  <g id="layerLandscapeOffshore"></g>
+                  <g id="layerLandscapeLabels"></g>
+                </g>
+
+                <!-- THEMATISCHE LAAG: BEVOLKINGSDICHTHEID & STEDEN -->
+                <g id="layerPopulation">
+                  <g id="layerPopulationZones" clip-path="url(#ausLandClip)"></g>
+                  <g id="layerPopulationCities"></g>
+                </g>
+
+                <!-- THEMATISCHE LAAG: OORSPRONKELIJKE BEVOLKING (BESCHERMDE GEBIEDEN) -->
+                <g id="layerAboriginal">
+                  <g id="layerAboriginalZones" clip-path="url(#ausLandClip)"></g>
+                  <g id="layerAboriginalLabels"></g>
+                </g>
+
+                <!-- RIVIEREN (MURRAY, DARLING) & ZOUTMEREN (EYREMEER) -->
+                <g id="layerWaterways" clip-path="url(#ausLandClip)"></g>
+                <g id="layerWaterwayLabels"></g>
+
+                <!-- Kustlijn & subtiele deelstaatgrenzen bovenop kleurenvlakken -->
+                <g id="layerCoastAndBorders"></g>
+
+                <!-- THEMATISCHE LAAG: COÖRDINATENRASTER (breedte- & lengtecirkels + Steenbokskeerkring) -->
+                <g id="layerGrid"></g>
+
+                <!-- VERGELIJKINGSLAGEN: NEDERLAND / WEST-EUROPA (sleepbaar!) -->
+                <g id="layerCompare" class="compare-draggable"></g>
+
+                <!-- INTERACTIEVE AFSTANDSMETER -->
+                <g id="layerMeasure"></g>
+
+                <!-- LIVE MUIS-DRADENKRUIS (bij actief coördinatenraster) -->
+                <g id="layerCrosshair" pointer-events="none" style="display:none;">
+                  <line id="crosshairH" x1="0" y1="0" x2="1000" y2="0" class="crosshair-line" />
+                  <line id="crosshairV" x1="0" y1="0" x2="0" y2="856" class="crosshair-line" />
+                  <circle id="crosshairDot" cx="0" cy="0" r="3.5" class="crosshair-dot" />
+                </g>
+
+                <!-- 6 KLIKBARE LOCATIEMARKERS -->
+                <g id="layerMarkers"></g>
+              </g>
+            </svg>
+
+            <!-- Zwevende kaarthulp: Vergelijk grootte info-kaart -->
+            <div class="map-floating-banner compare-banner" id="compareBanner" hidden>
+              <div class="banner-body">
+                <strong id="compareBannerTitle">Nederland op ware schaal</strong>
+                <p id="compareBannerText"></p>
+              </div>
+              <div class="banner-actions">
+                <button type="button" class="mini-btn" id="compareResetPosBtn" title="Zet de omtrek terug in het midden">Midden</button>
+                <button type="button" class="mini-btn mini-btn-close" id="compareCloseBtn" aria-label="Sluit vergelijking">&times;</button>
+              </div>
+            </div>
+
+            <!-- Zwevende kaarthulp: Afstandsmeting info-kaart -->
+            <div class="map-floating-banner measure-banner" id="measureBanner" hidden>
+              <div class="banner-body">
+                <strong id="measureBannerTitle">Afstand meten in kilometers</strong>
+                <p id="measureBannerText">Klik op twee plekken op de kaart om de hemelsbrede afstand te meten.</p>
+              </div>
+              <div class="banner-actions">
+                <button type="button" class="mini-btn" id="measureClearBtn">Wis</button>
+                <button type="button" class="mini-btn mini-btn-close" id="measureCloseBtn" aria-label="Stop met meten">&times;</button>
+              </div>
+            </div>
+
+            <!-- Rechtsboven op de kaart: Noordpijl + Zoomknoppen -->
+            <div class="map-top-right-hud">
+              <div class="north-arrow" title="Noordpijl: boven is het noorden" aria-label="Noorden is boven">
+                <span class="north-letter">N</span>
+                <svg width="20" height="24" viewBox="0 0 20 24" aria-hidden="true">
+                  <polygon points="10,2 15,20 10,16" fill="#0B3D35" />
+                  <polygon points="10,2 5,20 10,16" fill="#FFFFFF" stroke="#0B3D35" stroke-width="1.3" stroke-linejoin="round" />
+                </svg>
+              </div>
+
+              <div class="zoom-stack" role="group" aria-label="Kaart in- en uitzoomen">
+                <button type="button" class="zoom-btn" id="zoomInBtn" title="Inzoomen" aria-label="Inzoomen">+</button>
+                <button type="button" class="zoom-btn" id="zoomOutBtn" title="Uitzoomen" aria-label="Uitzoomen">&minus;</button>
+                <button type="button" class="zoom-btn zoom-btn-reset" id="zoomResetBtn" title="Hele kaart tonen" aria-label="Zoom resetten">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                    <path d="M3 3v5h5"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Linksonder op de kaart: Interactieve schaalstok in kilometers -->
+            <button
+              type="button"
+              class="scale-bar-widget"
+              id="scaleBarWidget"
+              title="Interactieve schaalstok — klik om zelf afstanden in km op de kaart te meten"
+              aria-label="Interactieve schaalstok in kilometers, klik om afstanden te meten"
+            >
+              <div class="scale-bar-top">
+                <span class="scale-ratio" id="scaleRatioText">Schaal ± 1 : 22.000.000</span>
+                <span class="scale-cta" id="scaleCtaText">Klik om te meten</span>
+              </div>
+              <div class="scale-segments" id="scaleSegments" aria-hidden="true">
+                <span class="seg-dark"></span>
+                <span class="seg-light"></span>
+                <span class="seg-dark"></span>
+                <span class="seg-light"></span>
+              </div>
+              <div class="scale-ticks" id="scaleTicks">
+                <span>0</span>
+                <span>250</span>
+                <span>500</span>
+                <span>1.000 km</span>
+              </div>
+            </button>
+
+            <!-- Klikbare Marker Pop-up (dynamisch gepositioneerd binnen kaartpaneel) -->
+            <aside class="marker-popup" id="markerPopup" hidden aria-live="polite" aria-label="Plaatsinformatie">
+              <div class="popup-header">
+                <div>
+                  <span class="popup-badge" id="popupBadge">Plaats</span>
+                  <h2 class="popup-title" id="popupTitle">Sydney</h2>
+                  <p class="popup-subtitle" id="popupSubtitle"></p>
+                </div>
+                <button type="button" class="popup-close" id="popupCloseBtn" aria-label="Sluit pop-up">&times;</button>
+              </div>
+
+              <!-- Landschapsfoto van de plek (klikbaar om te vergroten op het digibord) -->
+              <button type="button" class="popup-photo-btn" id="popupPhotoBtn" title="Klik om de landschapsfoto groot te bekijken">
+                <img id="popupPhotoImg" class="popup-photo-img" src="" alt="" loading="lazy" />
+                <span class="popup-photo-overlay">
+                  <span class="popup-photo-caption" id="popupPhotoCaption"></span>
+                  <span class="popup-photo-zoom" aria-hidden="true">⤢ Vergroot</span>
+                </span>
+              </button>
+
+              <div class="popup-body">
+                <div class="popup-meta-grid">
+                  <div class="popup-meta-item">
+                    <span class="meta-label">Coördinaten</span>
+                    <strong class="meta-mono" id="popupCoords">33,9° ZB · 151,2° OL</strong>
+                    <span class="meta-sub" id="popupTropic"></span>
+                  </div>
+                  <div class="popup-meta-item">
+                    <span class="meta-label">Bevolking &amp; dichtheid</span>
+                    <strong id="popupPop"></strong>
+                    <span class="meta-sub" id="popupDensity"></span>
+                  </div>
+                </div>
+
+                <div class="popup-landscape-box" id="popupLandscapeBox">
+                  <div class="landscape-pill" id="popupLandscapePill">Ingericht landschap</div>
+                  <p id="popupLandscapeExplain"></p>
+                </div>
+
+                <div class="popup-climate-row">
+                  <span class="climate-dot" aria-hidden="true"></span>
+                  <span id="popupRainfall"></span>
+                </div>
+
+                <p class="popup-fact" id="popupFact"></p>
+              </div>
+
+              <div class="popup-footer">
+                <button type="button" class="popup-nav-btn" id="popupPrevBtn">&larr; Vorige plek</button>
+                <span class="popup-counter" id="popupCounter">1 / 6</span>
+                <button type="button" class="popup-nav-btn" id="popupNextBtn">Volgende plek &rarr;</button>
+              </div>
+            </aside>
+          </div>
+
+          <!-- Onderbalk: Live Coördinaten-uitlezer + Snelle plaatsknoppen -->
+          <div class="map-statusbar">
+            <div class="coord-readout" id="coordReadout" aria-live="polite">
+              <span class="coord-dot" aria-hidden="true"></span>
+              <span class="coord-label">Coördinaten:</span>
+              <strong class="coord-value" id="coordValue">Beweeg over de kaart (ZB &amp; OL)</strong>
+              <span class="coord-context" id="coordContext"></span>
+            </div>
+
+            <div class="quick-places" id="quickPlaces" role="group" aria-label="Spring naar belangrijke plek"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RECHTERKOLOM: KAARTLAGEN + LEGENDA + ZIJPANEEL "ONTDEK DE KAART" -->
+      <aside class="side-column" aria-label="Kaartlagen, legenda en opdrachten">
+
+        <!-- KAART 1: KAARTLAGEN & DYNAMISCHE LEGENDA -->
+        <section class="card side-card layers-card" aria-labelledby="layersHeading">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" id="layersHeading">Kaartlagen &amp; Legenda</h2>
+              <p class="card-subtitle">Zet lagen aan of uit en schuif met de transparantie om verbanden te ontdekken.</p>
+            </div>
+          </div>
+
+          <div class="layer-list" id="layerControls">
+            <!-- Laag 1: Landschap & Reliëf -->
+            <div class="layer-item active" data-layer-card="landscape">
+              <label class="layer-toggle">
+                <input type="checkbox" id="chkLandscape" checked />
+                <span class="layer-swatch swatch-landscape" aria-hidden="true"></span>
+                <span class="layer-info">
+                  <span class="layer-name">Landschap &amp; Reliëf</span>
+                  <span class="layer-desc">Outback, Scheidingsgebergte, Reef, natuur vs. ingericht</span>
+                </span>
+              </label>
+              <div class="opacity-row" data-opacity-row="landscape">
+                <label for="opLandscape">Zichtbaarheid</label>
+                <input type="range" id="opLandscape" min="15" max="100" value="92" />
+                <span class="opacity-val" id="opValLandscape">92%</span>
+              </div>
+            </div>
+
+            <!-- Laag 2: Vegetatie & Natuurzones (Bosatlas) -->
+            <div class="layer-item" data-layer-card="vegetation">
+              <label class="layer-toggle">
+                <input type="checkbox" id="chkVegetation" />
+                <span class="layer-swatch swatch-vegetation" aria-hidden="true"></span>
+                <span class="layer-info">
+                  <span class="layer-name">Vegetatie &amp; Natuurzones</span>
+                  <span class="layer-desc">Regenwoud, loofbos, savanne, Mulga, mediterraan &amp; woestijn</span>
+                </span>
+              </label>
+              <div class="opacity-row" data-opacity-row="vegetation" hidden>
+                <label for="opVegetation">Zichtbaarheid</label>
+                <input type="range" id="opVegetation" min="15" max="100" value="92" />
+                <span class="opacity-val" id="opValVegetation">92%</span>
+              </div>
+            </div>
+
+            <!-- Laag 3: Neerslag -->
+            <div class="layer-item" data-layer-card="rainfall">
+              <label class="layer-toggle">
+                <input type="checkbox" id="chkRainfall" />
+                <span class="layer-swatch swatch-rainfall" aria-hidden="true"></span>
+                <span class="layer-info">
+                  <span class="layer-name">Neerslag (mm/jaar)</span>
+                  <span class="layer-desc">Van &lt; 250 mm (woestijnkern) tot &gt; 1.500 mm (Cairns/noordkust)</span>
+                </span>
+              </label>
+              <div class="opacity-row" data-opacity-row="rainfall" hidden>
+                <label for="opRainfall">Zichtbaarheid</label>
+                <input type="range" id="opRainfall" min="15" max="100" value="88" />
+                <span class="opacity-val" id="opValRainfall">88%</span>
+              </div>
+            </div>
+
+            <!-- Laag 4: Bevolkingsdichtheid & Steden -->
+            <div class="layer-item" data-layer-card="population">
+              <label class="layer-toggle">
+                <input type="checkbox" id="chkPopulation" />
+                <span class="layer-swatch swatch-population" aria-hidden="true"></span>
+                <span class="layer-info">
+                  <span class="layer-name">Bevolkingsdichtheid &amp; Steden</span>
+                  <span class="layer-desc">Inwoners per km² (&lt; 1 tot &gt; 50) &amp; grote agglomeraties</span>
+                </span>
+              </label>
+              <div class="opacity-row" data-opacity-row="population" hidden>
+                <label for="opPopulation">Zichtbaarheid</label>
+                <input type="range" id="opPopulation" min="15" max="100" value="85" />
+                <span class="opacity-val" id="opValPopulation">85%</span>
+              </div>
+            </div>
+
+            <!-- Laag 5: Oorspronkelijke bevolking (Aboriginals) -->
+            <div class="layer-item" data-layer-card="aboriginal">
+              <label class="layer-toggle">
+                <input type="checkbox" id="chkAboriginal" />
+                <span class="layer-swatch swatch-aboriginal" aria-hidden="true"></span>
+                <span class="layer-info">
+                  <span class="layer-name">Oorspronkelijke bevolking</span>
+                  <span class="layer-desc">Beschermde gebieden voor Aboriginals (Arnhemland, Outback)</span>
+                </span>
+              </label>
+              <div class="opacity-row" data-opacity-row="aboriginal" hidden>
+                <label for="opAboriginal">Zichtbaarheid</label>
+                <input type="range" id="opAboriginal" min="20" max="100" value="90" />
+                <span class="opacity-val" id="opValAboriginal">90%</span>
+              </div>
+            </div>
+
+            <!-- Laag 6: Coördinatenraster -->
+            <div class="layer-item active" data-layer-card="grid">
+              <label class="layer-toggle">
+                <input type="checkbox" id="chkGrid" checked />
+                <span class="layer-swatch swatch-grid" aria-hidden="true"></span>
+                <span class="layer-info">
+                  <span class="layer-name">Coördinatenraster</span>
+                  <span class="layer-desc">Breedtecirkels (23,5° ZB Steenbokskeerkring) &amp; 115°–155° OL</span>
+                </span>
+              </label>
+              <div class="opacity-row" data-opacity-row="grid">
+                <label for="opGrid">Zichtbaarheid</label>
+                <input type="range" id="opGrid" min="20" max="100" value="85" />
+                <span class="opacity-val" id="opValGrid">85%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Extra kaartdetails -->
+          <div class="extra-toggles">
+            <label class="mini-check">
+              <input type="checkbox" id="chkMarkers" checked />
+              <span>Plekken &amp; steden (11)</span>
+            </label>
+            <label class="mini-check">
+              <input type="checkbox" id="chkWaterways" checked />
+              <span>Rivieren &amp; meren</span>
+            </label>
+            <label class="mini-check">
+              <input type="checkbox" id="chkStates" checked />
+              <span>Deelstaten</span>
+            </label>
+          </div>
+
+          <!-- Dynamische Legenda (toont alleen de actieve kaartlagen) -->
+          <div class="legend-panel" id="dynamicLegend" aria-live="polite"></div>
+        </section>
+
+        <!-- KAART 2: ZIJPANEEL "ONTDEK DE KAART" (3 ANALYSEVRAGEN) -->
+        <section class="card side-card discover-card" aria-labelledby="discoverHeading">
+          <div class="card-head discover-head">
+            <div>
+              <h2 class="card-title" id="discoverHeading">Ontdek de kaart</h2>
+              <p class="card-subtitle">Combineer kaartlagen en beantwoord de 4 analysevragen.</p>
+            </div>
+            <span class="discover-progress" id="discoverProgress">0 / 4</span>
+          </div>
+
+          <div class="question-tabs" id="questionTabs" role="tablist" aria-label="Analysevragen"></div>
+          <div class="question-stage" id="questionStage" aria-live="polite"></div>
+        </section>
+
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <span>Meneer Sijs · Aardrijkskunde 1 havo/vwo · Methode De Geo (H1 Australië) · Bron: OUDF-AK</span>
+      <span>Kleurenblindveilige kaartkleuren · Werkt op laptop, Chromebook, tablet &amp; digibord</span>
+    </div>
+  </footer>
+
+  <!-- Foto-vergroter (Lightbox) voor klassikale bespreking op het digibord -->
+  <div class="photo-lightbox" id="photoLightbox" hidden role="dialog" aria-modal="true" aria-labelledby="lightboxTitle">
+    <div class="lightbox-dialog">
+      <div class="lightbox-head">
+        <div>
+          <span class="lightbox-badge" id="lightboxBadge">Landschap</span>
+          <h2 class="lightbox-title" id="lightboxTitle">Sydney</h2>
+          <p class="lightbox-meta" id="lightboxMeta"></p>
+        </div>
+        <button type="button" class="lightbox-close" id="lightboxCloseBtn" aria-label="Sluit foto">&times;</button>
+      </div>
+      <div class="lightbox-media">
+        <img id="lightboxImg" src="" alt="" />
+      </div>
+      <div class="lightbox-foot">
+        <p id="lightboxCaption"></p>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/geo-data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

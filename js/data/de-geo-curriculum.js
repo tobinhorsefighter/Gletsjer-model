@@ -23,6 +23,20 @@ window.DE_GEO_CURRICULUM = (function () {
       url: 'australie-h1.html',
       ctaLabel: 'Open Oefenmodule'
     },
+    australieKaart: {
+      id: 'australieKaart',
+      type: 'page',
+      badge: 'Thematische kaart',
+      tag: '6 kaartlagen',
+      theme: 'Gebiedskennis & Atlasvaardigheden',
+      difficulty: '1 havo/vwo',
+      title: 'Thematische Kaart van Australië',
+      subtitle: 'Landschap, vegetatie, neerslag, bevolking, Aboriginals & schaalvergelijking',
+      shortDesc: 'Combineer 6 thematische kaartlagen met transparantieschuifjes, sleep Nederland of West-Europa over Australië, meet afstanden, bekijk 11 plekken met foto’s en maak 4 analysevragen.',
+      region: 'Australië · 11 locaties',
+      url: 'australie-kaart/index.html',
+      ctaLabel: 'Open Thematische Kaart'
+    },
     bevolkingsdata: {
       id: 'bevolkingsdata',
       type: 'page',
@@ -79,7 +93,12 @@ window.DE_GEO_CURRICULUM = (function () {
               items: [{ type: 'page', id: 'australieH1' }]
             },
             { id: 'k1-h1-p2', code: '§1.2', title: 'Inzoomen op Sydney', items: [] },
-            { id: 'k1-h1-p3', code: '§1.3', title: 'Australië in de atlas', items: [] },
+            {
+              id: 'k1-h1-p3',
+              code: '§1.3',
+              title: 'Australië in de atlas',
+              items: [{ type: 'page', id: 'australieKaart' }]
+            },
             { id: 'k1-h1-p4', code: '§1.4', title: 'Bronnen: Tijd en afstand in Australië', items: [] }
           ]
         },

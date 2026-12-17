@@ -68,7 +68,36 @@ window.GeoGallery = (function () {
   }
 
   function renderPageResourceCard(res, curriculumBadge) {
-    const graphicSvg = res.id === 'australieH1'
+    const graphicSvg = res.id === 'australieKaart'
+      ? `
+        <svg viewBox="0 0 320 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="320" height="200" fill="#122634" />
+          <g opacity="0.22" stroke="#C9B28A" stroke-width="0.7">
+            <line x1="0" y1="50" x2="320" y2="50" />
+            <line x1="0" y1="100" x2="320" y2="100" stroke="#D96B59" stroke-dasharray="4 3" opacity="0.7" />
+            <line x1="0" y1="150" x2="320" y2="150" />
+            <line x1="80" y1="0" x2="80" y2="200" />
+            <line x1="160" y1="0" x2="160" y2="200" />
+            <line x1="240" y1="0" x2="240" y2="200" />
+          </g>
+          <!-- Australië met thematische lagen (woestijn, kustgroen, koraalrif) -->
+          <path d="M88 74 L122 52 L154 48 L172 64 L196 42 L222 72 L238 110 L228 142 L204 156 L174 148 L150 134 L112 138 L84 128 L78 100 Z" fill="#E6C987" stroke="#F6E6C8" stroke-width="1.3" />
+          <path d="M196 42 L222 72 L238 110 L228 142 L204 156 L192 146 L208 116 L200 76 Z" fill="#2E7D5E" opacity="0.88" />
+          <path d="M84 128 L104 114 L112 138 Z" fill="#2E7D5E" opacity="0.82" />
+          <path d="M214 48 Q242 74 248 104" stroke="#5CE1E6" stroke-width="4" stroke-linecap="round" stroke-dasharray="5 4" opacity="0.85" />
+          <path d="M196 164 L212 162 L208 175 L198 174 Z" fill="#2E7D5E" stroke="#F6E6C8" stroke-width="1" />
+          <!-- Oranje schaalvergelijking (Nederland) over de Outback -->
+          <path d="M148 92 L158 88 L162 98 L154 106 L146 101 Z" fill="#D95F02" stroke="#FAF9F5" stroke-width="1.4" />
+          <!-- Laag-icoon badges linksonder -->
+          <g transform="translate(18, 162)">
+            <rect x="0" y="0" width="14" height="14" rx="3" fill="#2E7D5E" />
+            <rect x="20" y="0" width="14" height="14" rx="3" fill="#4FA3D9" />
+            <rect x="40" y="0" width="14" height="14" rx="3" fill="#9E3B8A" />
+            <rect x="60" y="0" width="14" height="14" rx="3" fill="#D95F02" />
+          </g>
+        </svg>
+      `
+      : res.id === 'australieH1'
       ? `
         <svg viewBox="0 0 320 200" fill="none" xmlns="http://www.w3.org/2000/svg">
           <rect width="320" height="200" fill="#122634" />
