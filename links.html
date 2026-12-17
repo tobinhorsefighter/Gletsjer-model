@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Handige links — Externe Aardrijkskundebronnen · Meneer Sijs</title>
+  <meta name="description" content="Overzicht van handige externe websites voor aardrijkskunde: interactieve kaarten, 3D-modellen, live data, vulkanen, weerkaarten en aardrijkskundespellen." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css?v=20261217k" />
+</head>
+<body>
+  <!-- =====================================================================
+       Bovenste navigatiebalk — identieke atlasheader
+       ===================================================================== -->
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="brand-mark" aria-label="Terug naar het overzicht">
+        <svg class="brand-emblem" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.35" />
+          <ellipse cx="12" cy="12" rx="4.5" ry="9.5" stroke="currentColor" stroke-width="1.15" />
+          <line x1="2.5" y1="12" x2="21.5" y2="12" stroke="currentColor" stroke-width="1.15" />
+          <path d="M4.2 7.5C6.8 8.6 9.3 9.1 12 9.1C14.7 9.1 17.2 8.6 19.8 7.5" stroke="currentColor" stroke-width="1.05" />
+          <path d="M4.2 16.5C6.8 15.4 9.3 14.9 12 14.9C14.7 14.9 17.2 15.4 19.8 16.5" stroke="currentColor" stroke-width="1.05" />
+        </svg>
+        <div class="brand-copy">
+          <span class="brand-name">Meneer Sijs</span>
+          <span class="brand-edition">Digitale Geologie- &amp; Landschapsbibliotheek</span>
+        </div>
+      </a>
+
+      <nav class="site-nav" aria-label="Hoofdnavigatie">
+        <a href="index.html#hoofdstukken" class="nav-link">Hoofdstukken</a>
+        <a href="wereldkaart.html" class="nav-link">Wereldkaart</a>
+        <a href="links.html" class="nav-link is-active" aria-current="page">Handige links</a>
+        <a href="index.html#over" class="nav-link">Verantwoording</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="links-main">
+    <!-- ===================================================================
+         HERO — identiek aan de hoofdpagina (Harold Fisk Mississippi-meanderkaart)
+         =================================================================== -->
+    <section class="hero hero-home" id="hero-section" aria-labelledby="links-hero-title">
+      <div class="hero-photo-backdrop" aria-hidden="true">
+        <img class="hero-photo-img" src="assets/maps/hero-mississippi-fisk.jpg" alt="" />
+        <div class="hero-photo-scrim"></div>
+      </div>
+
+      <div class="hero-inner">
+        <div class="hero-meta-line">
+          <span class="mono-note">Externe bronnen · Aardrijkskunde VO</span>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <span class="mono-note">De Geo · LRN-line</span>
+        </div>
+
+        <h1 class="hero-title" id="links-hero-title">Handige links</h1>
+        <p class="hero-lead">
+          Interactieve kaarten, 3D-animaties, actuele databronnen en aardrijkskundespellen — overzichtelijk per categorie om direct in de les te openen.
+        </p>
+      </div>
+      <span class="hero-map-credit mono-note">Kaart: Harold Fisk (1944), Mississippi River Meander Belt</span>
+    </section>
+
+    <!-- ===================================================================
+         INKLAPBARE CATEGORIEKAARTEN MET COMPACTE LINKRIJEN (ak-oudf.nl stijl)
+         =================================================================== -->
+    <section class="collection-section links-section" aria-labelledby="links-catalog-heading">
+      <div class="section-container links-container">
+        <h2 class="sr-only" id="links-catalog-heading">Externe websites per categorie</h2>
+        <div class="links-accordion-stack" id="links-accordion-stack"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="section-container footer-inner"></div>
+  </footer>
+
+  <script src="js/components/hero-relief.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const CATEGORIES = [
+        {
+          id: 'kaarten-gis',
+          title: 'Interactieve kaarten & GIS',
+          items: [
+            {
+              title: 'The True Size Of...',
+              url: 'https://thetruesize.com/#',
+              description: 'Vergelijk de echte grootte van landen zonder kaartvervorming',
+              cta: 'Open kaart'
+            },
+            {
+              title: 'Windy',
+              url: 'https://www.windy.com/?39.202,2.539,5',
+              description: 'Live interactieve kaart met wind, neerslag, temperatuur en stormen',
+              cta: 'Open kaart'
+            },
+            {
+              title: 'Meteoblue Klimaatdiagrammen',
+              url: 'https://www.meteoblue.com/products/cityclimate',
+              description: 'Klimaatdiagrammen en gemiddeld weer voor steden wereldwijd',
+              cta: 'Open website'
+            },
+            {
+              title: 'Topotijdreis',
+              url: 'https://www.topotijdreis.nl',
+              description: '200 jaar topografische kaarten van Nederland door de tijd heen',
+              cta: 'Open kaart'
+            },
+            {
+              title: 'Overstroom ik?',
+              url: 'https://overstroomik.nl/',
+              description: 'Bekijk per postcode hoe hoog het water kan komen bij een overstroming',
+              cta: 'Open kaart'
+            },
+            {
+              title: 'Klimaateffectatlas',
+              url: 'https://www.klimaateffectatlas.nl',
+              description: 'Kaarten van Nederland voor hitte, droogte en wateroverlast',
+              cta: 'Open kaart'
+            },
+            {
+              title: 'Atlas Leefomgeving',
+              url: 'https://www.atlasleefomgeving.nl',
+              description: 'Luchtkwaliteit, geluid en natuur rond je eigen woonplaats',
+              cta: 'Open kaart'
+            }
+          ]
+        },
+        {
+          id: 'modellen-animaties',
+          title: '3D-modellen & live animaties',
+          items: [
+            {
+              title: 'Interactive Explainers (Animaties)',
+              url: 'https://interactiveexplainers.com/animaties.html',
+              description: 'Geanimeerde grafieken over bevolking, geboorte- en sterftecijfers',
+              cta: 'Open animatie'
+            },
+            {
+              title: 'Earth Nullschool',
+              url: 'https://earth.nullschool.net',
+              description: 'Live 3D-aardbol met actuele wereldwijde wind- en zeestromingen',
+              cta: 'Open 3D-kaart'
+            },
+            {
+              title: 'Ancient Earth Globe',
+              url: 'https://dinosaurpictures.org/ancient-earth',
+              description: 'Draaibare 3D-aardbol tot 750 miljoen jaar terug in de tijd (platentektoniek)',
+              cta: 'Open 3D-kaart'
+            },
+            {
+              title: 'Google Earth',
+              url: 'https://earth.google.com',
+              description: 'Verken landschappen, vulkanen en steden wereldwijd in 3D',
+              cta: 'Open 3D-kaart'
+            },
+            {
+              title: 'USGS Live Aardbevingen',
+              url: 'https://earthquake.usgs.gov/earthquakes/map/',
+              description: 'Live wereldkaart met alle recente aardbevingen op aarde',
+              cta: 'Open kaart'
+            },
+            {
+              title: 'Ventusky',
+              url: 'https://www.ventusky.com',
+              description: 'Geanimeerde live weerkaart voor wind, neerslag en luchtdruk',
+              cta: 'Open kaart'
+            }
+          ]
+        },
+        {
+          id: 'links-data',
+          title: 'Handige aardrijkskunde-links & data',
+          items: [
+            {
+              title: 'NOS op 3: 8 miljard mensen',
+              url: 'https://app.nos.nl/op3/8-miljard-mensen/#/',
+              description: 'Interactief verhaal over de groei en verdeling van de wereldbevolking',
+              cta: 'Open verhaal'
+            },
+            {
+              title: 'The World Counts — Wereldbevolking',
+              url: 'https://www.theworldcounts.com/humanity/populations/world-population',
+              description: 'Live teller van de wereldbevolking, geboortes en sterftes',
+              cta: 'Open website'
+            },
+            {
+              title: 'The World Bank',
+              url: 'https://www.worldbank.org/ext/en/home',
+              description: 'Internationale cijfers en rapporten over welvaart, economie en ontwikkeling',
+              cta: 'Open website'
+            },
+            {
+              title: 'World Bank Data (BBP: China, NL & VS)',
+              url: 'https://data.worldbank.org/indicator/NY.GDP.MKTP.KN?end=2021&locations=CN-NL-US&start=1960&view=chart&year=2010',
+              description: 'Economische groei van China, Nederland en de VS vanaf 1960',
+              cta: 'Open grafiek'
+            },
+            {
+              title: 'OpenFactBook',
+              url: 'https://openfactbook.org/',
+              description: 'Uitgebreide landenfeiten, kaarten en statistieken van over de hele wereld',
+              cta: 'Open website'
+            },
+            {
+              title: 'Gapminder (& Dollar Street)',
+              url: 'https://www.gapminder.org',
+              description: 'Wereldstatistieken en foto’s van echte gezinnen op inkomensniveau',
+              cta: 'Open website'
+            },
+            {
+              title: 'De Geobronnen',
+              url: 'https://geobronnen.com',
+              description: 'Actueel aardrijkskundenieuws, bronnen en uitleg voor het VO',
+              cta: 'Open website'
+            },
+            {
+              title: 'Global Volcanism Program',
+              url: 'https://volcano.si.edu/',
+              description: 'Overzicht van alle actieve vulkanen en uitbarstingen wereldwijd',
+              cta: 'Open website'
+            }
+          ]
+        },
+        {
+          id: 'spellen',
+          title: 'Aardrijkskunde-spellen',
+          items: [
+            {
+              title: 'WorldGuessr',
+              url: 'https://www.worldguessr.com/',
+              description: 'Gratis Street View-raadspel: ontdek waar ter wereld je bent gedropt',
+              cta: 'Speel spel'
+            },
+            {
+              title: 'GeoGuessr',
+              url: 'https://www.geoguessr.com/',
+              description: 'Het bekende Street View-aardrijkskundespel',
+              cta: 'Speel spel'
+            },
+            {
+              title: 'GeoHints',
+              url: 'https://geohints.com/',
+              description: 'Herken landen aan verkeersborden, kentekens, paaltjes en landschap (tips bij GeoGuessr)',
+              cta: 'Open website'
+            },
+            {
+              title: 'Worldle',
+              url: 'https://worldle.teuteuf.fr/',
+              description: 'Raad elke dag een land aan de hand van de omtrek en afstand',
+              cta: 'Speel spel'
+            },
+            {
+              title: 'GeoSlice',
+              url: 'https://geoslice.net/#',
+              description: 'Verdeel landen en continenten zo precies mogelijk in gelijke bevolkingshelften',
+              cta: 'Speel spel'
+            },
+            {
+              title: 'Seterra Topografie',
+              url: 'https://www.seterra.com',
+              description: 'Oefen landen, hoofdsteden, rivieren en gebergten met kaartquizzen',
+              cta: 'Speel spel'
+            }
+          ]
+        }
+      ];
+
+      const openState = {};
+      CATEGORIES.forEach((c) => { openState[c.id] = false; });
+
+      const stackEl = document.getElementById('links-accordion-stack');
+
+      function render() {
+        stackEl.innerHTML = CATEGORIES.map((cat) => {
+          const isOpen = !!openState[cat.id];
+          const items = cat.items;
+          return `
+            <section class="links-acc-card ${isOpen ? 'is-open' : ''}" data-acc-id="${cat.id}">
+              <button type="button" class="links-acc-head" data-acc-toggle="${cat.id}" aria-expanded="${isOpen}" aria-controls="panel-${cat.id}">
+                <span class="links-acc-title">${cat.title}</span>
+                <span class="links-acc-right">
+                  <span class="links-acc-pill">${items.length} ${items.length === 1 ? 'onderdeel' : 'onderdelen'}</span>
+                  <svg class="links-acc-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </span>
+              </button>
+
+              <div class="links-acc-body ${isOpen ? '' : 'is-hidden'}" id="panel-${cat.id}">
+                <div class="links-row-list">
+                  ${items.map((item) => `
+                    <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="link-row-item">
+                      <div class="link-row-copy">
+                        <span class="link-row-title">${item.title}</span>
+                        <span class="link-row-desc">${item.description}</span>
+                      </div>
+                      <div class="link-row-action">
+                        <span class="link-row-btn">${item.cta}</span>
+                        <span class="link-row-arrow" aria-hidden="true">↗</span>
+                      </div>
+                    </a>
+                  `).join('')}
+                </div>
+              </div>
+            </section>
+          `;
+        }).join('');
+
+        stackEl.querySelectorAll('[data-acc-toggle]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.accToggle;
+            openState[id] = !openState[id];
+            render();
+          });
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        if (window.GeoHeroRelief && typeof window.GeoHeroRelief.init === 'function') {
+          window.GeoHeroRelief.init();
+        }
+        render();
+      });
+    })();
+  </script>
+</body>
+</html>
