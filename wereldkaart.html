@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Interactieve Wereldkaart — Reliëf, Plaatgrenzen, Klimaatzones &amp; Hoogteprofiel · Meneer Sijs</title>
-  <meta name="description" content="Losse interactieve Bosatlas-wereldkaart voor in de aardrijkskundeles: schakel tussen OSM/DEM-reliëf, tektonische plaatgrenzen, Köppen-Geiger klimaatzones en hoogteprofielen." />
+  <title>Interactieve Wereldkaart — Kaartlagen voor Aardrijkskunde · Meneer Sijs</title>
+  <meta name="description" content="Losse interactieve Bosatlas-wereldkaart voor in de aardrijkskundeles met kaartlagen voor reliëf, klimaatzones, bevolkingsdichtheid, plaatgrenzen, belangrijke rivieren, gebergten, breedtegraden, landennamen, hoofdsteden en hoogteprofiel." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=20261217i" />
+  <link rel="stylesheet" href="css/styles.css?v=20261218c" />
 </head>
 <body class="wm-page-body">
   <!-- =====================================================================
@@ -33,7 +33,6 @@
       <nav class="site-nav" aria-label="Hoofdnavigatie">
         <a href="index.html#hoofdstukken" class="nav-link">Hoofdstukken</a>
         <a href="wereldkaart.html" class="nav-link is-active" aria-current="page">Wereldkaart</a>
-        <a href="links.html" class="nav-link">Handige links</a>
         <a href="index.html#over" class="nav-link">Verantwoording</a>
       </nav>
     </div>
@@ -41,7 +40,7 @@
 
   <main class="wm-main">
     <!-- ===================================================================
-         STANDALONE INTERACTIEVE WERELDKAART — schermvullend voor de les
+         STANDALONE INTERACTIEVE WERELDKAART — schermvullend met kaartlagenmenu
          =================================================================== -->
     <section class="atlas-section wm-section" id="wereldkaart-sectie" aria-labelledby="map-section-heading">
       <div class="section-container wm-container">
@@ -52,14 +51,138 @@
               <a href="index.html" class="mono-note pop-back-para-link">← Overzicht</a>
             </div>
 
-            <!-- Kaartlagen aan/uit -->
-            <div class="map-layer-controls wm-layer-controls" role="group" aria-label="Kaartlagen">
-              <span class="control-label">Kaartlagen</span>
-              <button type="button" class="layer-chip is-active" data-map-layer="relief" aria-pressed="true">Reliëf</button>
-              <button type="button" class="layer-chip is-active" data-map-layer="plates" aria-pressed="true">Plaatgrenzen</button>
-              <button type="button" class="layer-chip" data-map-layer="climate" aria-pressed="false">Klimaatzones</button>
-              <button type="button" class="layer-chip" data-map-layer="latitudes" aria-pressed="false">Breedtegraden</button>
-              <button type="button" class="layer-chip" id="btn-toggle-profile" aria-pressed="false">Hoogteprofiel</button>
+            <!-- Actieve lagen + Uitklapbaar Kaartlagen-menu -->
+            <div class="wm-layers-bar">
+              <div class="wm-active-pills" id="wm-active-pills" aria-label="Actieve kaartlagen"></div>
+
+              <div class="wm-layers-menu-wrap" id="wm-layers-menu-wrap">
+                <button type="button" class="wm-layers-trigger" id="btn-layers-menu" aria-expanded="false" aria-controls="wm-layers-popover">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                    <polyline points="2 12 12 17 22 12"></polyline>
+                    <polyline points="2 17 12 22 22 17"></polyline>
+                  </svg>
+                  <span>Kaartlagen</span>
+                  <span class="wm-layers-badge" id="wm-layers-count">2</span>
+                  <svg class="wm-layers-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+
+                <div class="wm-layers-popover is-hidden" id="wm-layers-popover" role="dialog" aria-label="Kies kaartlagen">
+                  <div class="wm-popover-cols">
+                    <!-- Kolom 1: Thematische ondergrond + Fysische kaartlagen -->
+                    <div class="wm-popover-col">
+                      <div class="wm-menu-group">
+                        <div class="wm-menu-heading">Thematische kaart <span class="wm-menu-hint">(kies 1)</span></div>
+                        <button type="button" class="wm-menu-item is-radio is-active" data-map-layer="relief" aria-pressed="true">
+                          <span class="wm-menu-indicator" aria-hidden="true"></span>
+                          <span class="wm-menu-text">
+                            <span class="wm-menu-label">Reliëf &amp; hoogte</span>
+                            <span class="wm-menu-desc">OSM / DEM-hoogteligging &amp; zeebodem</span>
+                          </span>
+                        </button>
+                        <button type="button" class="wm-menu-item is-radio" data-map-layer="climate" aria-pressed="false">
+                          <span class="wm-menu-indicator" aria-hidden="true"></span>
+                          <span class="wm-menu-text">
+                            <span class="wm-menu-label">Klimaatzones</span>
+                            <span class="wm-menu-desc">Köppen-Geiger (1991–2020)</span>
+                          </span>
+                        </button>
+                        <button type="button" class="wm-menu-item is-radio" data-map-layer="density" aria-pressed="false">
+                          <span class="wm-menu-indicator" aria-hidden="true"></span>
+                          <span class="wm-menu-text">
+                            <span class="wm-menu-label">Bevolkingsdichtheid</span>
+                            <span class="wm-menu-desc">Inwoners per km² per land</span>
+                          </span>
+                        </button>
+                        <button type="button" class="wm-menu-item is-radio" id="btn-base-none" aria-pressed="false">
+                          <span class="wm-menu-indicator" aria-hidden="true"></span>
+                          <span class="wm-menu-text">
+                            <span class="wm-menu-label">Alleen basiskaart</span>
+                            <span class="wm-menu-desc">Rustige ondergrond voor topografie</span>
+                          </span>
+                        </button>
+                      </div>
+
+                      <div class="wm-menu-group">
+                        <div class="wm-menu-heading">Topografie &amp; plaatsen</div>
+                        <button type="button" class="wm-menu-item" data-map-layer="countries" aria-pressed="false">
+                          <span class="wm-menu-indicator" aria-hidden="true"></span>
+                          <span class="wm-menu-text">
+                            <span class="wm-menu-label">Landennamen</span>
+                            <span class="wm-menu-desc">Alle landen (meer namen bij inzoomen)</span>
+                          </span>
+                        </button>
+                        <button type="button" class="wm-menu-item" data-map-layer="capitals" aria-pressed="false">
+                          <span class="wm-menu-indicator" aria-hidden="true"></span>
+                          <span class="wm-menu-text">
+                            <span class="wm-menu-label">Hoofdsteden</span>
+                            <span class="wm-menu-desc">Hoofdsteden van landen ◉ (zoomt mee)</span>
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- Kolom 2: Fysische aardrijkskunde & meten -->
+                    <div class="wm-popover-col">
+                      <div class="wm-menu-group">
+                        <div class="wm-menu-heading">Fysische aardrijkskunde</div>
+                        <button type="button" class="wm-menu-item is-active" data-map-layer="plates" aria-pressed="true">
+                          <span class="wm-menu-indicator" aria-hidden="true"></span>
+                          <span class="wm-menu-text">
+                            <span class="wm-menu-label">Plaatgrenzen</span>
+                            <span class="wm-menu-desc">15 aardplaten &amp; breuklijnen (PB2002)</span>
+                          </span>
+                        </button>
+                        <button type="button" class="wm-menu-item" data-map-layer="rivers" aria-pressed="false">
+                          <span class="wm-menu-indicator" aria-hidden="true"></span>
+                          <span class="wm-menu-text">
+                            <span class="wm-menu-label">Belangrijke rivieren</span>
+                            <span class="wm-menu-desc">Grote rivierstelsels met riviernamen</span>
+                          </span>
+                        </button>
+                        <button type="button" class="wm-menu-item" data-map-layer="mountains" aria-pressed="false">
+                          <span class="wm-menu-indicator" aria-hidden="true"></span>
+                          <span class="wm-menu-text">
+                            <span class="wm-menu-label">Gebergten &amp; toppen</span>
+                            <span class="wm-menu-desc">Grote gebergten &amp; hoogste pieken ▲</span>
+                          </span>
+                        </button>
+                        <button type="button" class="wm-menu-item" data-map-layer="latitudes" aria-pressed="false">
+                          <span class="wm-menu-indicator" aria-hidden="true"></span>
+                          <span class="wm-menu-text">
+                            <span class="wm-menu-label">Breedtegraden</span>
+                            <span class="wm-menu-desc">Evenaar, keerkringen, poolcirkels &amp; 30°/60°</span>
+                          </span>
+                        </button>
+                      </div>
+
+                      <div class="wm-menu-group">
+                        <div class="wm-menu-heading">Meten &amp; doorsnede</div>
+                        <button type="button" class="wm-menu-item" id="btn-toggle-profile" aria-pressed="false">
+                          <span class="wm-menu-indicator" aria-hidden="true"></span>
+                          <span class="wm-menu-text">
+                            <span class="wm-menu-label">Hoogteprofiel</span>
+                            <span class="wm-menu-desc">Interactieve dwarsdoorsnede A → B</span>
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Snelle les-presets -->
+                  <div class="wm-popover-presets">
+                    <span class="mono-note wm-preset-label">Snelkeuze</span>
+                    <div class="wm-preset-btns">
+                      <button type="button" class="wm-preset-chip" data-map-preset="fysisch">Reliëf &amp; platen</button>
+                      <button type="button" class="wm-preset-chip" data-map-preset="klimaat">Klimaat &amp; breedte</button>
+                      <button type="button" class="wm-preset-chip" data-map-preset="topografie">Topografie</button>
+                      <button type="button" class="wm-preset-chip" data-map-preset="bevolking">Bevolking</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -133,11 +256,25 @@
               </div>
             </div>
 
+            <!-- Dynamische legenda voor bevolkingsdichtheid -->
+            <div class="climate-legend-panel wm-legend-panel is-hidden" id="density-legend-panel" aria-live="polite">
+              <div class="climate-legend-header">
+                <span class="climate-legend-title">Legenda bevolkingsdichtheid (inwoners per km² · UN / World Bank)</span>
+                <button type="button" class="climate-legend-reset is-hidden" id="btn-density-reset">Toon alle klassen</button>
+              </div>
+              <div class="climate-legend-grid density-legend-grid" id="density-legend-grid"></div>
+              <div class="climate-legend-detail" id="density-legend-detail">
+                <span class="climate-detail-swatch" id="density-detail-swatch"></span>
+                <p class="climate-legend-info" id="density-legend-info">Klik op een dichtheidsklasse om alleen landen in die categorie op de wereldkaart uit te lichten.</p>
+              </div>
+            </div>
+
             <div class="map-footer-bar">
               <span class="mono-note" id="map-projection-note">Hoogtedata: OpenStreetMap / Terrarium DEM · Beweeg over de kaart voor hoogte in meters</span>
               <div class="map-legend">
                 <span class="legend-entry"><span class="legend-swatch swatch-plate"></span>Plaatgrens</span>
                 <span class="legend-entry"><span class="legend-swatch swatch-river"></span>Rivier / meer</span>
+                <span class="legend-entry"><span class="legend-swatch swatch-capital"></span>Hoofdstad</span>
               </div>
             </div>
           </div>
@@ -149,7 +286,9 @@
   <!-- Data & interactieve wereldkaartmodule -->
   <script src="js/data/models-data.js?v=20261216a"></script>
   <script src="js/data/world-geo.js"></script>
-  <script src="js/components/world-map.js?v=20261217g"></script>
-  <script src="js/pages/world-map-page.js?v=20261217g"></script>
+  <script src="js/data/world-countries-iso.js"></script>
+  <script src="js/data/world-atlas-layers.js?v=20261218c"></script>
+  <script src="js/components/world-map.js?v=20261218c"></script>
+  <script src="js/pages/world-map-page.js?v=20261218b"></script>
 </body>
 </html>

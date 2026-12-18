@@ -135,12 +135,12 @@ window.GeoWorldMap = (function () {
 
   // Iconic mountain peaks (exact OpenStreetMap coordinates & ele=* values)
   const OSM_PEAKS = [
-    { name: 'Mount Everest 8.849 m', lon: 86.925, lat: 27.988, dx: 4, dy: 2 },
-    { name: 'Aconcagua 6.961 m', lon: -70.011, lat: -32.653, dx: 4, dy: 2 },
-    { name: 'Denali 6.190 m', lon: -151.007, lat: 63.069, dx: 4, dy: 2 },
-    { name: 'Kilimanjaro 5.895 m', lon: 37.355, lat: -3.067, dx: 4, dy: 2 },
-    { name: 'Elbroes 5.642 m', lon: 42.445, lat: 43.35, dx: 4, dy: -2 },
-    { name: 'Mont Blanc 4.808 m', lon: 6.865, lat: 45.832, dx: 4, dy: 7, anchor: 'start' }
+    { name: 'Mount Everest 8.849 m', lon: 86.925, lat: 27.988, pos: 'top-right' },
+    { name: 'Aconcagua 6.961 m', lon: -70.011, lat: -32.653, pos: 'top-right' },
+    { name: 'Denali 6.190 m', lon: -151.007, lat: 63.069, pos: 'right' },
+    { name: 'Kilimanjaro 5.895 m', lon: 37.355, lat: -3.067, pos: 'bottom-right' },
+    { name: 'Elbroes 5.642 m', lon: 42.445, lat: 43.35, pos: 'top-right' },
+    { name: 'Mont Blanc 4.808 m', lon: 6.865, lat: 45.832, pos: 'bottom-right' }
   ];
 
   // Exact 30 Köppen-Geiger class codes from GloH2O – Beck et al. (2023) legend.txt
@@ -306,6 +306,55 @@ window.GeoWorldMap = (function () {
     return 1 - Math.pow(1 - t, 3);
   }
 
+  // Compute bounding box & center of the largest ring in a Natural Earth SVG path
+  function computeMainlandStats(d) {
+    if (!d) return { cx: 500, cy: 250, area: 0, minX: 0, maxX: 0, minY: 0, maxY: 0 };
+    const subpaths = d.split('M').filter(Boolean);
+    let best = null;
+    let allMinX = Infinity, allMaxX = -Infinity, allMinY = Infinity, allMaxY = -Infinity;
+
+    for (let s = 0; s < subpaths.length; s++) {
+      const nums = subpaths[s].match(/-?\d+(?:\.\d+)?/g);
+      if (!nums || nums.length < 4) continue;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      let sumX = 0, sumY = 0, count = 0;
+      for (let i = 0; i + 1 < nums.length; i += 2) {
+        const x = parseFloat(nums[i]);
+        const y = parseFloat(nums[i + 1]);
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+        if (x < allMinX) allMinX = x;
+        if (x > allMaxX) allMaxX = x;
+        if (y < allMinY) allMinY = y;
+        if (y > allMaxY) allMaxY = y;
+        sumX += x;
+        sumY += y;
+        count++;
+      }
+      const area = (maxX - minX) * (maxY - minY);
+      if (!best || area > best.area) {
+        best = {
+          cx: count > 0 ? (sumX / count) * 0.4 + ((minX + maxX) / 2) * 0.6 : (minX + maxX) / 2,
+          cy: count > 0 ? (sumY / count) * 0.4 + ((minY + maxY) / 2) * 0.6 : (minY + maxY) / 2,
+          area
+        };
+      }
+    }
+
+    if (!best) return { cx: 500, cy: 250, area: 0, minX: 0, maxX: 0, minY: 0, maxY: 0 };
+    return {
+      cx: best.cx,
+      cy: best.cy,
+      area: best.area,
+      minX: allMinX,
+      maxX: allMaxX,
+      minY: allMinY,
+      maxY: allMaxY
+    };
+  }
+
   function init(onOpenModel, options = {}) {
     const container = document.getElementById('world-map-container');
     const tabsEl = document.getElementById('continent-tabs');
@@ -328,6 +377,12 @@ window.GeoWorldMap = (function () {
     const reliefDetailSwatch = document.getElementById('relief-detail-swatch');
     const reliefResetBtn = document.getElementById('btn-relief-reset');
 
+    const densityLegendPanel = document.getElementById('density-legend-panel');
+    const densityLegendGrid = document.getElementById('density-legend-grid');
+    const densityLegendInfo = document.getElementById('density-legend-info');
+    const densityDetailSwatch = document.getElementById('density-detail-swatch');
+    const densityResetBtn = document.getElementById('btn-density-reset');
+
     const profileToggleBtn = document.getElementById('btn-toggle-profile');
     const profilePanel = document.getElementById('elevation-profile-panel');
     const profilePresetsWrap = document.getElementById('profile-presets');
@@ -346,20 +401,29 @@ window.GeoWorldMap = (function () {
     const worldPaths = window.GEO_WORLD_PATHS;
     const worldHydro = window.GEO_WORLD_HYDRO || { lakes: [], rivers: [] };
     const worldPlates = window.GEO_WORLD_PLATES || [];
+    const countriesIso = window.GEO_COUNTRIES_ISO || [];
+    const atlasLayers = window.GEO_ATLAS_LAYERS || null;
 
     let activeContinentId = 'all';
     let currentViewBox = [0, 0, 1000, 500];
     let zoomRaf = null;
     let lockedClimateId = null;
     let lockedReliefId = null;
+    let lockedDensityId = null;
     let currentClimateFocusId = null;
     let currentReliefFocusId = null;
+    let currentDensityFocusId = null;
     let suppressNextClick = false;
     const activeLayers = {
       relief: true,
-      plates: true,
       climate: false,
-      latitudes: false
+      density: false,
+      plates: true,
+      rivers: false,
+      mountains: false,
+      latitudes: false,
+      countries: false,
+      capitals: false
     };
 
     // DEM & Beck 2023 Climate pixel lookup states (loaded asynchronously from assets/maps/)
@@ -398,15 +462,21 @@ window.GeoWorldMap = (function () {
         continentId: activeContinentId,
         layers: {
           relief: activeLayers.relief,
-          plates: activeLayers.plates,
           climate: activeLayers.climate,
+          density: activeLayers.density,
+          plates: activeLayers.plates,
+          rivers: activeLayers.rivers,
+          mountains: activeLayers.mountains,
           latitudes: activeLayers.latitudes,
+          countries: activeLayers.countries,
+          capitals: activeLayers.capitals,
           profile: profileState.active
         },
         profilePreset: profileState.presetKey,
         profileLabel: profileState.label,
         focusedReliefId: currentReliefFocusId,
-        focusedClimateId: currentClimateFocusId
+        focusedClimateId: currentClimateFocusId,
+        focusedDensityId: currentDensityFocusId
       };
     }
 
@@ -514,11 +584,16 @@ window.GeoWorldMap = (function () {
     // Iconic mountain peaks ▲ (OSM elevations)
     const peaksMarkup = OSM_PEAKS.map((p) => {
       const [px, py] = proj(p.lon, p.lat);
-      const anchor = p.anchor || 'start';
+      let dx = '0.72em';
+      let dy = '0.32em';
+      let anchor = 'start';
+      if (p.pos === 'top-right') { dx = '0.68em'; dy = '-0.35em'; }
+      else if (p.pos === 'bottom-right') { dx = '0.68em'; dy = '0.95em'; }
+      else if (p.pos === 'left') { dx = '-0.72em'; dy = '0.32em'; anchor = 'end'; }
       return `
-        <g class="bosatlas-peak">
-          <polygon points="${px.toFixed(1)},${(py - 2.6).toFixed(1)} ${(px - 2.2).toFixed(1)},${(py + 1.5).toFixed(1)} ${(px + 2.2).toFixed(1)},${(py + 1.5).toFixed(1)}" fill="#3A2012" stroke="#FAF9F5" stroke-width="0.45" />
-          <text class="bosatlas-peak-label" x="${(px + (p.dx || 4)).toFixed(1)}" y="${(py + (p.dy || 2)).toFixed(1)}" text-anchor="${anchor}">${p.name}</text>
+        <g class="bosatlas-peak" transform="translate(${px.toFixed(1)}, ${py.toFixed(1)})">
+          <polygon class="bosatlas-peak-tri" points="0,-2.4 -2.0,1.4 2.0,1.4" fill="#3A2012" stroke="#FAF9F5" stroke-width="0.45" />
+          <text class="bosatlas-peak-label" x="0" y="0" dx="${dx}" dy="${dy}" text-anchor="${anchor}">${p.name}</text>
         </g>
       `;
     }).join('');
@@ -561,6 +636,113 @@ window.GeoWorldMap = (function () {
 
     const allLandCombinedMarkup = allLandPaths.map((d) => `<path d="${d}" />`).join('');
 
+    // ========================================================================
+    // Extra kaartlagen (alleen opgebouwd wanneer world-atlas-layers.js geladen is)
+    // ========================================================================
+    let densityPathsMarkup = '';
+    let countryLabelsMarkup = '';
+    let capitalsMarkup = '';
+    let majorRiversMarkup = '';
+    let mountainRangesMarkup = '';
+    const countryHitList = [];
+
+    if (atlasLayers && countriesIso.length > 0) {
+      const overrides = atlasLayers.COUNTRY_OVERRIDES || {};
+      const densityByIso = atlasLayers.DENSITY_BY_ISO3 || {};
+
+      const densityParts = [];
+      const labelParts = [];
+
+      countriesIso.forEach((c) => {
+        const stats = computeMainlandStats(c.d);
+        const ov = overrides[c.iso3] || null;
+        const val = Object.prototype.hasOwnProperty.call(densityByIso, c.iso3) ? densityByIso[c.iso3] : null;
+        const dClass = atlasLayers.getDensityClass(val);
+        const fillColor = dClass ? dClass.color : '#DFD9C9';
+        const classId = dClass ? dClass.id : 'none';
+        const displayName = (ov && ov.label) ? ov.label : c.name;
+
+        densityParts.push(
+          `<path class="density-country" data-iso3="${c.iso3}" data-density-class="${classId}" d="${c.d}" fill="${fillColor}" />`
+        );
+
+        let lx = stats.cx;
+        let ly = stats.cy;
+        if (ov && typeof ov.lon === 'number' && typeof ov.lat === 'number') {
+          const pt = proj(ov.lon, ov.lat);
+          lx = pt[0];
+          ly = pt[1];
+        }
+        const tier = ov && ov.tier ? ov.tier : (stats.area > 340 ? 2 : 3);
+        labelParts.push(
+          `<text class="country-name-label tier-${tier}" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle">${displayName}</text>`
+        );
+
+        countryHitList.push({
+          iso3: c.iso3,
+          name: displayName,
+          fullName: c.name,
+          density: val,
+          densityClass: dClass,
+          minX: stats.minX,
+          maxX: stats.maxX,
+          minY: stats.minY,
+          maxY: stats.maxY,
+          d: c.d,
+          path2d: null
+        });
+      });
+
+      densityPathsMarkup = densityParts.join('');
+      countryLabelsMarkup = labelParts.join('');
+    }
+
+    if (atlasLayers && Array.isArray(atlasLayers.CAPITALS)) {
+      capitalsMarkup = atlasLayers.CAPITALS.map((cap) => {
+        const [cx, cy] = proj(cap.lon, cap.lat);
+        let dx = '0.65em';
+        let dy = '0.32em';
+        let anchor = 'start';
+        if (cap.pos === 'left') {
+          dx = '-0.65em';
+          dy = '0.32em';
+          anchor = 'end';
+        } else if (cap.pos === 'top') {
+          dx = '0';
+          dy = '-0.78em';
+          anchor = 'middle';
+        } else if (cap.pos === 'bottom') {
+          dx = '0';
+          dy = '1.35em';
+          anchor = 'middle';
+        }
+        return `
+          <g class="capital-item tier-${cap.tier}" data-capital="${cap.name}" data-country="${cap.country}">
+            <circle class="capital-halo" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="2.6" />
+            <circle class="capital-dot" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="1.75" />
+            <circle class="capital-core" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="0.65" />
+            <text class="capital-label" x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" dx="${dx}" dy="${dy}" text-anchor="${anchor}">${cap.name}</text>
+          </g>
+        `;
+      }).join('');
+    }
+
+    if (atlasLayers && Array.isArray(atlasLayers.MAJOR_RIVERS)) {
+      majorRiversMarkup = atlasLayers.MAJOR_RIVERS.map((rv) => {
+        const [rx, ry] = proj(rv.lon, rv.lat);
+        const transform = rv.rot ? ` transform="rotate(${rv.rot} ${rx.toFixed(1)} ${ry.toFixed(1)})"` : '';
+        return `<text class="river-name-label tier-${rv.tier}" x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" text-anchor="middle"${transform}>${rv.name}</text>`;
+      }).join('');
+    }
+
+    if (atlasLayers && Array.isArray(atlasLayers.MOUNTAIN_RANGES)) {
+      mountainRangesMarkup = atlasLayers.MOUNTAIN_RANGES.map((mr) => {
+        const [mx, my] = proj(mr.lon, mr.lat);
+        const transform = mr.rot ? ` transform="rotate(${mr.rot} ${mx.toFixed(1)} ${my.toFixed(1)})"` : '';
+        return `<text class="mountain-range-label tier-${mr.tier}" x="${mx.toFixed(1)}" y="${my.toFixed(1)}" text-anchor="middle"${transform}>${mr.name}</text>`;
+      }).join('');
+    }
+
     container.innerHTML = `
       <svg class="world-svg" id="world-svg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Bosatlas-wereldkaart met echt OSM/DEM-hoogteprofiel, plaatgrenzen en klimaatzones">
         <defs>
@@ -595,8 +777,7 @@ window.GeoWorldMap = (function () {
             <image class="relief-raster-full" href="assets/maps/world-relief-osm.png" x="0" y="0" width="1000" height="500" preserveAspectRatio="none" />
             <image class="relief-raster-isolated" id="relief-isolated-img" href="" x="0" y="0" width="1000" height="500" preserveAspectRatio="none" />
           </g>
-          <!-- Bergtoppen ▲ (OSM coördinaten & hoogten) -->
-          <g class="relief-detail-accents">${peaksMarkup}</g>
+          ${!atlasLayers ? `<!-- Bergtoppen ▲ (op hoofdpagina zonder aparte bergtoppen-laag) --><g class="relief-detail-accents">${peaksMarkup}</g>` : ''}
         </g>
 
         <!-- Kaartlaag 2: Echte GloH2O – Beck et al. (2023) Köppen-Geiger klimaatzones (niet-overlappend, strak geclipt op kustlijnen) -->
@@ -608,9 +789,15 @@ window.GeoWorldMap = (function () {
           </g>
         </g>
 
+        <!-- Kaartlaag 3: Bevolkingsdichtheid choropleet (inwoners per km² per land) -->
+        ${densityPathsMarkup ? `
+        <g class="map-layer-group is-layer-hidden" data-layer-group="density" id="density-layer-group" pointer-events="none">
+          ${densityPathsMarkup}
+        </g>` : ''}
+
         <!-- Bosatlas hydrografie: echte Natural Earth rivieren & meren + subtiele landsgrenzen & scherpe kustlijnen -->
         <g pointer-events="none">
-          <g fill="none" stroke="#3F5247" stroke-width="0.34" opacity="0.42">
+          <g class="base-country-borders" fill="none" stroke="#3F5247" stroke-width="0.34" opacity="0.42">
             ${allLandCombinedMarkup}
           </g>
           <g fill="none" stroke="#3A83AE" stroke-width="0.65" stroke-linecap="round" stroke-linejoin="round" opacity="0.82">
@@ -627,7 +814,29 @@ window.GeoWorldMap = (function () {
         <!-- Continent-focus overlay bij inzoomen -->
         <g pointer-events="none">${continentDimOverlays}</g>
 
-        <!-- Kaartlaag 3: Tektonische plaatgrenzen (PB2002 15 hoofdplaten + Nederlandse plaatnamen) -->
+        <!-- Kaartlaag: Belangrijke rivieren (benadrukte hydrografie + Nederlandse riviernamen) -->
+        ${majorRiversMarkup ? `
+        <g class="map-layer-group is-layer-hidden" data-layer-group="rivers" pointer-events="none">
+          <g fill="none" stroke="rgba(250, 249, 245, 0.72)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            ${worldHydro.rivers.map((d) => `<path d="${d}" />`).join('')}
+          </g>
+          <g fill="none" stroke="#1564A3" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+            ${worldHydro.rivers.map((d) => `<path d="${d}" />`).join('')}
+          </g>
+          <g fill="#6DB8E3" stroke="#1564A3" stroke-width="0.65">
+            ${worldHydro.lakes.map((d) => `<path d="${d}" />`).join('')}
+          </g>
+          <g>${majorRiversMarkup}</g>
+        </g>` : ''}
+
+        <!-- Kaartlaag: Gebergten & toppen -->
+        ${mountainRangesMarkup ? `
+        <g class="map-layer-group is-layer-hidden" data-layer-group="mountains" pointer-events="none">
+          <g>${mountainRangesMarkup}</g>
+          <g>${peaksMarkup}</g>
+        </g>` : ''}
+
+        <!-- Kaartlaag: Tektonische plaatgrenzen (PB2002 15 hoofdplaten + Nederlandse plaatnamen) -->
         <g class="map-layer-group" data-layer-group="plates" pointer-events="none">
           <g fill="none" stroke="rgba(250, 249, 245, 0.65)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
             ${platePathsMarkup}
@@ -638,10 +847,25 @@ window.GeoWorldMap = (function () {
           <g>${plateLabelsMarkup}</g>
         </g>
 
-        <!-- Kaartlaag 4: Benadrukte breedtegraden (Evenaar, Keerkringen, Poolcirkels & 30°/60°) -->
+        <!-- Kaartlaag: Benadrukte breedtegraden (Evenaar, Keerkringen, Poolcirkels & 30°/60°) -->
         <g class="map-layer-group is-layer-hidden" data-layer-group="latitudes" pointer-events="none">
           ${latitudesEmphasisMarkup}
         </g>
+
+        <!-- Kaartlaag: Landennamen (zoom-afhankelijke Nederlandse landennamen) -->
+        ${countryLabelsMarkup ? `
+        <g class="map-layer-group is-layer-hidden" data-layer-group="countries" pointer-events="none">
+          <g fill="none" stroke="#253844" stroke-width="0.52" opacity="0.62">
+            ${allLandCombinedMarkup}
+          </g>
+          <g>${countryLabelsMarkup}</g>
+        </g>` : ''}
+
+        <!-- Kaartlaag: Hoofdsteden van landen -->
+        ${capitalsMarkup ? `
+        <g class="map-layer-group is-layer-hidden" data-layer-group="capitals" pointer-events="none">
+          ${capitalsMarkup}
+        </g>` : ''}
 
         <!-- Hoogteprofiel doorsnedelijn A -> B op de wereldkaart -->
         <g id="map-profile-overlay" class="is-hidden" pointer-events="none">
@@ -789,11 +1013,35 @@ window.GeoWorldMap = (function () {
       return url;
     }
 
-    // Live elevation / climate hover readout in the map footer bar
+    // Fast offscreen Path2D hit-testing for countries (live hover readout without blocking continent clicks/drag)
+    let hitCtx = null;
+    function findCountryAtMapXY(mx, my) {
+      if (countryHitList.length === 0 || typeof Path2D === 'undefined') return null;
+      if (!hitCtx) {
+        const c = document.createElement('canvas');
+        c.width = 1;
+        c.height = 1;
+        hitCtx = c.getContext('2d');
+      }
+      for (let i = 0; i < countryHitList.length; i++) {
+        const item = countryHitList[i];
+        if (mx < item.minX || mx > item.maxX || my < item.minY || my > item.maxY) continue;
+        if (!item.path2d) item.path2d = new Path2D(item.d);
+        if (hitCtx.isPointInPath(item.path2d, mx, my)) return item;
+      }
+      return null;
+    }
+
+    // Live elevation / climate / density hover readout in the map footer bar
     const reliefFooterText = 'Hoogtedata: OpenStreetMap / Terrarium DEM · Beweeg over de kaart voor hoogte in meters';
     const climateFooterText = 'Klimaatdata: GloH2O – Beck et al. (2023) (Köppen-Geiger 1991–2020) · Beweeg over land voor klimaatzone';
+    const densityFooterText = 'Bevolkingsdichtheid: UN / World Bank · Beweeg over een land voor inwoners per km²';
+    const baseFooterText = 'Basiskaart: Natural Earth & OSM · Beweeg over de kaart voor coördinaten en landinfo';
     function getDefaultFooterText() {
-      return isClimateLayerActive ? climateFooterText : reliefFooterText;
+      if (activeLayers.density) return densityFooterText;
+      if (isClimateLayerActive) return climateFooterText;
+      if (activeLayers.relief) return reliefFooterText;
+      return baseFooterText;
     }
 
     function svgClientToMapXY(clientX, clientY) {
@@ -818,6 +1066,25 @@ window.GeoWorldMap = (function () {
       const [lon, lat] = unproj(mx, my);
       const coordTxt = formatCoordNl(lon, lat);
 
+      if (activeLayers.density && countryHitList.length > 0) {
+        const hit = findCountryAtMapXY(mx, my);
+        if (hit && hit.density != null) {
+          const dFmt = hit.density < 10
+            ? hit.density.toFixed(1).replace('.', ',')
+            : Math.round(hit.density).toLocaleString('nl-NL');
+          const cls = hit.densityClass ? ` (${hit.densityClass.name})` : '';
+          projectionNoteEl.textContent = `${coordTxt} · ${hit.name} · Bevolkingsdichtheid: ${dFmt} inw./km²${cls}`;
+          return;
+        }
+        projectionNoteEl.textContent = `${coordTxt} · Oceaan · Bevolkingsdichtheid (UN / World Bank)`;
+        return;
+      }
+
+      const hoveredCountry = (activeLayers.countries || activeLayers.capitals) && countryHitList.length > 0
+        ? findCountryAtMapXY(mx, my)
+        : null;
+      const countryPrefix = hoveredCountry ? ` · ${hoveredCountry.name}` : '';
+
       if (isClimateLayerActive && climateGrid.ready) {
         const cs = getClimateSample(lon, lat);
         if (cs && cs.isRealLand && cs.zoneIdx > 0) {
@@ -825,7 +1092,7 @@ window.GeoWorldMap = (function () {
           const kgCode = BECK_KG_CODES[cs.kgClass] || '';
           if (z) {
             const codeSuffix = kgCode ? ` (${kgCode})` : '';
-            projectionNoteEl.textContent = `${coordTxt} · Klimaat: ${z.name}${codeSuffix} · GloH2O – Beck et al. (2023)`;
+            projectionNoteEl.textContent = `${coordTxt}${countryPrefix} · Klimaat: ${z.name}${codeSuffix} · GloH2O – Beck et al. (2023)`;
             return;
           }
         }
@@ -840,12 +1107,15 @@ window.GeoWorldMap = (function () {
         return;
       }
 
-      if (!dem.ready) return;
+      if (!dem.ready) {
+        if (hoveredCountry) projectionNoteEl.textContent = `${coordTxt} · ${hoveredCountry.name}`;
+        return;
+      }
       const sample = getDemSample(lon, lat);
       if (!sample) return;
       if (sample.elev >= 0) {
         const band = RELIEF_BANDS[sample.bandIdx] || RELIEF_BANDS[0];
-        projectionNoteEl.textContent = `${coordTxt} · Hoogte: +${Math.round(sample.elev).toLocaleString('nl-NL')} m (${band.name}) · OSM / DEM`;
+        projectionNoteEl.textContent = `${coordTxt}${countryPrefix} · Hoogte: +${Math.round(sample.elev).toLocaleString('nl-NL')} m (${band.name}) · OSM / DEM`;
       } else {
         projectionNoteEl.textContent = `${coordTxt} · Zeediepte: ${Math.round(sample.elev).toLocaleString('nl-NL')} m · OSM / DEM`;
       }
@@ -1265,14 +1535,103 @@ window.GeoWorldMap = (function () {
     }
 
     // ========================================================================
+    // Interactive Population Density Legend (6 classes + country isolation)
+    // ========================================================================
+    const defaultDensityPrompt = 'Klik op een dichtheidsklasse om alleen landen in die categorie op de wereldkaart uit te lichten.';
+
+    function setDensityFocus(classId) {
+      currentDensityFocusId = classId || null;
+      const densityGroup = document.getElementById('density-layer-group');
+      if (!classId || !atlasLayers) {
+        svgEl.classList.remove('has-density-focus');
+        if (densityGroup) {
+          densityGroup.querySelectorAll('.density-country').forEach((p) => p.classList.remove('is-focus-match'));
+        }
+        if (densityLegendInfo) densityLegendInfo.textContent = defaultDensityPrompt;
+        if (densityDetailSwatch) densityDetailSwatch.style.background = '#C2673E';
+        if (densityResetBtn) densityResetBtn.classList.add('is-hidden');
+        emitStateChange('densityFocus', 'density');
+        return;
+      }
+      const clsObj = atlasLayers.DENSITY_CLASSES.find((c) => c.id === classId);
+      svgEl.classList.add('has-density-focus');
+      if (densityGroup) {
+        densityGroup.querySelectorAll('.density-country').forEach((p) => {
+          p.classList.toggle('is-focus-match', p.dataset.densityClass === classId);
+        });
+      }
+      if (densityLegendInfo && clsObj) {
+        densityLegendInfo.textContent = `${clsObj.name} (${clsObj.code}): ${clsObj.info}`;
+      }
+      if (densityDetailSwatch && clsObj) {
+        densityDetailSwatch.style.background = clsObj.color;
+      }
+      if (densityResetBtn) {
+        densityResetBtn.classList.toggle('is-hidden', !lockedDensityId);
+      }
+      emitStateChange('densityFocus', 'density');
+    }
+
+    if (densityResetBtn) {
+      densityResetBtn.addEventListener('click', () => {
+        lockedDensityId = null;
+        if (densityLegendGrid) {
+          densityLegendGrid.querySelectorAll('.climate-legend-item').forEach((b) => b.classList.remove('is-active'));
+        }
+        setDensityFocus(null);
+      });
+    }
+
+    if (densityLegendGrid && atlasLayers) {
+      densityLegendGrid.innerHTML = atlasLayers.DENSITY_CLASSES.map((c) => `
+        <button type="button" class="climate-legend-item" data-legend-density="${c.id}">
+          <span class="climate-swatch" style="background:${c.color};"></span>
+          <span class="climate-legend-text">
+            <span class="climate-legend-name">${c.name}</span>
+            <span class="climate-legend-code">${c.code}</span>
+          </span>
+        </button>
+      `).join('');
+
+      densityLegendGrid.querySelectorAll('[data-legend-density]').forEach((btn) => {
+        const cId = btn.dataset.legendDensity;
+        btn.addEventListener('pointerenter', () => {
+          if (!lockedDensityId) setDensityFocus(cId);
+        });
+        btn.addEventListener('pointerleave', () => {
+          if (!lockedDensityId) setDensityFocus(null);
+        });
+        btn.addEventListener('click', () => {
+          lockedDensityId = lockedDensityId === cId ? null : cId;
+          densityLegendGrid.querySelectorAll('[data-legend-density]').forEach((b) => {
+            b.classList.toggle('is-active', b.dataset.legendDensity === lockedDensityId);
+          });
+          setDensityFocus(lockedDensityId);
+        });
+      });
+    }
+
+    // ========================================================================
     // Smooth SVG ViewBox Zoom & Continent Selection
     // ========================================================================
+    function syncZoomClasses() {
+      const w = currentViewBox[2];
+      const h = currentViewBox[3];
+      const effW = Math.min(1000, Math.max(w, h * 2));
+      svgEl.classList.toggle('is-zoomed', effW < 850);
+      svgEl.classList.toggle('zoom-tier-2', effW < 620);
+      svgEl.classList.toggle('zoom-tier-3', effW < 300);
+      const scale = Math.max(0.28, Math.min(1, Math.pow(effW / 1000, 0.72)));
+      svgEl.style.setProperty('--map-zoom-scale', scale.toFixed(3));
+    }
+
     function animateViewBox(targetBox, duration = 640) {
       if (zoomRaf) cancelAnimationFrame(zoomRaf);
       const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (reduced) {
         currentViewBox = [...targetBox];
         svgEl.setAttribute('viewBox', currentViewBox.join(' '));
+        syncZoomClasses();
         return;
       }
 
@@ -1284,6 +1643,7 @@ window.GeoWorldMap = (function () {
         const k = easeOutCubic(p);
         currentViewBox = startBox.map((s, i) => s + (targetBox[i] - s) * k);
         svgEl.setAttribute('viewBox', currentViewBox.map((n) => n.toFixed(1)).join(' '));
+        syncZoomClasses();
         if (p < 1) {
           zoomRaf = requestAnimationFrame(tick);
         } else {
@@ -1416,7 +1776,7 @@ window.GeoWorldMap = (function () {
     function applyCurrentViewBox() {
       currentViewBox = clampViewBox(currentViewBox);
       svgEl.setAttribute('viewBox', currentViewBox.map((n) => n.toFixed(1)).join(' '));
-      svgEl.classList.toggle('is-zoomed', currentViewBox[2] < 850);
+      syncZoomClasses();
     }
 
     function getEffectiveViewBox() {
@@ -1536,28 +1896,40 @@ window.GeoWorldMap = (function () {
       resetBtn.addEventListener('click', () => selectContinent('all'));
     }
 
-    // Toggleable map layers (Reliëf & Klimaatzones zijn onderling exclusief; Plaatgrenzen combineert met beide)
+    // Toggleable map layers (Reliëf, Klimaatzones & Bevolkingsdichtheid zijn onderling exclusief; overige lagen combineren vrij)
+    const BASE_THEMATIC_LAYERS = ['relief', 'climate', 'density'];
+
     function setLayerActive(layerName, active) {
       if (Object.prototype.hasOwnProperty.call(activeLayers, layerName)) {
         activeLayers[layerName] = Boolean(active);
       }
-      const btn = document.querySelector(`[data-map-layer="${layerName}"]`);
-      if (btn) {
+      document.querySelectorAll(`[data-map-layer="${layerName}"]`).forEach((btn) => {
         btn.classList.toggle('is-active', active);
         btn.setAttribute('aria-pressed', String(active));
-      }
+      });
       const group = svgEl.querySelector(`[data-layer-group="${layerName}"]`);
       if (group) group.classList.toggle('is-layer-hidden', !active);
 
-      if (layerName === 'climate' && climateLegendPanel) {
+      if (layerName === 'climate') {
         isClimateLayerActive = active;
-        climateLegendPanel.classList.toggle('is-hidden', !active);
-        if (projectionNoteEl) projectionNoteEl.textContent = getDefaultFooterText();
+        if (climateLegendPanel) climateLegendPanel.classList.toggle('is-hidden', !active);
         if (!active) {
           lockedClimateId = null;
           setClimateFocus(null);
           if (climateLegendGrid) {
             climateLegendGrid.querySelectorAll('.climate-legend-item').forEach((b) => b.classList.remove('is-active'));
+          }
+        }
+      }
+
+      if (layerName === 'density') {
+        svgEl.classList.toggle('has-density-active', active);
+        if (densityLegendPanel) densityLegendPanel.classList.toggle('is-hidden', !active);
+        if (!active) {
+          lockedDensityId = null;
+          setDensityFocus(null);
+          if (densityLegendGrid) {
+            densityLegendGrid.querySelectorAll('.climate-legend-item').forEach((b) => b.classList.remove('is-active'));
           }
         }
       }
@@ -1581,35 +1953,58 @@ window.GeoWorldMap = (function () {
         }
       }
 
+      if (projectionNoteEl && BASE_THEMATIC_LAYERS.includes(layerName)) {
+        projectionNoteEl.textContent = getDefaultFooterText();
+      }
+
       emitStateChange('layer', active ? layerName : null);
+    }
+
+    function toggleLayer(layerName) {
+      if (layerName === 'profile') {
+        setProfileActive(!profileState.active);
+        return;
+      }
+      const currentlyActive = Object.prototype.hasOwnProperty.call(activeLayers, layerName)
+        ? activeLayers[layerName]
+        : Boolean(document.querySelector(`[data-map-layer="${layerName}"].is-active`));
+      const nextActive = !currentlyActive;
+      if (nextActive && BASE_THEMATIC_LAYERS.includes(layerName)) {
+        BASE_THEMATIC_LAYERS.forEach((other) => {
+          if (other !== layerName && activeLayers[other]) {
+            setLayerActive(other, false);
+          }
+        });
+      }
+      setLayerActive(layerName, nextActive);
     }
 
     layerButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
-        const layerName = btn.dataset.mapLayer;
-        const nextActive = !btn.classList.contains('is-active');
-        if (nextActive && layerName === 'climate') {
-          setLayerActive('relief', false);
-        } else if (nextActive && layerName === 'relief') {
-          setLayerActive('climate', false);
-        }
-        setLayerActive(layerName, nextActive);
+        toggleLayer(btn.dataset.mapLayer);
       });
     });
 
     setLayerActive('relief', true);
     setLayerActive('plates', true);
     setLayerActive('climate', false);
+    setLayerActive('density', false);
+    setLayerActive('rivers', false);
+    setLayerActive('mountains', false);
     setLayerActive('latitudes', false);
+    setLayerActive('countries', false);
+    setLayerActive('capitals', false);
     if (showPins && document.querySelector('[data-map-layer="pins"]')) {
       setLayerActive('pins', true);
     }
     selectContinent('all');
+    syncZoomClasses();
     emitStateChange('init', 'relief');
 
     return {
       selectContinent,
       setLayerActive,
+      toggleLayer,
       setProfileActive,
       selectProfilePreset,
       zoomBy,
