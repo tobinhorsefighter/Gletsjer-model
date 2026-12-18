@@ -1199,6 +1199,13 @@ img {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  height: 0;
+  min-height: 100%;
+  overflow: hidden;
+}
+
+.map-side-drawer > :first-child {
+  flex-shrink: 0;
 }
 
 .drawer-region-kicker {
@@ -1226,8 +1233,9 @@ img {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  flex: 1 1 0;
+  min-height: 0;
   overflow-y: auto;
-  max-height: 360px;
   padding-right: 4px;
 }
 
@@ -2384,9 +2392,17 @@ img {
     grid-template-columns: 1fr;
   }
 
+  .map-side-drawer {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
   .drawer-model-list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex: none;
+    overflow-y: visible;
     max-height: none;
   }
 
