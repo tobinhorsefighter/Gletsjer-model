@@ -1579,6 +1579,20 @@ img {
   color: var(--slate-volcanic);
 }
 
+.colophon-mail-link {
+  color: var(--green-deep);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: rgba(33, 64, 55, 0.35);
+  text-underline-offset: 3px;
+  transition: color 160ms ease, text-decoration-color 160ms ease;
+}
+
+.colophon-mail-link:hover {
+  color: var(--ink-ocean);
+  text-decoration-color: var(--ink-ocean);
+}
+
 .site-footer {
   padding: 26px 0;
   background: var(--bg-paper);
