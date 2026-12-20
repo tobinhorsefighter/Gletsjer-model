@@ -64,28 +64,42 @@ window.GlacierSim = window.GlacierSim || {};
       });
     }
 
-    // --- 2. PLUCKING (LOSRUKKEN): Angular granite blocks detaching from the lee side of bedrock step ---
+    // --- 2. PLUCKING (LOSRUKKEN): Angular fractured granite boulders detaching from the lee side of bedrock step ---
     const pluckGroup = new THREE.Group();
     group.add(pluckGroup);
 
     const pluckMat = new THREE.MeshStandardMaterial({
-      color: 0x948c80,
-      map: textures.rockMap,
-      emissive: 0x3b2a14,
-      emissiveIntensity: 0.18,
-      roughness: 0.85
+      color: 0x635f59,
+      map: textures.moraineMap,
+      bumpMap: textures.moraineBump,
+      bumpScale: 0.42,
+      roughness: 0.92,
+      metalness: 0.04
     });
-    const pluckGeo = new THREE.BoxGeometry(1.5, 1.05, 1.35);
+    // Irregular angular fractured granite rock shape (replaces boxy white cubes!)
+    const pluckGeo = new THREE.DodecahedronGeometry(0.82, 0);
+    const pPos = pluckGeo.attributes.position;
+    for (let v = 0; v < pPos.count; v++) {
+      const vx = pPos.getX(v);
+      const vy = pPos.getY(v);
+      const vz = pPos.getZ(v);
+      const jag = 0.78 + (N.noise2D(vx * 2.7 + 1.3, vz * 2.7 - vy * 1.9) * 0.5 + 0.5) * 0.44;
+      pPos.setXYZ(v, vx * jag, vy * jag * 0.76, vz * jag);
+    }
+    pluckGeo.computeVertexNormals();
+
     const pluckBlocks = [];
     for (let i = 0; i < 12; i++) {
       const mesh = new THREE.Mesh(pluckGeo, pluckMat);
-      mesh.scale.set(0.7 + N.rand() * 0.8, 0.65 + N.rand() * 0.6, 0.7 + N.rand() * 0.7);
+      mesh.scale.set(0.65 + N.rand() * 0.75, 0.55 + N.rand() * 0.55, 0.65 + N.rand() * 0.75);
       mesh.castShadow = true;
+      mesh.receiveShadow = true;
       pluckGroup.add(mesh);
       pluckBlocks.push({
         mesh,
-        laneX: lerp(-7.5, 7.5, i / 11),
-        phase: i / 12,
+        laneX: (N.rand() - 0.5) * 15.0,
+        phase: N.rand(),
+        speed: 0.10 + N.rand() * 0.07,
         rotSpeed: (N.rand() - 0.5) * 1.4
       });
     }
@@ -167,7 +181,7 @@ window.GlacierSim = window.GlacierSim || {};
       const pluckEndZ = Math.min(16.0, zEnd - 0.5);
       for (let i = 0; i < pluckBlocks.length; i++) {
         const pb = pluckBlocks[i];
-        if (isPlaying) pb.phase = (pb.phase + dt * 0.14) % 1.0;
+        if (isPlaying) pb.phase = (pb.phase + dt * (pb.speed || 0.13)) % 1.0;
         const z = lerp(-6.5, Math.max(-2.0, pluckEndZ), pb.phase);
         const cx = T.valleyCenterX(z);
         const x = cx + pb.laneX * (0.5 + erosionT * 0.5);

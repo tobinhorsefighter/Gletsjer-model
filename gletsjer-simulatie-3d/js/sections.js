@@ -157,6 +157,7 @@ window.GlacierSim = window.GlacierSim || {};
             details:
               'Langs de dalwanden en bodem remt wrijving het ijs af (~28 m/jaar). In het midden stroomt het ijs veel vrijer (~85 m/jaar), waardoor een kenmerkende parabolische boog ontstaat.',
             getPos: () => {
+              if (GS.AppState && !GS.AppState.showFlowArrows) return null;
               const yrs = GS.AppState ? GS.AppState.movementYears : 0;
               const eroT = GS.Glacier ? GS.Glacier.getMovementErosionT(yrs) : 0.65;
               const lenT = GS.Glacier ? GS.Glacier.getMovementLengthT(yrs) : 0.96;

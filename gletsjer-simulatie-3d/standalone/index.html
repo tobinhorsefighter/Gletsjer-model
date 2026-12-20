@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" type="image/svg+xml" href="../../favicon.svg?v=2" />
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=2" />
   <title>GletsjerSim 3D — Interactieve Alpiene Gletsjersimulatie</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1838,6 +1838,9 @@ window.GlacierSim = window.GlacierSim || {};
   }
 
   function createAlpineRockTextures() {
+    // Authentic Aletschgletsjer (Aar Massif) crystalline surface rock:
+    // Central Aar Granite & Altkristallin Gneiss — blocky facets, fine salt-and-pepper mineral grain,
+    // subtle steeply-sheared metamorphic foliation & natural Alpine joints (no artificial sine-wave stripes)
     const size = 512;
     const albedoCanvas = makeCanvas(size, size);
     const bumpCanvas = makeCanvas(size, size);
@@ -1847,36 +1850,57 @@ window.GlacierSim = window.GlacierSim || {};
     const aImg = actx.createImageData(size, size);
     const bImg = bctx.createImageData(size, size);
     const N = GS.createNoise(104729);
+    const TAU = Math.PI * 2;
 
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
-        // Seamless tiling via domain warp
+        // Seamless 4D torus coordinates for zero-seam tiling
         const u = x / size;
         const v = y / size;
-        const nx = Math.cos(u * Math.PI * 2) * 2.2;
-        const ny = Math.sin(u * Math.PI * 2) * 2.2;
-        const nz = Math.cos(v * Math.PI * 2) * 2.2;
-        const nw = Math.sin(v * Math.PI * 2) * 2.2;
+        const cx = Math.cos(u * TAU);
+        const sx = Math.sin(u * TAU);
+        const cy = Math.cos(v * TAU);
+        const sy = Math.sin(v * TAU);
 
-        const base = N.fbm(nx + nz * 0.4, ny + nw * 0.4, 5) * 0.5 + 0.5;
-        const detail = N.ridged(nx * 2.8 + 4.1, ny * 2.8 + nw * 1.4, 4);
-        const strata = Math.sin((v * 14.0 + base * 2.5) * Math.PI * 2) * 0.5 + 0.5;
-        const micro = N.noise2D(x * 0.19, y * 0.19) * 0.5 + 0.5;
+        // Broad crystalline granite mass & subtle gneiss foliation warp
+        const macro = N.fbm(cx * 1.9 + cy * 0.6, sx * 1.9 + sy * 0.6, 4) * 0.5 + 0.5;
+        const warp = N.fbm(cx * 3.1 - sy * 1.3 + 4.2, sx * 3.1 + cy * 1.3 - 2.1, 3);
 
-        const shade = Math.min(1, Math.max(0, base * 0.48 + detail * 0.34 + strata * 0.1 + micro * 0.08));
+        // Steeply sheared metamorphic gneiss streaks (organic domain-warped bands, never regular corduroy)
+        const gneiss = N.fbm(
+          cx * 4.4 + cy * 2.1 + warp * 1.35,
+          sx * 4.4 - sy * 2.1 + warp * 1.15,
+          4
+        ) * 0.5 + 0.5;
+
+        // Angular granite slab facets & tectonic rock joints (klieven)
+        const ridgeA = N.ridged(cx * 3.2 + warp * 0.7 + 7.3, sx * 3.2 + cy * 1.9, 4);
+        const ridgeB = N.ridged(cy * 4.8 - warp * 0.6 - 3.4, sy * 4.8 + sx * 1.8, 3);
+        const jointCrease = Math.max(0, (ridgeA - 0.78) / 0.22) * 0.55 + Math.max(0, (ridgeB - 0.82) / 0.18) * 0.45;
+
+        // Salt-and-pepper crystalline granite grain (pale quartz/feldspar + dark biotite mica specks)
+        const grain = N.noise2D(cx * 22.0 + cy * 11.0, sx * 22.0 + sy * 11.0) * 0.5 + 0.5;
+        const speckle = grain > 0.78 ? 0.12 : grain < 0.20 ? -0.14 : (grain - 0.5) * 0.12;
+
+        const shade = Math.min(
+          1,
+          Math.max(0, macro * 0.34 + gneiss * 0.26 + ridgeA * 0.24 + ridgeB * 0.16 - jointCrease * 0.22 + speckle)
+        );
         const idx = (y * size + x) * 4;
 
-        // Neutral bright granite-grey so vertex colors can tint snow, grass, scree, dark slate cleanly
-        const r = Math.floor(175 + shade * 78);
-        const g = Math.floor(176 + shade * 76);
-        const b = Math.floor(180 + shade * 74);
+        // Silvery neutral Aar granite base (high brightness so vertex colors tint snow, meadow & dark amphibolite cleanly)
+        const r = Math.floor(182 + shade * 68);
+        const g = Math.floor(184 + shade * 67);
+        const b = Math.floor(188 + shade * 65);
 
         aImg.data[idx] = r;
         aImg.data[idx + 1] = g;
         aImg.data[idx + 2] = b;
         aImg.data[idx + 3] = 255;
 
-        const bh = Math.floor(Math.min(255, Math.max(0, (detail * 0.65 + micro * 0.35) * 255)));
+        const bh = Math.floor(
+          Math.min(255, Math.max(0, (ridgeA * 0.45 + gneiss * 0.25 + grain * 0.30 - jointCrease * 0.38) * 255))
+        );
         bImg.data[idx] = bh;
         bImg.data[idx + 1] = bh;
         bImg.data[idx + 2] = bh;
@@ -1887,8 +1911,8 @@ window.GlacierSim = window.GlacierSim || {};
     actx.putImageData(aImg, 0, 0);
     bctx.putImageData(bImg, 0, 0);
 
-    const map = configureRepeat(new THREE.CanvasTexture(albedoCanvas), 12, 14);
-    const bumpMap = configureRepeat(new THREE.CanvasTexture(bumpCanvas), 12, 14);
+    const map = configureRepeat(new THREE.CanvasTexture(albedoCanvas), 9, 11);
+    const bumpMap = configureRepeat(new THREE.CanvasTexture(bumpCanvas), 9, 11);
     return { map, bumpMap };
   }
 
@@ -1981,70 +2005,156 @@ window.GlacierSim = window.GlacierSim || {};
   }
 
   function createGeologicalStrataTexture() {
+    // Authentic Aletschgletsjer bedrock (Aar Massif):
+    // Massive speckled Central Aar Granite & Granodiorite interleaved with steeply-dipping
+    // Altkristallin Gneiss foliation, dark biotite/amphibolite shear bands, pale quartz veins & Alpine joints
     const w = 1024;
     const h = 512;
     const c = makeCanvas(w, h);
+    const b = makeCanvas(w, h);
     const ctx = c.getContext('2d');
+    const bctx = b.getContext('2d');
     const N = GS.createNoise(31415);
+    const TAU = Math.PI * 2;
 
     const img = ctx.createImageData(w, h);
-    const palette = [
-      [88, 92, 98],   // Graniet / Gneis
-      [112, 108, 101],// Kalksteen
-      [74, 80, 88],   // Schist / Leisteen
-      [126, 118, 106],// Zandsteen
-      [62, 68, 76],   // Diep moedergesteente
-      [96, 94, 92]    // Dolomiet
-    ];
+    const bImg = bctx.createImageData(w, h);
+
+    // Aar Massif crystalline lithologies (silvery granite, warm orthogneiss, biotite gneiss, dark amphibolite)
+    const colGraniteLight = [146, 148, 150]; // Licht Centraal Aaregraniet (kwarts & veldspaat)
+    const colGraniteMid   = [116, 119, 123]; // Massief graniet / granodioriet
+    const colGneissWarm   = [128, 122, 114]; // Verweerde orthogneis
+    const colBiotiteDark  = [82, 87, 94];    // Biotiet-gneis / glimmerrijke band
+    const colAmphibolite  = [56, 61, 68];    // Donkere amfiboliet-insluiting
+
+    function mixCol(a, bCol, t) {
+      return [
+        a[0] + (bCol[0] - a[0]) * t,
+        a[1] + (bCol[1] - a[1]) * t,
+        a[2] + (bCol[2] - a[2]) * t
+      ];
+    }
 
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const u = x / w;
-        const v = y / h;
-        // Folded Alpine tectonic strata
-        const fold = Math.sin(u * Math.PI * 4.0) * 0.08 + N.fbm(u * 5.0, v * 3.0, 4) * 0.09;
-        const bandCoord = (v + fold) * 14.0;
-        const bandIdx = Math.abs(Math.floor(bandCoord)) % palette.length;
-        const nextIdx = (bandIdx + 1) % palette.length;
-        const frac = bandCoord - Math.floor(bandCoord);
-        const blend = frac > 0.85 ? (frac - 0.85) / 0.15 : 0;
+        const v = y / h; // 0 = top (shallow weathered rock), 1 = bottom (deep crystalline basement)
 
-        const c1 = palette[bandIdx];
-        const c2 = palette[nextIdx];
-        const grain = (N.noise2D(x * 0.15, y * 0.15) * 0.5 + 0.5) * 24 - 12;
-        const depthDarken = 1.0 - v * 0.35;
+        // Horizontally seamless coordinates so walls never show vertical seams or periodic sine humps
+        const cx = Math.cos(u * TAU);
+        const sx = Math.sin(u * TAU);
+
+        // Large-scale crystalline pluton vs metamorphic gneiss zones
+        const plutonMask = N.fbm(cx * 1.4 + 2.1, sx * 1.4 + v * 1.6, 4) * 0.5 + 0.5;
+        const shearWarp = N.fbm(cx * 2.6 - 1.3, sx * 2.6 + v * 2.4 + 4.7, 4);
+
+        // Steeply tilted Alpine gneiss foliation (~55-65 deg dip, characteristic of the Aar Massif)
+        const dipCoord = u * 3.0 + v * 1.55 + shearWarp * 0.42;
+        const folNoise = N.fbm(
+          Math.cos(dipCoord * TAU) * 1.6 + cx * 0.8,
+          Math.sin(dipCoord * TAU) * 1.6 + v * 2.8,
+          4
+        ) * 0.5 + 0.5;
+        const fineFol = N.fbm(
+          cx * 5.2 + v * 3.8 + shearWarp * 1.8,
+          sx * 5.2 - v * 2.4 + shearWarp * 1.5,
+          3
+        ) * 0.5 + 0.5;
+
+        // Occasional dark amphibolite / biotite-schist lenses sheared inside the gneiss
+        const lensField = N.ridged(cx * 2.4 + v * 1.9 + shearWarp * 0.9, sx * 2.4 + v * 2.6, 3);
+        const amphibAmt = lensField > 0.78 ? Math.pow((lensField - 0.78) / 0.22, 1.4) * 0.72 : 0.0;
+
+        // Natural crystalline fracture / blocky joint shading
+        const blockFacet = N.ridged(cx * 3.8 + 5.1, sx * 3.8 + v * 4.2, 3);
+
+        // Salt-and-pepper granite mineral crystals (quartz, feldspar, dark biotite)
+        const crystal = N.noise2D(cx * 36.0 + v * 18.0, sx * 36.0 + v * 48.0) * 0.5 + 0.5;
+        const fineGrain = (N.noise2D(x * 0.24, y * 0.24) * 0.5 + 0.5) * 16 - 8;
+        const speckle = crystal > 0.80 ? 14 : crystal < 0.19 ? -15 : 0;
+
+        // Blend lithologies organically: massive granite zones vs foliated gneiss zones
+        let baseCol = mixCol(colGraniteMid, colGraniteLight, Math.min(1, Math.max(0, plutonMask * 0.75 + fineFol * 0.25)));
+        const warmMix = Math.min(1, Math.max(0, (folNoise - 0.35) * 1.4)) * (1.0 - v * 0.35);
+        baseCol = mixCol(baseCol, colGneissWarm, warmMix * 0.52);
+
+        const gneissDarkMix = Math.min(1, Math.max(0, (0.52 - folNoise) * 1.9)) * (0.45 + (1.0 - plutonMask) * 0.55);
+        baseCol = mixCol(baseCol, colBiotiteDark, gneissDarkMix * 0.78);
+        baseCol = mixCol(baseCol, colAmphibolite, amphibAmt);
+
+        // Subtle weathering crust near top surface + natural depth darkening into the massif
+        const shallowWeather = Math.max(0, 1.0 - v / 0.14) * 0.15;
+        const depthShade = 1.0 - v * 0.26 + shallowWeather;
+        const facetLight = (blockFacet - 0.5) * 14;
 
         const idx = (y * w + x) * 4;
-        img.data[idx] = Math.max(20, Math.min(255, ((c1[0] * (1 - blend) + c2[0] * blend) + grain) * depthDarken));
-        img.data[idx + 1] = Math.max(20, Math.min(255, ((c1[1] * (1 - blend) + c2[1] * blend) + grain) * depthDarken));
-        img.data[idx + 2] = Math.max(25, Math.min(255, ((c1[2] * (1 - blend) + c2[2] * blend) + grain) * depthDarken));
+        img.data[idx]     = Math.max(24, Math.min(235, (baseCol[0] + fineGrain + speckle + facetLight) * depthShade));
+        img.data[idx + 1] = Math.max(26, Math.min(235, (baseCol[1] + fineGrain + speckle + facetLight) * depthShade));
+        img.data[idx + 2] = Math.max(28, Math.min(238, (baseCol[2] + fineGrain + speckle + facetLight) * depthShade));
         img.data[idx + 3] = 255;
+
+        const bv = Math.max(0, Math.min(255, Math.floor((blockFacet * 0.45 + folNoise * 0.25 + crystal * 0.30) * 255)));
+        bImg.data[idx] = bv;
+        bImg.data[idx + 1] = bv;
+        bImg.data[idx + 2] = bv;
+        bImg.data[idx + 3] = 255;
       }
     }
     ctx.putImageData(img, 0, 0);
+    bctx.putImageData(bImg, 0, 0);
 
-    // Subtle geological bedding lines
-    ctx.strokeStyle = 'rgba(20, 25, 32, 0.32)';
-    ctx.lineWidth = 2;
-    for (let i = 1; i < 14; i++) {
+    // Subtle Alpine tectonic joints (klieven) & delicate pale quartz veins (characteristic of Aar granite/gneiss)
+    const jointRng = GS.createNoise(42719);
+    for (let j = 0; j < 18; j++) {
+      const startX = jointRng.rand() * w;
+      const startY = jointRng.rand() * h * 0.35;
+      const isQuartz = j % 5 === 0;
+      const slopeX = (isQuartz ? -0.45 : -0.62) + (jointRng.rand() - 0.5) * 0.45;
+      const len = h * (0.35 + jointRng.rand() * 0.72);
+      const steps = 16;
+
       ctx.beginPath();
-      for (let x = 0; x <= w; x += 16) {
-        const u = x / w;
-        const fold = Math.sin(u * Math.PI * 4.0) * 0.08 * h;
-        const py = (i / 14) * h - fold;
-        if (x === 0) ctx.moveTo(x, py);
-        else ctx.lineTo(x, py);
+      bctx.beginPath();
+      let px = startX;
+      let py = startY;
+      ctx.moveTo(px, py);
+      bctx.moveTo(px, py);
+      for (let s = 1; s <= steps; s++) {
+        const dt = len / steps;
+        px += slopeX * dt + (jointRng.rand() - 0.5) * 9;
+        py += dt;
+        ctx.lineTo(px, py);
+        bctx.lineTo(px, py);
       }
-      ctx.stroke();
+
+      if (isQuartz) {
+        ctx.strokeStyle = 'rgba(218, 222, 226, 0.25)';
+        ctx.lineWidth = 1.4 + jointRng.rand() * 1.3;
+        ctx.stroke();
+        bctx.strokeStyle = 'rgba(210, 210, 210, 0.35)';
+        bctx.lineWidth = 2;
+        bctx.stroke();
+      } else {
+        ctx.strokeStyle = 'rgba(26, 31, 38, 0.24)';
+        ctx.lineWidth = 1.1 + jointRng.rand() * 1.1;
+        ctx.stroke();
+        bctx.strokeStyle = 'rgba(40, 40, 40, 0.42)';
+        bctx.lineWidth = 2;
+        bctx.stroke();
+      }
     }
 
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.anisotropy = 8;
-    return tex;
-  }
+    const map = new THREE.CanvasTexture(c);
+    map.wrapS = THREE.RepeatWrapping;
+    map.wrapT = THREE.ClampToEdgeWrapping;
+    map.anisotropy = 8;
 
+    const bumpMap = new THREE.CanvasTexture(b);
+    bumpMap.wrapS = THREE.RepeatWrapping;
+    bumpMap.wrapT = THREE.ClampToEdgeWrapping;
+    bumpMap.anisotropy = 8;
+    return { map, bumpMap };
+  }
   function createFirnCrossSectionTexture() {
     // Detailed cross-section texture: Top = fresh white Sneeuw -> Middle = granular blue-white Firn -> Bottom = dense crystalline blue Gletsjerijs
     const w = 512;
@@ -2152,6 +2262,7 @@ window.GlacierSim = window.GlacierSim || {};
       const rock = createAlpineRockTextures();
       const ice = createGlacierIceTextures();
       const moraine = createMoraineTexture();
+      const strata = createGeologicalStrataTexture();
       return {
         rockMap: rock.map,
         rockBump: rock.bumpMap,
@@ -2159,7 +2270,8 @@ window.GlacierSim = window.GlacierSim || {};
         iceBump: ice.bumpMap,
         moraineMap: moraine.map,
         moraineBump: moraine.bumpMap,
-        strataMap: createGeologicalStrataTexture(),
+        strataMap: strata.map,
+        strataBump: strata.bumpMap,
         firnCrossMap: createFirnCrossSectionTexture(),
         waterMap: createWaterTexture(),
         snowParticleMap: createSnowParticleTexture()
@@ -2413,26 +2525,27 @@ window.GlacierSim = window.GlacierSim || {};
     const dx = Math.abs(x - cx);
     const n = precomputedNoise !== undefined ? precomputedNoise : GS.Noise.fbm(x * 0.06, z * 0.06, 3) * 0.5 + 0.5;
 
-    // Authentic Alpine geological color palette (weathered granite, warm sunlit shoulders, dark crags, alpine meadow)
+    // Authentic Aletschgletsjer (Aar Massif) geological color palette:
+    // Silvery Central Aar Granite, warm weathered orthogneiss, dark biotite-gneiss/amphibolite crags & polished roches moutonnées
     const colSnow = { r: 0.94, g: 0.97, b: 1.00 };
-    const colRockLight = { r: 0.56, g: 0.55, b: 0.53 };
-    const colRockWarm = { r: 0.48, g: 0.45, b: 0.41 };
-    const colRockDark = { r: 0.27, g: 0.30, b: 0.34 };
-    const colScree = { r: 0.48, g: 0.45, b: 0.41 };
-    const colGrass = { r: 0.23, g: 0.39, b: 0.21 };
-    const colAlpineMeadow = { r: 0.39, g: 0.46, b: 0.25 };
-    const colGlacialBed = { r: 0.41, g: 0.42, b: 0.44 }; // Polished striated granite
+    const colRockLight = { r: 0.62, g: 0.63, b: 0.65 }; // Licht zilvergrijs Aaregraniet
+    const colRockWarm = { r: 0.51, g: 0.49, b: 0.46 };  // Warm verweerd graniet / orthogneis
+    const colRockDark = { r: 0.25, g: 0.28, b: 0.32 };  // Donkere biotiet-gneis & amfibolietwanden
+    const colScree = { r: 0.52, g: 0.51, b: 0.49 };     // Granietpuin / talus
+    const colGrass = { r: 0.24, g: 0.39, b: 0.22 };
+    const colAlpineMeadow = { r: 0.39, g: 0.45, b: 0.26 };
+    const colGlacialBed = { r: 0.49, g: 0.51, b: 0.54 }; // Gladgepolijst Aaregraniet (roches moutonnées)
 
-    // Base granite rock varying organically with slope, mineral strata & noise
-    const strataBand = Math.sin(y * 0.42 + n * 4.2) * 0.5 + 0.5;
-    let baseRockR = lerp(colRockLight.r, colRockWarm.r, strataBand * 0.55);
-    let baseRockG = lerp(colRockLight.g, colRockWarm.g, strataBand * 0.55);
-    let baseRockB = lerp(colRockLight.b, colRockWarm.b, strataBand * 0.55);
+    // Steeply-dipping organic Aar Massif granite/gneiss variation (no artificial horizontal stripes)
+    const gneissMix = smoothstep(0.25, 0.78, n);
+    let baseRockR = lerp(colRockLight.r, colRockWarm.r, gneissMix * 0.62);
+    let baseRockG = lerp(colRockLight.g, colRockWarm.g, gneissMix * 0.62);
+    let baseRockB = lerp(colRockLight.b, colRockWarm.b, gneissMix * 0.62);
 
-    const cliffMix = smoothstep(0.16, 0.52, slope) * 0.72 + n * 0.28;
-    let r = lerp(baseRockR, colRockDark.r, cliffMix);
-    let g = lerp(baseRockG, colRockDark.g, cliffMix);
-    let b = lerp(baseRockB, colRockDark.b, cliffMix);
+    const cliffMix = smoothstep(0.18, 0.56, slope) * 0.68 + (1.0 - n) * 0.24;
+    let r = lerp(baseRockR, colRockDark.r, clamp(cliffMix, 0, 0.88));
+    let g = lerp(baseRockG, colRockDark.g, clamp(cliffMix, 0, 0.88));
+    let b = lerp(baseRockB, colRockDark.b, clamp(cliffMix, 0, 0.88));
 
     // Alpine vegetation in lower & mid valley slopes (realistic treeline on gentler slopes)
     const vegElevation = 1.0 - smoothstep(13, 27, y + (n - 0.5) * 4.5);
@@ -2540,11 +2653,13 @@ window.GlacierSim = window.GlacierSim || {};
     vDalMesh.visible = false;
     group.add(vDalMesh);
 
-    // --- GEOLOGICAL BLOCK SKIRT (4 outer museum-model walls showing rock strata) ---
+    // --- GEOLOGICAL BLOCK SKIRT (4 outer museum-model walls showing Aar Massif crystalline granite & gneiss) ---
     const skirtMat = new THREE.MeshStandardMaterial({
       map: textures.strataMap,
-      roughness: 0.9,
-      metalness: 0.05,
+      bumpMap: textures.strataBump || null,
+      bumpScale: 0.26,
+      roughness: 0.91,
+      metalness: 0.04,
       side: THREE.DoubleSide
     });
     const skirtMeshes = [];
@@ -2602,8 +2717,10 @@ window.GlacierSim = window.GlacierSim || {};
     const crossWallGeo = createSkirtWall(SEG_Z);
     const crossWallMat = new THREE.MeshStandardMaterial({
       map: textures.strataMap,
-      roughness: 0.85,
-      metalness: 0.05,
+      bumpMap: textures.strataBump || null,
+      bumpScale: 0.28,
+      roughness: 0.88,
+      metalness: 0.04,
       side: THREE.DoubleSide
     });
     const crossWallMesh = new THREE.Mesh(crossWallGeo, crossWallMat);
@@ -2935,23 +3052,23 @@ window.GlacierSim = window.GlacierSim || {};
       // Wall 0: Front (+Z, iz = SEG_Z)
       updateWall(targetSkirtGeos[0], SEG_X, (i) => {
         const idx = SEG_Z * strideX + i;
-        return { x: pos.getX(idx), z: halfL, y: heights[idx], u: (i / SEG_X) * 2 };
+        return { x: pos.getX(idx), z: halfL, y: heights[idx], u: (i / SEG_X) * 1.4 };
       });
       // Wall 1: Back (-Z, iz = 0)
       updateWall(targetSkirtGeos[1], SEG_X, (i) => {
         const ix = SEG_X - i;
-        return { x: pos.getX(ix), z: -halfL, y: heights[ix], u: (i / SEG_X) * 2 };
+        return { x: pos.getX(ix), z: -halfL, y: heights[ix], u: (i / SEG_X) * 1.4 };
       });
       // Wall 2: Left (-X, ix = 0)
       updateWall(targetSkirtGeos[2], SEG_Z, (i) => {
         const idx = i * strideX;
-        return { x: -halfW, z: pos.getZ(idx), y: heights[idx], u: (i / SEG_Z) * 2.4 };
+        return { x: -halfW, z: pos.getZ(idx), y: heights[idx], u: (i / SEG_Z) * 1.7 };
       });
       // Wall 3: Right (+X, ix = SEG_X)
       updateWall(targetSkirtGeos[3], SEG_Z, (i) => {
         const iz = SEG_Z - i;
         const idx = iz * strideX + SEG_X;
-        return { x: halfW, z: pos.getZ(idx), y: heights[idx], u: (i / SEG_Z) * 2.4 };
+        return { x: halfW, z: pos.getZ(idx), y: heights[idx], u: (i / SEG_Z) * 1.7 };
       });
 
       if (updateCrossWall) {
@@ -2959,7 +3076,7 @@ window.GlacierSim = window.GlacierSim || {};
         updateWall(crossWallGeo, SEG_Z, (i) => {
           const t = i / SEG_Z;
           const z = lerp(-halfL, halfL, t);
-          return { x: 0.2, z, y: sampleCachedHeight(0.2, z, erosionT), u: t * 2.5 };
+          return { x: 0.2, z, y: sampleCachedHeight(0.2, z, erosionT), u: t * 1.8 };
         });
       }
     }
@@ -2995,9 +3112,10 @@ window.GlacierSim = window.GlacierSim || {};
         p.setXYZ(topIdx, s.x, s.y, s.z);
         p.setXYZ(botIdx, s.x, BASE_Y, s.z);
 
-        const vTop = clamp(1.0 - (s.y - BASE_Y) / 72, 0, 1);
+        // Three.js CanvasTexture has flipY=true: v=1.0 is canvas top (shallow weathered rock), v=0.0 is canvas bottom (deep basement)
+        const vTop = clamp((s.y - BASE_Y) / 72, 0.08, 1.0);
         uv.setXY(topIdx, s.u, vTop);
-        uv.setXY(botIdx, s.u, 1.0);
+        uv.setXY(botIdx, s.u, 0.0);
       }
       p.needsUpdate = true;
       uv.needsUpdate = true;
@@ -4393,28 +4511,42 @@ window.GlacierSim = window.GlacierSim || {};
       });
     }
 
-    // --- 2. PLUCKING (LOSRUKKEN): Angular granite blocks detaching from the lee side of bedrock step ---
+    // --- 2. PLUCKING (LOSRUKKEN): Angular fractured granite boulders detaching from the lee side of bedrock step ---
     const pluckGroup = new THREE.Group();
     group.add(pluckGroup);
 
     const pluckMat = new THREE.MeshStandardMaterial({
-      color: 0x948c80,
-      map: textures.rockMap,
-      emissive: 0x3b2a14,
-      emissiveIntensity: 0.18,
-      roughness: 0.85
+      color: 0x635f59,
+      map: textures.moraineMap,
+      bumpMap: textures.moraineBump,
+      bumpScale: 0.42,
+      roughness: 0.92,
+      metalness: 0.04
     });
-    const pluckGeo = new THREE.BoxGeometry(1.5, 1.05, 1.35);
+    // Irregular angular fractured granite rock shape (replaces boxy white cubes!)
+    const pluckGeo = new THREE.DodecahedronGeometry(0.82, 0);
+    const pPos = pluckGeo.attributes.position;
+    for (let v = 0; v < pPos.count; v++) {
+      const vx = pPos.getX(v);
+      const vy = pPos.getY(v);
+      const vz = pPos.getZ(v);
+      const jag = 0.78 + (N.noise2D(vx * 2.7 + 1.3, vz * 2.7 - vy * 1.9) * 0.5 + 0.5) * 0.44;
+      pPos.setXYZ(v, vx * jag, vy * jag * 0.76, vz * jag);
+    }
+    pluckGeo.computeVertexNormals();
+
     const pluckBlocks = [];
     for (let i = 0; i < 12; i++) {
       const mesh = new THREE.Mesh(pluckGeo, pluckMat);
-      mesh.scale.set(0.7 + N.rand() * 0.8, 0.65 + N.rand() * 0.6, 0.7 + N.rand() * 0.7);
+      mesh.scale.set(0.65 + N.rand() * 0.75, 0.55 + N.rand() * 0.55, 0.65 + N.rand() * 0.75);
       mesh.castShadow = true;
+      mesh.receiveShadow = true;
       pluckGroup.add(mesh);
       pluckBlocks.push({
         mesh,
-        laneX: lerp(-7.5, 7.5, i / 11),
-        phase: i / 12,
+        laneX: (N.rand() - 0.5) * 15.0,
+        phase: N.rand(),
+        speed: 0.10 + N.rand() * 0.07,
         rotSpeed: (N.rand() - 0.5) * 1.4
       });
     }
@@ -4496,7 +4628,7 @@ window.GlacierSim = window.GlacierSim || {};
       const pluckEndZ = Math.min(16.0, zEnd - 0.5);
       for (let i = 0; i < pluckBlocks.length; i++) {
         const pb = pluckBlocks[i];
-        if (isPlaying) pb.phase = (pb.phase + dt * 0.14) % 1.0;
+        if (isPlaying) pb.phase = (pb.phase + dt * (pb.speed || 0.13)) % 1.0;
         const z = lerp(-6.5, Math.max(-2.0, pluckEndZ), pb.phase);
         const cx = T.valleyCenterX(z);
         const x = cx + pb.laneX * (0.5 + erosionT * 0.5);
@@ -6428,6 +6560,7 @@ window.GlacierSim = window.GlacierSim || {};
             details:
               'Langs de dalwanden en bodem remt wrijving het ijs af (~28 m/jaar). In het midden stroomt het ijs veel vrijer (~85 m/jaar), waardoor een kenmerkende parabolische boog ontstaat.',
             getPos: () => {
+              if (GS.AppState && !GS.AppState.showFlowArrows) return null;
               const yrs = GS.AppState ? GS.AppState.movementYears : 0;
               const eroT = GS.Glacier ? GS.Glacier.getMovementErosionT(yrs) : 0.65;
               const lenT = GS.Glacier ? GS.Glacier.getMovementLengthT(yrs) : 0.96;
@@ -7023,7 +7156,7 @@ window.GlacierSim = window.GlacierSim || {};
       firnCutaway: true,
 
       // Section 3: Glacier Movement (0..50 jaar tijdsverloop)
-      showFlowArrows: true,
+      showFlowArrows: false,
       movementXrayIce: false,
       movementYears: 0,
       movementAutoPlay: true,
@@ -7349,6 +7482,10 @@ window.GlacierSim = window.GlacierSim || {};
               appState.retreatYear = 2065;
               syncSceneToState(true);
               renderSectionControls();
+            } else if (item.hotspotId === 'meetpalen') {
+              appState.showFlowArrows = true;
+              syncSceneToState(true);
+              renderSectionControls();
             }
             if (item.hotspotId) {
               setTimeout(() => hotspotMgr.openById(item.hotspotId), 120);
@@ -7535,7 +7672,7 @@ window.GlacierSim = window.GlacierSim || {};
     }
 
     function getMovementPhaseLabel(yrs) {
-      if (yrs < 1.0) return 'Start (t = 0 jr): meetpalen in rechte lijn, gletsjer begint te schuiven';
+      if (yrs < 1.0) return 'Start (t = 0 jr): gletsjer begint dalwaarts te schuiven';
       if (yrs < 15.0) return 'Gletsjer rukt op: midden sneller en eerste puin wordt vooruit geduwd';
       if (yrs < 35.0) return 'Sterke uitschuring: dal verbreedt, spleten bewegen mee en puinwal groeit';
       return 'Na 50 jr: dal diep uitgeschuurd en hoge puinwal opgestuwd voor de tong';

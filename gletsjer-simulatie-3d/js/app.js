@@ -153,7 +153,7 @@ window.GlacierSim = window.GlacierSim || {};
       firnCutaway: true,
 
       // Section 3: Glacier Movement (0..50 jaar tijdsverloop)
-      showFlowArrows: true,
+      showFlowArrows: false,
       movementXrayIce: false,
       movementYears: 0,
       movementAutoPlay: true,
@@ -479,6 +479,10 @@ window.GlacierSim = window.GlacierSim || {};
               appState.retreatYear = 2065;
               syncSceneToState(true);
               renderSectionControls();
+            } else if (item.hotspotId === 'meetpalen') {
+              appState.showFlowArrows = true;
+              syncSceneToState(true);
+              renderSectionControls();
             }
             if (item.hotspotId) {
               setTimeout(() => hotspotMgr.openById(item.hotspotId), 120);
@@ -665,7 +669,7 @@ window.GlacierSim = window.GlacierSim || {};
     }
 
     function getMovementPhaseLabel(yrs) {
-      if (yrs < 1.0) return 'Start (t = 0 jr): meetpalen in rechte lijn, gletsjer begint te schuiven';
+      if (yrs < 1.0) return 'Start (t = 0 jr): gletsjer begint dalwaarts te schuiven';
       if (yrs < 15.0) return 'Gletsjer rukt op: midden sneller en eerste puin wordt vooruit geduwd';
       if (yrs < 35.0) return 'Sterke uitschuring: dal verbreedt, spleten bewegen mee en puinwal groeit';
       return 'Na 50 jr: dal diep uitgeschuurd en hoge puinwal opgestuwd voor de tong';

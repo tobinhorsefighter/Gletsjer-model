@@ -241,26 +241,27 @@ window.GlacierSim = window.GlacierSim || {};
     const dx = Math.abs(x - cx);
     const n = precomputedNoise !== undefined ? precomputedNoise : GS.Noise.fbm(x * 0.06, z * 0.06, 3) * 0.5 + 0.5;
 
-    // Authentic Alpine geological color palette (weathered granite, warm sunlit shoulders, dark crags, alpine meadow)
+    // Authentic Aletschgletsjer (Aar Massif) geological color palette:
+    // Silvery Central Aar Granite, warm weathered orthogneiss, dark biotite-gneiss/amphibolite crags & polished roches moutonnées
     const colSnow = { r: 0.94, g: 0.97, b: 1.00 };
-    const colRockLight = { r: 0.56, g: 0.55, b: 0.53 };
-    const colRockWarm = { r: 0.48, g: 0.45, b: 0.41 };
-    const colRockDark = { r: 0.27, g: 0.30, b: 0.34 };
-    const colScree = { r: 0.48, g: 0.45, b: 0.41 };
-    const colGrass = { r: 0.23, g: 0.39, b: 0.21 };
-    const colAlpineMeadow = { r: 0.39, g: 0.46, b: 0.25 };
-    const colGlacialBed = { r: 0.41, g: 0.42, b: 0.44 }; // Polished striated granite
+    const colRockLight = { r: 0.62, g: 0.63, b: 0.65 }; // Licht zilvergrijs Aaregraniet
+    const colRockWarm = { r: 0.51, g: 0.49, b: 0.46 };  // Warm verweerd graniet / orthogneis
+    const colRockDark = { r: 0.25, g: 0.28, b: 0.32 };  // Donkere biotiet-gneis & amfibolietwanden
+    const colScree = { r: 0.52, g: 0.51, b: 0.49 };     // Granietpuin / talus
+    const colGrass = { r: 0.24, g: 0.39, b: 0.22 };
+    const colAlpineMeadow = { r: 0.39, g: 0.45, b: 0.26 };
+    const colGlacialBed = { r: 0.49, g: 0.51, b: 0.54 }; // Gladgepolijst Aaregraniet (roches moutonnées)
 
-    // Base granite rock varying organically with slope, mineral strata & noise
-    const strataBand = Math.sin(y * 0.42 + n * 4.2) * 0.5 + 0.5;
-    let baseRockR = lerp(colRockLight.r, colRockWarm.r, strataBand * 0.55);
-    let baseRockG = lerp(colRockLight.g, colRockWarm.g, strataBand * 0.55);
-    let baseRockB = lerp(colRockLight.b, colRockWarm.b, strataBand * 0.55);
+    // Steeply-dipping organic Aar Massif granite/gneiss variation (no artificial horizontal stripes)
+    const gneissMix = smoothstep(0.25, 0.78, n);
+    let baseRockR = lerp(colRockLight.r, colRockWarm.r, gneissMix * 0.62);
+    let baseRockG = lerp(colRockLight.g, colRockWarm.g, gneissMix * 0.62);
+    let baseRockB = lerp(colRockLight.b, colRockWarm.b, gneissMix * 0.62);
 
-    const cliffMix = smoothstep(0.16, 0.52, slope) * 0.72 + n * 0.28;
-    let r = lerp(baseRockR, colRockDark.r, cliffMix);
-    let g = lerp(baseRockG, colRockDark.g, cliffMix);
-    let b = lerp(baseRockB, colRockDark.b, cliffMix);
+    const cliffMix = smoothstep(0.18, 0.56, slope) * 0.68 + (1.0 - n) * 0.24;
+    let r = lerp(baseRockR, colRockDark.r, clamp(cliffMix, 0, 0.88));
+    let g = lerp(baseRockG, colRockDark.g, clamp(cliffMix, 0, 0.88));
+    let b = lerp(baseRockB, colRockDark.b, clamp(cliffMix, 0, 0.88));
 
     // Alpine vegetation in lower & mid valley slopes (realistic treeline on gentler slopes)
     const vegElevation = 1.0 - smoothstep(13, 27, y + (n - 0.5) * 4.5);
@@ -368,11 +369,13 @@ window.GlacierSim = window.GlacierSim || {};
     vDalMesh.visible = false;
     group.add(vDalMesh);
 
-    // --- GEOLOGICAL BLOCK SKIRT (4 outer museum-model walls showing rock strata) ---
+    // --- GEOLOGICAL BLOCK SKIRT (4 outer museum-model walls showing Aar Massif crystalline granite & gneiss) ---
     const skirtMat = new THREE.MeshStandardMaterial({
       map: textures.strataMap,
-      roughness: 0.9,
-      metalness: 0.05,
+      bumpMap: textures.strataBump || null,
+      bumpScale: 0.26,
+      roughness: 0.91,
+      metalness: 0.04,
       side: THREE.DoubleSide
     });
     const skirtMeshes = [];
@@ -430,8 +433,10 @@ window.GlacierSim = window.GlacierSim || {};
     const crossWallGeo = createSkirtWall(SEG_Z);
     const crossWallMat = new THREE.MeshStandardMaterial({
       map: textures.strataMap,
-      roughness: 0.85,
-      metalness: 0.05,
+      bumpMap: textures.strataBump || null,
+      bumpScale: 0.28,
+      roughness: 0.88,
+      metalness: 0.04,
       side: THREE.DoubleSide
     });
     const crossWallMesh = new THREE.Mesh(crossWallGeo, crossWallMat);
@@ -763,23 +768,23 @@ window.GlacierSim = window.GlacierSim || {};
       // Wall 0: Front (+Z, iz = SEG_Z)
       updateWall(targetSkirtGeos[0], SEG_X, (i) => {
         const idx = SEG_Z * strideX + i;
-        return { x: pos.getX(idx), z: halfL, y: heights[idx], u: (i / SEG_X) * 2 };
+        return { x: pos.getX(idx), z: halfL, y: heights[idx], u: (i / SEG_X) * 1.4 };
       });
       // Wall 1: Back (-Z, iz = 0)
       updateWall(targetSkirtGeos[1], SEG_X, (i) => {
         const ix = SEG_X - i;
-        return { x: pos.getX(ix), z: -halfL, y: heights[ix], u: (i / SEG_X) * 2 };
+        return { x: pos.getX(ix), z: -halfL, y: heights[ix], u: (i / SEG_X) * 1.4 };
       });
       // Wall 2: Left (-X, ix = 0)
       updateWall(targetSkirtGeos[2], SEG_Z, (i) => {
         const idx = i * strideX;
-        return { x: -halfW, z: pos.getZ(idx), y: heights[idx], u: (i / SEG_Z) * 2.4 };
+        return { x: -halfW, z: pos.getZ(idx), y: heights[idx], u: (i / SEG_Z) * 1.7 };
       });
       // Wall 3: Right (+X, ix = SEG_X)
       updateWall(targetSkirtGeos[3], SEG_Z, (i) => {
         const iz = SEG_Z - i;
         const idx = iz * strideX + SEG_X;
-        return { x: halfW, z: pos.getZ(idx), y: heights[idx], u: (i / SEG_Z) * 2.4 };
+        return { x: halfW, z: pos.getZ(idx), y: heights[idx], u: (i / SEG_Z) * 1.7 };
       });
 
       if (updateCrossWall) {
@@ -787,7 +792,7 @@ window.GlacierSim = window.GlacierSim || {};
         updateWall(crossWallGeo, SEG_Z, (i) => {
           const t = i / SEG_Z;
           const z = lerp(-halfL, halfL, t);
-          return { x: 0.2, z, y: sampleCachedHeight(0.2, z, erosionT), u: t * 2.5 };
+          return { x: 0.2, z, y: sampleCachedHeight(0.2, z, erosionT), u: t * 1.8 };
         });
       }
     }
@@ -823,9 +828,10 @@ window.GlacierSim = window.GlacierSim || {};
         p.setXYZ(topIdx, s.x, s.y, s.z);
         p.setXYZ(botIdx, s.x, BASE_Y, s.z);
 
-        const vTop = clamp(1.0 - (s.y - BASE_Y) / 72, 0, 1);
+        // Three.js CanvasTexture has flipY=true: v=1.0 is canvas top (shallow weathered rock), v=0.0 is canvas bottom (deep basement)
+        const vTop = clamp((s.y - BASE_Y) / 72, 0.08, 1.0);
         uv.setXY(topIdx, s.u, vTop);
-        uv.setXY(botIdx, s.u, 1.0);
+        uv.setXY(botIdx, s.u, 0.0);
       }
       p.needsUpdate = true;
       uv.needsUpdate = true;
