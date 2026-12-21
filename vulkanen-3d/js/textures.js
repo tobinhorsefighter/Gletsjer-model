@@ -468,6 +468,79 @@
     return tex;
   }
 
+  /**
+   * 3D-geschaduwde bloemkool-aswolktextuur (256x256):
+   * Lichte zonbeschenen rand linksboven en diepe donkere roet-schaduw rechtsonder,
+   * waardoor de eruptiekolom veel krachtiger afsteekt tegen de heldere lucht.
+   */
+  function createAshCloudTexture() {
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    const img = ctx.createImageData(size, size);
+    const data = img.data;
+    const half = size * 0.5;
+
+    // 7 overlappende bloemkoollobben met eigen 3D-bolschaduw
+    const lobes = [
+      { x: 0.0,   y: 0.0,   r: 0.54 },
+      { x: -0.26, y: -0.18, r: 0.36 },
+      { x: 0.28,  y: -0.14, r: 0.35 },
+      { x: -0.28, y: 0.22,  r: 0.34 },
+      { x: 0.26,  y: 0.24,  r: 0.35 },
+      { x: 0.02,  y: -0.32, r: 0.32 },
+      { x: -0.04, y: 0.30,  r: 0.30 }
+    ];
+
+    for (let py = 0; py < size; py++) {
+      const ny = (py - half) / half;
+      for (let px = 0; px < size; px++) {
+        const nx = (px - half) / half;
+
+        const turb = N.fbm2D(nx * 3.8 + 4.2, ny * 3.8 - 2.7, 4);
+        const fine = N.ridged2D(nx * 6.5 - 1.3, ny * 6.5 + 3.1, 3);
+
+        let maxDensity = 0.0;
+        let shadeAccum = 0.0;
+        let weightSum = 0.0;
+
+        for (let i = 0; i < lobes.length; i++) {
+          const lb = lobes[i];
+          const dx = nx - lb.x;
+          const dy = ny - lb.y;
+          const d = Math.hypot(dx, dy) / lb.r + turb * 0.20;
+          if (d < 1.0) {
+            const dens = Math.pow(1.0 - d * d, 0.72);
+            if (dens > maxDensity) maxDensity = dens;
+            // Belichting van linksboven (-0.6, -0.7), diepe schaduw rechtsonder
+            const lit = N.clamp(0.58 - (dx / lb.r) * 0.36 - (dy / lb.r) * 0.42 + (fine - 0.5) * 0.28, 0.16, 1.0);
+            shadeAccum += lit * dens;
+            weightSum += dens;
+          }
+        }
+
+        const alpha = N.clamp(N.smoothstep(0.06, 0.55, maxDensity) * 0.96, 0, 1);
+        const shade = weightSum > 0.001 ? shadeAccum / weightSum : 0.4;
+        // Sterk contrast tussen heldere bloemkoolkop en donkere onderkant (zoals Mount St. Helens!)
+        const lum = Math.floor(N.clamp((0.26 + shade * 0.72) * 255, 0, 255));
+
+        const idx = (py * size + px) * 4;
+        data[idx] = lum;
+        data[idx + 1] = Math.floor(lum * 0.99);
+        data[idx + 2] = Math.floor(lum * 0.98);
+        data[idx + 3] = Math.floor(alpha * 255);
+      }
+    }
+
+    ctx.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
   global.VolcanoTextures = {
     createRockBumpTexture: createRockBumpTexture,
     createStrataBumpTexture: createStrataBumpTexture,
@@ -476,6 +549,7 @@
     createCraterDomeTextures: createCraterDomeTextures,
     createWaterBumpTexture: createWaterBumpTexture,
     createSoftParticleTexture: createSoftParticleTexture,
-    createPlumePuffTexture: createPlumePuffTexture
+    createPlumePuffTexture: createPlumePuffTexture,
+    createAshCloudTexture: createAshCloudTexture
   };
 })(window);

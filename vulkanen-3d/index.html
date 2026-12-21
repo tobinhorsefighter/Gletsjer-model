@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261221a" />
+  <link rel="stylesheet" href="css/style.css?v=20261221k" />
 </head>
 <body>
   <div id="viewport-container">
@@ -244,12 +244,30 @@
         <button type="button" id="popup-close" class="mini-btn" aria-label="Sluiten">&times;</button>
       </div>
       <p id="popup-text" class="popup-text"></p>
+      <div id="popup-photo-wrap" class="popup-photo-wrap hidden">
+        <button type="button" id="popup-photo-btn" class="real-photo-btn" title="Klik om de praktijkfoto te vergroten">
+          <img id="popup-photo-img" alt="" />
+        </button>
+        <p id="popup-photo-caption" class="popup-photo-caption"></p>
+      </div>
       <div id="popup-details" class="popup-details"></div>
       <div id="popup-metrics" class="popup-metrics"></div>
       <div class="popup-footer">
         <button type="button" id="popup-glossary-btn" class="glossary-jump-btn">Bekijk in begrippenlijst &rarr;</button>
       </div>
     </section>
+
+    <!-- Praktijkfoto Lightbox Modal (exact GeoAtlas / GletsjerSim 3D stijl) -->
+    <div id="photo-lightbox" class="hidden" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+      <div class="lightbox-dialog glass-panel">
+        <div class="lightbox-header">
+          <h3 id="lightbox-title">Praktijkfoto</h3>
+          <button type="button" id="lightbox-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+        </div>
+        <img id="lightbox-img" class="lightbox-img" alt="" />
+        <p id="lightbox-caption" class="lightbox-caption"></p>
+      </div>
+    </div>
 
     <!-- Begrippenlijst Modal (exact GeoAtlas / GletsjerSim 3D stijl) -->
     <div id="glossary-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-title">
@@ -377,14 +395,14 @@
   </script>
 
   <!-- Modulaire 3D-vulkaansimulatie -->
-  <script src="js/noise.js?v=20261221g"></script>
-  <script src="js/data.js?v=20261221g"></script>
-  <script src="js/textures.js?v=20261221j"></script>
-  <script src="js/terrain.js?v=20261221j"></script>
-  <script src="js/magma.js?v=20261221j"></script>
-  <script src="js/eruption.js?v=20261221g"></script>
-  <script src="js/camera.js?v=20261221g"></script>
-  <script src="js/hotspots.js?v=20261221g"></script>
-  <script src="js/app.js?v=20261221g"></script>
+  <script src="js/noise.js?v=20261221k"></script>
+  <script src="js/data.js?v=20261221k"></script>
+  <script src="js/textures.js?v=20261221k"></script>
+  <script src="js/terrain.js?v=20261221k"></script>
+  <script src="js/magma.js?v=20261221k"></script>
+  <script src="js/eruption.js?v=20261221k"></script>
+  <script src="js/camera.js?v=20261221k"></script>
+  <script src="js/hotspots.js?v=20261221k"></script>
+  <script src="js/app.js?v=20261221k"></script>
 </body>
 </html>

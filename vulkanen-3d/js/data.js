@@ -268,6 +268,9 @@
       maxPhase: 3.55,
       isMagma: true,
       cameraPreset: 'krater',
+      photo: 'img/aswolk-praktijk.jpg',
+      photoAlt: 'Enorme vulkanische aswolk tijdens de uitbarsting van Mount St. Helens',
+      photoCaption: 'In het echt: de gigantische aswolk tijdens de uitbarsting van Mount St. Helens (VS, 1980).',
       summary:
         'Een gigantische, donkere wolk van hete as, puimsteen en gassen die recht omhoog de lucht in schiet en bovenin uitwaaiert.',
       details:

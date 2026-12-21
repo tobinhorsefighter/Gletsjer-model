@@ -36,13 +36,13 @@
    *     zodat leerlingen duidelijk zien hoe een nieuwe aslaag op de berg ontstaat.
    */
   VolcanoEruption.prototype._buildStratoAshfall = function () {
-    // 1. Donkere aspluim uit de topkrater tijdens de asfase in Fase 2
-    const puffCount = 28;
+    // 1. Contrasterende bloemkool-aspluim uit de topkrater tijdens de asfase in Fase 2
+    const puffCount = 34;
     this.stratoAshPuffs = [];
     for (let i = 0; i < puffCount; i++) {
       const mat = new THREE.SpriteMaterial({
-        map: this.textures.plumePuff,
-        color: 0x5c5752,
+        map: this.textures.ashCloud,
+        color: 0x3b3836,
         transparent: true,
         opacity: 0.0,
         depthWrite: false
@@ -54,7 +54,7 @@
         age: i / puffCount,
         speed: 0.22 + Math.random() * 0.14,
         angle: Math.random() * Math.PI * 2,
-        spread: 0.45 + Math.random() * 0.75
+        spread: 0.42 + Math.random() * 0.72
       });
     }
 
@@ -123,16 +123,17 @@
   };
 
   /**
-   * 2. Torenhoge Plinische eruptiekolom + parapluwolk (Fase 4).
+   * 2. Krachtige, donkere bloemkool-eruptiekolom + brede parapluwolk (Fase 4).
+   *    Gebruikt de 3D-geschaduwde bloemkooltextuur voor sterk contrast tegen de heldere lucht!
    */
   VolcanoEruption.prototype._buildPlinianColumn = function () {
-    const count = 78;
+    const count = 112;
     this.plinianSprites = [];
 
     for (let i = 0; i < count; i++) {
       const mat = new THREE.SpriteMaterial({
-        map: this.textures.plumePuff,
-        color: 0x5c5754,
+        map: this.textures.ashCloud,
+        color: 0x3a3736,
         transparent: true,
         opacity: 0.0,
         depthWrite: false
@@ -142,10 +143,12 @@
       this.plinianSprites.push({
         sprite: sp,
         age: i / count,
-        speed: 0.24 + Math.random() * 0.16,
+        speed: 0.22 + Math.random() * 0.15,
         angle: Math.random() * Math.PI * 2,
-        radialBias: 0.4 + Math.random() * 0.75,
-        spin: (Math.random() - 0.5) * 0.8
+        radialBias: 0.35 + Math.random() * 0.80,
+        spin: (Math.random() - 0.5) * 0.75,
+        rot: Math.random() * Math.PI * 2,
+        isUmbrellaRim: i >= 74
       });
     }
   };
@@ -154,15 +157,14 @@
    * 3. Pyroclastische stromen die langs de steile vulkaanflanken naar beneden razen (Fase 4).
    */
   VolcanoEruption.prototype._buildPyroclasticFlows = function () {
-    const count = 64;
+    const count = 72;
     this.pyroSprites = [];
-    // Hoofdstromen langs NW-, SW- en NE-flank (blijven altijd mooi op het terrein liggen!)
-    const flowAngles = [-2.35, -0.82, 2.38, -1.58, 3.05];
+    const flowAngles = [-2.35, -0.82, 2.38, 1.88, -1.58, 3.05];
 
     for (let i = 0; i < count; i++) {
       const mat = new THREE.SpriteMaterial({
-        map: this.textures.plumePuff,
-        color: 0x6f645c,
+        map: this.textures.ashCloud,
+        color: 0x453d39,
         transparent: true,
         opacity: 0.0,
         depthWrite: false
@@ -174,7 +176,7 @@
         sprite: sp,
         age: (i / count + Math.random() * 0.15) % 1.0,
         speed: 0.34 + Math.random() * 0.18,
-        angle: baseAngle + (Math.random() - 0.5) * 0.34,
+        angle: baseAngle + (Math.random() - 0.5) * 0.32,
         wiggle: (Math.random() - 0.5) * 2.2
       });
     }
@@ -343,9 +345,9 @@
         summitY + 1.5 + rise - Math.pow(t, 2.2) * 5.0,
         Math.sin(item.angle) * outR
       );
-      const sc = N.lerp(4.5, 16.5, t);
-      item.sprite.scale.set(sc, sc * 0.85, 1);
-      item.sprite.material.opacity = Math.sin(t * Math.PI) * 0.62 * ashDemo;
+      const sc = N.lerp(5.2, 18.5, t);
+      item.sprite.scale.set(sc, sc * 0.88, 1);
+      item.sprite.material.opacity = Math.sin(t * Math.PI) * 0.82 * ashDemo;
     }
 
     this.ashFlakesPoints.visible = ashDemo > 0.04;
@@ -365,7 +367,7 @@
       pos.needsUpdate = true;
     }
 
-    // --- 2. Plinische eruptiekolom & parapluwolk (Fase 4) ---
+    // --- 2. Krachtige bloemkool-aswolk & brede parapluwolk (Fase 4) ---
     const erupt = ms.eruptionIntensity;
     for (let i = 0; i < this.plinianSprites.length; i++) {
       const item = this.plinianSprites[i];
@@ -377,30 +379,41 @@
       item.age = (item.age + step * item.speed) % 1.0;
       const t = item.age;
 
-      // Eerste 65%: steile krachtige opstijgende zuil; laatste 35%: parapluwolk (umbrella cloud)
-      const colH = N.lerp(0, 34.0, Math.min(t / 0.66, 1.0)) + Math.max(0, t - 0.66) * 9.5;
-      const umbrellaT = N.smoothstep(0.55, 1.0, t);
-      const spreadR = (2.4 + t * 4.8 + umbrellaT * 24.0) * item.radialBias;
+      let colH, spreadR, scale;
+      if (item.isUmbrellaRim) {
+        // Brede, dichte parapluwolk die hoog boven de vulkaan zijwaarts uitwaaiert
+        const uT = t;
+        colH = 31.0 + Math.sin(uT * Math.PI) * 8.5;
+        spreadR = (8.0 + uT * 34.0) * item.radialBias;
+        scale = N.lerp(14.0, 31.0, uT) * (0.72 + erupt * 0.36);
+      } else {
+        // Dichte, kolkende centrale bloemkoolzuil recht uit de krater
+        colH = N.lerp(0.5, 36.0, Math.min(t / 0.72, 1.0)) + Math.max(0, t - 0.72) * 8.0;
+        const topSpread = N.smoothstep(0.62, 1.0, t);
+        spreadR = (2.2 + t * 6.2 + topSpread * 18.0) * item.radialBias;
+        scale = N.lerp(8.5, 25.0, t) * (0.72 + erupt * 0.38);
+      }
 
-      const x = Math.cos(item.angle + t * item.spin) * spreadR + umbrellaT * 7.5;
-      const z = Math.sin(item.angle + t * item.spin) * spreadR - umbrellaT * 3.5;
-      item.sprite.position.set(x, summitY - 0.5 + colH, z);
+      const x = Math.cos(item.angle + t * item.spin) * spreadR + N.smoothstep(0.5, 1.0, t) * 5.0;
+      const z = Math.sin(item.angle + t * item.spin) * spreadR - N.smoothstep(0.5, 1.0, t) * 2.5;
+      item.sprite.position.set(x, summitY - 0.4 + colH, z);
+      item.sprite.scale.set(scale, scale * (item.isUmbrellaRim ? 0.76 : 0.94), 1);
+      item.sprite.material.rotation = item.rot + t * item.spin * 0.6;
 
-      const scale = N.lerp(6.8, 28.0, t) * (0.65 + erupt * 0.45);
-      item.sprite.scale.set(scale, scale, 1);
-
-      // Basis van de kolom gloeit warm oranje door het opstijgende magma; bovenin donkere aswolk
-      const baseGlow = 1.0 - N.smoothstep(0.0, 0.24, t);
+      // Sterk contrast tegen de helderblauwe lucht:
+      // Voet van de zuil gloeit vurig oranje-rood; kolom zelf is rijk donker houtskool/leigrijs
+      const baseGlow = item.isUmbrellaRim ? 0.0 : 1.0 - N.smoothstep(0.0, 0.25, t);
+      const topLight = item.isUmbrellaRim ? 0.34 : N.lerp(0.24, 0.36, t);
       item.sprite.material.color.setRGB(
-        N.lerp(0.32, 0.96, baseGlow * 0.85),
-        N.lerp(0.30, 0.44, baseGlow * 0.85),
-        N.lerp(0.29, 0.16, baseGlow * 0.85)
+        N.lerp(topLight, 0.98, baseGlow * 0.88),
+        N.lerp(topLight * 0.98, 0.38, baseGlow * 0.88),
+        N.lerp(topLight * 1.01, 0.12, baseGlow * 0.88)
       );
-      const env = Math.sin(Math.pow(t, 0.72) * Math.PI);
-      item.sprite.material.opacity = env * 0.76 * erupt;
+      const env = Math.sin(Math.pow(t, 0.68) * Math.PI);
+      item.sprite.material.opacity = env * (item.isUmbrellaRim ? 0.86 : 0.94) * erupt;
     }
 
-    // --- 3. Pyroclastische stromen over de hellingen (Fase 4 — krachtiger & duidelijker zichtbaar) ---
+    // --- 3. Pyroclastische stromen over de hellingen (Fase 4 — dichter en contrastrijker) ---
     const pyroStrength =
       N.smoothstep(2.62, 3.05, ms.p) * (1.0 - N.smoothstep(3.55, 4.18, ms.p));
     for (let i = 0; i < this.pyroSprites.length; i++) {
@@ -419,18 +432,17 @@
       const z = Math.sin(a) * r;
       const groundY = this.terrain.getElevationAtState(x, z, ms);
 
-      const scale = N.lerp(6.8, 19.5, t);
+      const scale = N.lerp(7.5, 20.5, t);
       item.sprite.position.set(x, groundY + scale * 0.28, z);
       item.sprite.scale.set(scale, scale * 0.78, 1);
 
-      // Donkere kokende aswolk met gloeiende oranjerode kern langs de helling
       const hotStart = 1.0 - N.smoothstep(0.0, 0.45, t);
       item.sprite.material.color.setRGB(
-        N.lerp(0.38, 0.94, hotStart * 0.78),
-        N.lerp(0.34, 0.40, hotStart * 0.78),
-        N.lerp(0.32, 0.16, hotStart * 0.78)
+        N.lerp(0.28, 0.96, hotStart * 0.78),
+        N.lerp(0.26, 0.36, hotStart * 0.78),
+        N.lerp(0.25, 0.14, hotStart * 0.78)
       );
-      item.sprite.material.opacity = Math.sin(t * Math.PI) * 0.78 * pyroStrength;
+      item.sprite.material.opacity = Math.sin(t * Math.PI) * 0.88 * pyroStrength;
     }
 
     // --- 4. Vulkanische bommen & gloeiende vonken (Fase 4) ---

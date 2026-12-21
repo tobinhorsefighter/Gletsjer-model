@@ -113,10 +113,20 @@
       popupTag: document.getElementById('popup-tag'),
       popupTitle: document.getElementById('popup-title'),
       popupText: document.getElementById('popup-text'),
+      popupPhotoWrap: document.getElementById('popup-photo-wrap'),
+      popupPhotoBtn: document.getElementById('popup-photo-btn'),
+      popupPhotoImg: document.getElementById('popup-photo-img'),
+      popupPhotoCaption: document.getElementById('popup-photo-caption'),
       popupDetails: document.getElementById('popup-details'),
       popupMetrics: document.getElementById('popup-metrics'),
       popupClose: document.getElementById('popup-close'),
       popupGlossaryBtn: document.getElementById('popup-glossary-btn'),
+
+      photoLightbox: document.getElementById('photo-lightbox'),
+      lightboxTitle: document.getElementById('lightbox-title'),
+      lightboxImg: document.getElementById('lightbox-img'),
+      lightboxCaption: document.getElementById('lightbox-caption'),
+      lightboxClose: document.getElementById('lightbox-close'),
 
       glossaryModal: document.getElementById('glossary-modal'),
       glossaryClose: document.getElementById('glossary-close'),
@@ -156,8 +166,8 @@
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.02;
 
-    const skyDayColor = new THREE.Color(0xd7e3ec);
-    const skyEruptionColor = new THREE.Color(0x9d948c);
+    const skyDayColor = new THREE.Color(0xd7e6f2);
+    const skyEruptionColor = new THREE.Color(0xc2d5e6);
     const currentSkyColor = skyDayColor.clone();
 
     const scene = new THREE.Scene();
@@ -204,7 +214,8 @@
       craterDome: window.VolcanoTextures.createCraterDomeTextures(),
       waterBump: window.VolcanoTextures.createWaterBumpTexture(),
       softParticle: window.VolcanoTextures.createSoftParticleTexture(),
-      plumePuff: window.VolcanoTextures.createPlumePuffTexture()
+      plumePuff: window.VolcanoTextures.createPlumePuffTexture(),
+      ashCloud: window.VolcanoTextures.createAshCloudTexture()
     };
 
     const terrain = new window.VolcanoTerrain(scene, textures);
@@ -546,6 +557,15 @@
       dom.popupText.textContent = def.summary;
       dom.popupDetails.textContent = def.details || '';
 
+      if (def.photo) {
+        dom.popupPhotoImg.src = def.photo;
+        dom.popupPhotoImg.alt = def.photoAlt || def.title;
+        dom.popupPhotoCaption.textContent = def.photoCaption || '';
+        dom.popupPhotoWrap.classList.remove('hidden');
+      } else {
+        dom.popupPhotoWrap.classList.add('hidden');
+      }
+
       dom.popupMetrics.innerHTML = '';
       if (def.metrics && def.metrics.length) {
         for (let i = 0; i < def.metrics.length; i++) {
@@ -629,6 +649,12 @@
         card.className = 'glossary-item';
         const levelLabel = h.level === 'onderbouw' ? 'Onderbouw' : 'Bovenbouw';
 
+        const thumbHtml = h.photo
+          ? '<button type="button" class="glossary-thumb-btn" data-photo-id="' + h.id + '" title="Klik om de praktijkfoto te vergroten">' +
+              '<img src="' + h.photo + '" alt="' + (h.photoAlt || h.title) + '" />' +
+            '</button>'
+          : '';
+
         card.innerHTML =
           '<div class="glossary-item-head">' +
             '<h3 class="glossary-term">' + h.title + '</h3>' +
@@ -638,6 +664,7 @@
             '</div>' +
           '</div>' +
           '<p class="glossary-def">' + h.summary + '</p>' +
+          thumbHtml +
           '<p class="glossary-extra">' + h.details + '</p>' +
           '<div class="glossary-item-foot">' +
             '<span class="legend-title">' + (ph ? ph.shortLabel.toUpperCase() : '') + '</span>' +
@@ -646,6 +673,13 @@
 
         dom.glossaryList.appendChild(card);
       }
+
+      dom.glossaryList.querySelectorAll('[data-photo-id]').forEach((btn) => {
+        btn.addEventListener('click', function () {
+          const def = DATA.HOTSPOTS.find((item) => item.id === btn.dataset.photoId);
+          if (def && def.photo) openPhotoLightbox(def);
+        });
+      });
 
       dom.glossaryList.querySelectorAll('[data-jump-id]').forEach((btn) => {
         btn.addEventListener('click', function () {
@@ -658,6 +692,19 @@
           }
         });
       });
+    }
+
+    function openPhotoLightbox(def) {
+      if (!def || !def.photo) return;
+      dom.lightboxTitle.textContent = def.title;
+      dom.lightboxImg.src = def.photo;
+      dom.lightboxImg.alt = def.photoAlt || def.title;
+      dom.lightboxCaption.textContent = def.photoCaption || '';
+      dom.photoLightbox.classList.remove('hidden');
+    }
+
+    function closePhotoLightbox() {
+      dom.photoLightbox.classList.add('hidden');
     }
 
     function openGlossaryModal(prefillSearch) {
@@ -751,6 +798,14 @@
     });
 
     dom.popupClose.addEventListener('click', closeHotspotPopup);
+    dom.popupPhotoBtn.addEventListener('click', function () {
+      const def = DATA.HOTSPOTS.find((h) => h.id === state.selectedHotspotId);
+      if (def && def.photo) openPhotoLightbox(def);
+    });
+    dom.lightboxClose.addEventListener('click', closePhotoLightbox);
+    dom.photoLightbox.addEventListener('click', function (e) {
+      if (e.target === dom.photoLightbox) closePhotoLightbox();
+    });
     dom.popupGlossaryBtn.addEventListener('click', function () {
       const def = DATA.HOTSPOTS.find((h) => h.id === state.selectedHotspotId);
       openGlossaryModal(def ? def.title : '');
@@ -815,6 +870,7 @@
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
 
       if (e.key === 'Escape') {
+        closePhotoLightbox();
         closeGlossaryModal();
         closeSummaryModal();
         closeHotspotPopup();
@@ -910,12 +966,12 @@
         }
       }
 
-      // Atmosfeer kleurt subtiel rokeriger tijdens de Plinische eruptie (Fase 4)
+      // Lucht blijft helder blauwgrijs daglicht zodat de donkere aswolk krachtig afsteekt!
       const ms = terrain.getMorphState(state.progress);
-      const ashSky = ms.eruptionIntensity * 0.72 + (ms.collapse > 0.1 && ms.collapse < 0.9 ? 0.25 : 0);
-      currentSkyColor.copy(skyDayColor).lerp(skyEruptionColor, N.clamp(ashSky, 0, 0.8));
+      const ashSky = ms.eruptionIntensity * 0.45;
+      currentSkyColor.copy(skyDayColor).lerp(skyEruptionColor, N.clamp(ashSky, 0, 0.5));
       scene.fog.color.copy(currentSkyColor);
-      sunLight.intensity = N.lerp(1.48, 1.05, ms.eruptionIntensity * 0.7);
+      sunLight.intensity = N.lerp(1.48, 1.32, ms.eruptionIntensity * 0.5);
 
       // Fase 2 (Strato) laagvorming-demonstratie: afwisselend gloeiende lavastromen & vallende asregen
       let lavaAct = 1.0;

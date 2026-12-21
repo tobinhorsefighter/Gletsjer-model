@@ -897,9 +897,13 @@ input[type="range"].sim-slider::-webkit-slider-thumb:hover {
   right: 14px;
   z-index: 28;
   width: 332px;
+  max-height: calc(100vh - 146px);
+  overflow-y: auto;
   padding: 15px 16px;
   border-left: 3px solid var(--sand-accent);
   animation: popupSlideIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(18, 38, 52, 0.22) transparent;
 }
 
 @keyframes popupSlideIn {
@@ -966,6 +970,117 @@ input[type="range"].sim-slider::-webkit-slider-thumb:hover {
 
 .popup-details:empty {
   display: none;
+}
+
+.popup-photo-wrap {
+  margin-top: 10px;
+}
+
+.real-photo-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--ink-ocean-deep);
+  cursor: zoom-in;
+  transition: border-color 150ms ease;
+}
+
+.real-photo-btn:hover {
+  border-color: var(--green-deep);
+}
+
+.real-photo-btn img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 180px;
+  object-fit: cover;
+}
+
+.popup-photo-caption {
+  margin-top: 5px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--slate-muted);
+  user-select: text;
+}
+
+/* Photo Lightbox Modal (Exact GeoAtlas / GletsjerSim 3D) */
+#photo-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  background: rgba(13, 28, 39, 0.82);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+}
+
+.lightbox-dialog {
+  max-width: min(980px, 92vw);
+  max-height: 90vh;
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lightbox-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.lightbox-header h3 {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ink-ocean);
+}
+
+.lightbox-img {
+  display: block;
+  width: 100%;
+  max-height: 72vh;
+  object-fit: contain;
+  border-radius: 2px;
+  border: 1px solid var(--border-hairline);
+  background: var(--ink-ocean-deep);
+}
+
+.lightbox-caption {
+  font-size: 12.2px;
+  line-height: 1.45;
+  color: var(--slate-muted);
+  user-select: text;
+}
+
+.glossary-thumb-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--ink-ocean-deep);
+  cursor: zoom-in;
+  margin-top: 2px;
+}
+
+.glossary-thumb-btn img {
+  display: block;
+  width: 100%;
+  height: 132px;
+  object-fit: cover;
 }
 
 .popup-metrics {
