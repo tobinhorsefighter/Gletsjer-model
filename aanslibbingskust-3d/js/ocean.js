@@ -29,6 +29,7 @@
     this.lastProgress = -1;
     this.shoreByRow = new Float32Array(NZ + 1);
     this.barByRow = new Float32Array(NZ + 1);
+    this.barWidthByRow = new Float32Array(NZ + 1);
     this.barStrengthByRow = new Float32Array(NZ + 1);
 
     this._buildNearOceanMesh();
@@ -171,6 +172,7 @@
       const prof = this.terrain.getProfileAt(z, progress);
       this.shoreByRow[iz] = prof.shorelineX;
       this.barByRow[iz] = prof.sandbarX;
+      this.barWidthByRow[iz] = prof.sandbarWidth;
       this.barStrengthByRow[iz] = prof.sandbarFactor;
     }
   };
@@ -207,6 +209,7 @@
     for (let iz = 0; iz <= NZ; iz++) {
       const shoreX = this.shoreByRow[iz];
       const barX = this.barByRow[iz];
+      const barW = this.barWidthByRow[iz];
       const barStr = this.barStrengthByRow[iz];
 
       for (let ix = 0; ix <= NX; ix++) {
@@ -216,6 +219,13 @@
 
         // Afstand tot kustlijn (>0 op zee, <0 op/onder strand)
         const distSea = shoreX - bx;
+        const barDist = Math.abs(bx - barX);
+
+        // Golfdemping in de luwtegeul achter de zandbank (natuurlijke golfbreker!)
+        const inLeeChannel =
+          barStr > 0.15 && bx > barX + barW * 0.4 && bx < shoreX - 2.0
+            ? barStr * N.smoothstep(barX + barW * 0.3, barX + barW * 1.1, bx) * 0.42
+            : 0.0;
 
         // Rollende Atlantische deining vanuit het WZW richting de kust (+X, licht -Z)
         const swellPhase1 = bx * 0.16 - t * 1.35 + bz * 0.025 + Math.sin(bz * 0.04) * 0.7;
@@ -229,7 +239,9 @@
         // Golven worden hoger en steiler bij ondiep water (shoaling) en lopen zacht uit op het strand (swash)
         const shoal = N.smoothstep(55.0, 6.0, distSea) * N.smoothstep(-3.0, 2.5, distSea);
         const swashDecay = N.smoothstep(-4.8, 3.5, distSea);
-        const waveH = (w1 * 0.36 + w2 * 0.16 + w3 * 0.18) * (0.65 + shoal * 0.65) * swashDecay;
+        // Rustiger golven over het droge midden van de zandbank zodat het zand strak boven water uitsteekt
+        const barDamp = 1.0 - N.smoothstep(barW * 1.1, barW * 0.35, barDist) * barStr * 0.65;
+        const waveH = (w1 * 0.36 + w2 * 0.16 + w3 * 0.18) * (0.65 + shoal * 0.65) * swashDecay * (1.0 - inLeeChannel) * barDamp;
 
         // Oplopende golf (swash) op het natte strand
         const swashWave = Math.sin(t * 1.18 + bz * 0.035) * 0.5 + 0.5;
@@ -237,7 +249,7 @@
 
         pos[idx * 3 + 1] = waterY;
 
-        // Waterkleur: diep Atlantisch -> ondiep kustwater -> lichte zandbank-tint
+        // Waterkleur: diep Atlantisch -> ondiep kustwater -> helder ondiep zeegroen rond de zandbank
         const midT = N.smoothstep(95.0, 26.0, distSea);
         const shallowT = N.smoothstep(28.0, 1.5, distSea);
 
@@ -249,13 +261,12 @@
         g = N.lerp(g, shallowG, shallowT);
         b = N.lerp(b, shallowB, shallowT);
 
-        // Zandbank-ondiepte kleurt het water subtiel lichter
-        const barDist = Math.abs(bx - barX);
-        const barLight = N.smoothstep(18.0, 0.0, barDist) * barStr * 0.42;
-        if (barLight > 0.01) {
-          r = N.lerp(r, shallowR + 0.12, barLight);
-          g = N.lerp(g, shallowG + 0.10, barLight);
-          b = N.lerp(b, shallowB + 0.04, barLight);
+        // Ondiep licht-turkoois kustwater rondom de zandbank (Banc d'Arguin)
+        const barShoal = N.smoothstep(barW + 20.0, barW * 0.45, barDist) * barStr;
+        if (barShoal > 0.01) {
+          r = N.lerp(r, shallowR + 0.09, barShoal * 0.78);
+          g = N.lerp(g, shallowG + 0.09, barShoal * 0.78);
+          b = N.lerp(b, shallowB + 0.05, barShoal * 0.78);
         }
 
         // Subtiele troebele sedimentband vlak voor de kust
@@ -275,14 +286,22 @@
         const shoreEdge =
           N.smoothstep(5.5, 0.4, Math.abs(distSea - (swashWave * 2.4 - 0.6))) * 0.88;
 
-        // Lichte brekers op de zandbank voor de kust
+        // Witte branding en schuimring rondom de droogvallende zandbank (sterkst aan de zeezijde!)
+        const seaSideBoost = bx < barX ? 1.0 : 0.62;
+        const barRimDist = Math.abs(barDist - barW * (0.72 + barStr * 0.16));
+        const barRimFoam =
+          N.smoothstep(5.2, 0.4, barRimDist) *
+          N.smoothstep(0.20, 0.55, barStr) *
+          (0.68 + 0.25 * swashWave) *
+          seaSideBoost;
         const barBreaker =
-          N.smoothstep(9.0, 0.0, barDist) *
+          N.smoothstep(barW + 10.0, barW * 0.4, barDist) *
           barStr *
-          N.smoothstep(0.68, 0.96, w1) *
-          0.45;
+          N.smoothstep(0.56, 0.94, w1) *
+          0.62 *
+          seaSideBoost;
 
-        const foam = N.clamp(Math.max(shoreEdge, surfBand1 * 0.85, barBreaker), 0, 0.94);
+        const foam = N.clamp(Math.max(shoreEdge, surfBand1 * 0.85, barRimFoam, barBreaker), 0, 0.94);
 
         col[idx * 3] = N.lerp(r, foamR, foam);
         col[idx * 3 + 1] = N.lerp(g, foamG, foam);

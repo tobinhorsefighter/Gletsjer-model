@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=2" />
+  <title>Schildvulkaan 3D — Detailmodel &amp; Effusieve Uitbarsting</title>
+  <meta name="description" content="Interactief 3D-leermodel over het ontstaan en de uitbarsting van een schildvulkaan: mantelpluim, dun basaltmagma, lavafonteinen, spleeteruptie, lavatunnel en kustaanwas." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=20261221d" />
+</head>
+<body>
+  <div id="viewport-container">
+    <!-- 3D WebGL-viewport -->
+    <canvas id="scene-canvas" aria-label="Interactief 3D-leermodel van een schildvulkaan op een oceanische hotspot en hoe deze effusief uitbarst"></canvas>
+
+    <!-- Interactieve 3D-Hotspots / Labels -->
+    <div id="hotspots-layer" aria-label="Interactieve vulkanologische labels"></div>
+
+    <!-- Bovenste navigatiebalk (GeoAtlas Editorial & Geological Museum Theme) -->
+    <header id="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1.8 18.2 Q 7.2 12.6, 10.6 12.2 L 13.4 12.2 Q 16.8 12.6, 22.2 18.2 Z" />
+            <path d="M12 20.5 V12.5" stroke="#B64B28" stroke-width="2" />
+            <path d="M12 12.0 C11.2 9.4 9.6 8.8 8.6 10.2" stroke="#B64B28" stroke-width="1.5" />
+            <path d="M12 12.0 C12.8 9.4 14.4 8.8 15.4 10.2" stroke="#B64B28" stroke-width="1.5" />
+            <path d="M1.5 18.2 H22.5" stroke="#1E5372" stroke-opacity="0.65" />
+          </svg>
+        </div>
+        <div>
+          <h1>Schildvulkaan 3D</h1>
+          <p class="brand-sub">Detailmodel &middot; Effusieve uitbarsting</p>
+        </div>
+      </div>
+
+      <!-- Genummerde fasetabs in het midden -->
+      <nav id="section-nav" aria-label="Ontwikkelings- en uitbarstingsfasen van de schildvulkaan"></nav>
+
+      <!-- Actieknoppen rechts -->
+      <div class="top-actions">
+        <a href="../hawai-eilandenketen-3d/index.html" class="icon-btn model-switch-btn" title="Bekijk het model van de hele Hawaï-eilandenketen (Kauaʻi, Oʻahu, Maui, Big Island & Lōʻihi)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 17 Q5 14 8 17"/><path d="M8 17 Q11 13 14 17"/><path d="M13 17 Q17.5 10 22 17 Z"/><path d="M17.5 20 V13" stroke="#B64B28"/></svg>
+          <span>Hawaï-keten</span>
+        </a>
+
+        <button type="button" id="btn-glossary" class="icon-btn" title="Overzicht van alle begrippen in dit model">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Begrippen</span>
+        </button>
+
+        <button type="button" id="btn-play-evolution" class="icon-btn" title="Uitbarsting en ontwikkeling afspelen / pauzeren (Spatie)">
+          <svg id="icon-play" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <svg id="icon-pause" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          <span id="play-label">Afspelen</span>
+        </button>
+
+        <button type="button" id="btn-toggle-cutaway" class="icon-btn active" aria-pressed="true" title="Geologische dwarsdoorsnede openen/sluiten (C)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20" stroke-dasharray="3 2"/><path d="M3 16 Q12 10 21 16"/></svg>
+          <span>Doorsnede</span>
+        </button>
+
+        <button type="button" id="btn-open-summary" class="icon-btn" title="Samenvatting & vergelijking met stratovulkaan openen">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="17" y2="13"/><line x1="7" y1="17" x2="13" y2="17"/></svg>
+          <span>Samenvatting</span>
+        </button>
+
+        <button type="button" id="btn-toggle-hotspots" class="icon-btn active" aria-pressed="true" title="Labels tonen/verbergen (H)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9" stroke-dasharray="4 3"/></svg>
+          <span>Labels</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Linker inklapbaar uitlegpaneel (Museum Exhibit Sheet) -->
+    <aside id="info-panel" class="glass-panel" aria-label="Uitleg bij huidige fase">
+      <div class="panel-header">
+        <div>
+          <span id="phase-badge" class="section-badge">Fase 4 / 6</span>
+          <h2 id="phase-title">Lavafonteinen &amp; spleeteruptie</h2>
+        </div>
+        <button type="button" id="btn-collapse-panel" class="mini-btn" title="Paneel inklappen (I)" aria-label="Paneel inklappen">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+
+      <div id="panel-body">
+        <p id="phase-summary" class="section-desc section-lead"></p>
+        <p id="phase-detail" class="section-desc"></p>
+
+        <!-- Live vulkanologische meetwaarden -->
+        <div class="metrics-grid" aria-live="polite">
+          <div class="metric-card">
+            <div class="metric-label">HELLINGSHOEK</div>
+            <div class="metric-value accent" id="metric-slope">5,8&deg; &middot; Flauw</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">HOOGTE BOVEN ZEE</div>
+            <div class="metric-value" id="metric-height">4.170 m</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">MAGMA &amp; VISCOSITEIT</div>
+            <div class="metric-value magma" id="metric-magma">Basalt &middot; Dun</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">ERUPTIESTATUS</div>
+            <div class="metric-value warm" id="metric-status">Effusief &middot; Spleet</div>
+          </div>
+        </div>
+
+        <!-- Tijdlijn, live dwarsdoorsnede-profiel & snelheidsregeling -->
+        <div class="control-box">
+          <div class="control-row">
+            <span class="control-label">Verloop (6 fasen)</span>
+            <span class="control-val" id="phase-epoch">Dag 1&ndash;5 &middot; Uitbarsting</span>
+          </div>
+
+          <!-- Live schematische SVG-dwarsdoorsnede (breed schild + oceaan + mantelpluim + vergelijking stratovulkaan) -->
+          <div class="profile-mini-wrap" aria-hidden="true">
+            <svg id="profile-mini-svg" viewBox="0 0 300 80" preserveAspectRatio="none">
+              <rect x="0" y="0" width="300" height="44" fill="rgba(213, 227, 238, 0.28)" />
+              <rect x="0" y="44" width="300" height="14" fill="rgba(30, 83, 114, 0.22)" />
+              <rect x="0" y="58" width="300" height="10" fill="rgba(95, 102, 108, 0.22)" />
+              <rect x="0" y="68" width="300" height="12" fill="rgba(130, 56, 36, 0.16)" />
+              <line x1="0" y1="44" x2="300" y2="44" stroke="rgba(30, 83, 114, 0.45)" stroke-dasharray="2 2" />
+              <path id="profile-strato-ref" d="M 102 44 Q 134 36, 146 8 L 154 8 Q 166 36, 198 44" fill="none" stroke="rgba(18, 38, 52, 0.22)" stroke-width="1.1" stroke-dasharray="3 2" />
+              <path id="profile-volcano-fill" d="M 0 58 L 300 58 L 300 80 L 0 80 Z" fill="rgba(56, 58, 60, 0.30)" />
+              <path id="profile-volcano-stroke" d="M 0 58 L 300 58" fill="none" stroke="#122634" stroke-width="1.8" />
+              <path id="profile-plume" d="M 143 80 L 146 57 L 154 57 L 157 80 Z" fill="#C94B24" opacity="0.78" />
+              <ellipse id="profile-chamber" cx="150" cy="54" rx="22" ry="6" fill="#D85B26" stroke="#8C2F14" stroke-width="0.9" />
+              <rect id="profile-conduit" x="148" y="28" width="4" height="24" rx="1.5" fill="#E86E2B" opacity="0.9" />
+              <path id="profile-rift" d="M 164 52 Q 196 47, 214 39" fill="none" stroke="#E86E2B" stroke-width="2.2" stroke-linecap="round" opacity="0" />
+              <path id="profile-fountain-top" d="M 150 28 C 146 21, 142 21, 139 27 M 150 28 C 154 21, 158 21, 161 27" fill="none" stroke="#F28C32" stroke-width="1.6" stroke-linecap="round" opacity="0" />
+              <path id="profile-fountain-rift" d="M 214 39 C 211 32, 208 32, 206 38 M 214 39 C 217 32, 220 32, 222 38" fill="none" stroke="#F28C32" stroke-width="1.5" stroke-linecap="round" opacity="0" />
+              <text x="5" y="10" font-family="IBM Plex Mono, monospace" font-size="7.2" fill="#5F666C" id="profile-type-tag">SCHILDVULKAAN (~6°)</text>
+              <text x="295" y="10" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="7.2" fill="#214037" id="profile-height-tag">4.170 m</text>
+              <text x="150" y="7.5" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="6.1" fill="rgba(18, 38, 52, 0.45)">strato ~30°</text>
+            </svg>
+          </div>
+
+          <input id="timeline-slider" class="sim-slider" type="range" min="0" max="5" step="0.005" value="3" aria-label="Tijdlijn schildvulkaan van fase 1 tot 6" />
+
+          <div class="slider-ticks" id="phase-ticks">
+            <button type="button" class="tick-btn" data-phase="0">F1</button>
+            <button type="button" class="tick-btn" data-phase="1">F2</button>
+            <button type="button" class="tick-btn" data-phase="2">F3</button>
+            <button type="button" class="tick-btn active" data-phase="3">F4</button>
+            <button type="button" class="tick-btn" data-phase="4">F5</button>
+            <button type="button" class="tick-btn" data-phase="5">F6</button>
+          </div>
+
+          <div class="control-row speed-row">
+            <div class="speed-group" role="group" aria-label="Afspeelsnelheid">
+              <button type="button" class="seg-btn speed-btn" data-speed="0.55">0,5&times;</button>
+              <button type="button" class="seg-btn speed-btn active" data-speed="1.0">1&times;</button>
+              <button type="button" class="seg-btn speed-btn" data-speed="1.8">2&times;</button>
+            </div>
+            <button type="button" id="btn-panel-play" class="seg-btn">Volledige cyclus</button>
+          </div>
+        </div>
+
+        <!-- Kenmerken van deze fase -->
+        <div class="legend-box">
+          <span class="legend-title">BELANGRIJKSTE PROCESSEN &amp; KENMERKEN</span>
+          <ul id="phase-points" class="phase-points"></ul>
+        </div>
+
+        <!-- Klikbare begrippen bij deze fase -->
+        <div class="legend-box">
+          <span class="legend-title">BEGRIPPEN IN DEZE FASE</span>
+          <div id="phase-terms" class="term-chips"></div>
+        </div>
+
+        <!-- Compacte kleurensleutel geologische doorsnede -->
+        <div class="legend-box">
+          <span class="legend-title">LEGENDA DOORSNEDE</span>
+          <div class="layer-legend-grid">
+            <div class="layer-legend-item"><i class="swatch basalt-layer"></i>Dunne basaltlagen</div>
+            <div class="layer-legend-item"><i class="swatch magma-layer"></i>Dun basaltmagma</div>
+            <div class="layer-legend-item"><i class="swatch crust-layer"></i>Oceanische korst</div>
+            <div class="layer-legend-item"><i class="swatch mantle-layer"></i>Mantel &amp; hotspot</div>
+            <div class="layer-legend-item"><i class="swatch ocean-layer"></i>Pacifische Oceaan</div>
+            <div class="layer-legend-item"><i class="swatch rift-layer"></i>Riftzone / lavatunnel</div>
+          </div>
+        </div>
+
+        <!-- Leerdoelen -->
+        <div class="legend-box">
+          <span class="legend-title">LEERDOELEN</span>
+          <ol id="learning-goals-list" class="goals-list"></ol>
+        </div>
+      </div>
+
+      <!-- Altijd zichtbare Vorige / Volgende knoppen onderaan paneel -->
+      <div class="panel-footer">
+        <button type="button" id="btn-prev-phase" class="nav-step-btn">&larr; Vorige</button>
+        <button type="button" id="btn-next-phase" class="nav-step-btn nav-step-primary">Volgende &rarr;</button>
+      </div>
+    </aside>
+
+    <!-- Zwevende knop om het linkerpaneel weer te openen -->
+    <button type="button" id="btn-reopen-panel" class="glass-pill hidden" title="Uitlegpaneel openen (I)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+      <span>Uitleg</span>
+    </button>
+
+    <!-- Educatieve Hotspot Popup rechtsboven -->
+    <section id="hotspot-popup" class="glass-panel hidden" role="dialog" aria-modal="false" aria-labelledby="popup-title">
+      <div class="popup-header">
+        <div class="popup-title-wrap">
+          <span class="popup-dot" aria-hidden="true"></span>
+          <div>
+            <span id="popup-tag" class="popup-tag">VULKANISCH ONDERDEEL</span>
+            <h3 id="popup-title">Hotspot</h3>
+          </div>
+        </div>
+        <button type="button" id="popup-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+      </div>
+      <p id="popup-text" class="popup-text"></p>
+      <div id="popup-details" class="popup-details"></div>
+      <div id="popup-metrics" class="popup-metrics"></div>
+      <div class="popup-footer">
+        <button type="button" id="popup-glossary-btn" class="glossary-jump-btn">Bekijk in begrippenlijst &rarr;</button>
+      </div>
+    </section>
+
+    <!-- Begrippenlijst Modal -->
+    <div id="glossary-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-title">
+      <div class="glossary-dialog glass-panel">
+        <div class="glossary-header">
+          <div>
+            <span class="section-badge" id="glossary-count">Begrippenlijst &middot; 12 begrippen</span>
+            <h2 id="glossary-title">Alle begrippen in dit schildvulkaanmodel</h2>
+          </div>
+          <button type="button" id="glossary-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+        </div>
+        <div class="glossary-toolbar">
+          <div class="glossary-search-row">
+            <input id="glossary-search" class="glossary-search" type="search" placeholder="Zoek op begrip, proces of uitleg..." aria-label="Zoek een begrip" />
+            <div id="glossary-level-filters" class="glossary-level-filters" role="group" aria-label="Filter op leerniveau">
+              <span class="glossary-filter-label">Niveau</span>
+              <button type="button" class="glossary-level-btn is-active" data-level="all">Alle</button>
+              <button type="button" class="glossary-level-btn" data-level="onderbouw">Onderbouw</button>
+              <button type="button" class="glossary-level-btn" data-level="bovenbouw">Bovenbouw</button>
+            </div>
+          </div>
+          <div id="glossary-filters" class="glossary-filters" role="tablist" aria-label="Filter op fase"></div>
+        </div>
+        <div id="glossary-list" class="glossary-list"></div>
+      </div>
+    </div>
+
+    <!-- Samenvattende Infographic & Vergelijkingsmodal -->
+    <div id="summary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+      <div class="modal-dialog summary-dialog glass-panel">
+        <div class="modal-header">
+          <div>
+            <span class="section-badge">Vulkanisme &middot; Hotspot &amp; Effusieve eruptie</span>
+            <h2 id="summary-title">Hoe een schildvulkaan ontstaat en uitbarst</h2>
+          </div>
+          <button type="button" id="summary-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+        </div>
+
+        <div class="summary-body">
+          <div class="infographic-chain" id="summary-chain" aria-label="Procesketen schildvulkaan"></div>
+
+          <div class="summary-compare-card">
+            <span class="legend-title">VERGELIJKING: SCHILDVULKAAN VS. STRATOVULKAAN</span>
+            <table class="compare-table" aria-label="Vergelijking schildvulkaan en stratovulkaan">
+              <thead>
+                <tr>
+                  <th>Kenmerk</th>
+                  <th>Schildvulkaan</th>
+                  <th>Stratovulkaan</th>
+                </tr>
+              </thead>
+              <tbody id="summary-compare-body"></tbody>
+            </table>
+          </div>
+
+          <div class="summary-text-card">
+            <span class="legend-title">SAMENVATTING &amp; VOORBEELDEN</span>
+            <p id="summary-text" class="summary-paragraph"></p>
+          </div>
+        </div>
+
+        <div class="summary-footer">
+          <button type="button" id="btn-summary-evolution" class="nav-step-btn">Uitbarsting afspelen</button>
+          <button type="button" id="btn-summary-continue" class="nav-step-btn nav-step-primary">Verder verkennen in 3D</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Onderste camerabalk -->
+    <div id="camera-bar" class="glass-panel" aria-label="Camerastandpunten en navigatie">
+      <div class="cam-group">
+        <span class="cam-group-label">Standpunt</span>
+        <button type="button" class="cam-btn active" data-preset="overzicht" title="Totaalbeeld van schildvulkaan, oceaan en doorsnede (1)">Overzicht</button>
+        <button type="button" class="cam-btn" data-preset="doorsnede" title="Frontaal zicht in de basaltlagen en mantelpluim (2)">Doorsnede</button>
+        <button type="button" class="cam-btn" data-preset="hotspot" title="Diep zicht op mantelpluim, korst en magmakamer (3)">Hotspot</button>
+        <button type="button" class="cam-btn" data-preset="topkrater" title="Zicht op topcaldera, lavameer en lavafonteinen (4)">Topkrater</button>
+        <button type="button" class="cam-btn" data-preset="spleet" title="Spleeteruptie langs de riftzone en lavatunnel (5)">Spleeteruptie</button>
+        <button type="button" class="cam-btn" data-preset="lavadelta" title="Lavastromen die de Pacifische Oceaan bereiken (6)">Lavadelta</button>
+      </div>
+      <div class="cam-divider"></div>
+      <div class="cam-group">
+        <button type="button" id="btn-fly-mode" class="cam-btn" title="Schakel vrij vliegen in/uit (F — bestuur met muis en WASD/Q/E)">Vliegen</button>
+      </div>
+      <div class="cam-divider"></div>
+      <div class="cam-group cam-zoom-group">
+        <button type="button" id="btn-zoom-in" class="mini-btn" aria-label="Inzoomen" title="Inzoomen">+</button>
+        <button type="button" id="btn-zoom-out" class="mini-btn" aria-label="Uitzoomen" title="Uitzoomen">&minus;</button>
+      </div>
+    </div>
+
+    <!-- Subtiele camerabediening-tip -->
+    <div id="controls-hint" class="glass-pill">
+      <span id="controls-hint-text">Sleep om te draaien &bull; Scroll om te zoomen &bull; Rechtermuisknop om te pannen &bull; C voor doorsnede</span>
+    </div>
+
+    <!-- Laadscherm -->
+    <div id="loading-overlay" role="status" aria-live="polite">
+      <div class="loader-card">
+        <div class="loader-spinner" aria-hidden="true"></div>
+        <h2>Schildvulkaan opbouwen...</h2>
+        <p>Basaltlagen, mantelpluim, magmakamer, riftzone, lavafonteinen en Pacifische Oceaan worden gegenereerd.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js r147 UMD met betrouwbare multi-CDN fallback -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script>
+    (function () {
+      if (window.THREE) return;
+      var urls = [
+        'https://unpkg.com/three@0.147.0/build/three.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/three.js/r147/three.min.js'
+      ];
+      window.__waitForThree = true;
+      function tryNext(idx) {
+        if (window.THREE) {
+          if (typeof window.initSchildvulkaanApp === 'function') window.initSchildvulkaanApp();
+          return;
+        }
+        if (idx >= urls.length) {
+          var box = document.querySelector('#loading-overlay .loader-card');
+          if (box) {
+            box.innerHTML =
+              '<h2>3D-bibliotheek kon niet laden</h2>' +
+              '<p>Controleer je internetverbinding of herlaad de pagina (Ctrl+F5).</p>';
+          }
+          return;
+        }
+        var s = document.createElement('script');
+        s.src = urls[idx];
+        s.onload = function () {
+          if (typeof window.initSchildvulkaanApp === 'function') window.initSchildvulkaanApp();
+        };
+        s.onerror = function () { tryNext(idx + 1); };
+        document.head.appendChild(s);
+      }
+      tryNext(0);
+    })();
+  </script>
+
+  <!-- Modulaire 3D-schildvulkaansimulatie -->
+  <script src="js/noise.js?v=20261221d"></script>
+  <script src="js/data.js?v=20261221d"></script>
+  <script src="js/textures.js?v=20261221d"></script>
+  <script src="js/terrain.js?v=20261221d"></script>
+  <script src="js/magma.js?v=20261221d"></script>
+  <script src="js/eruption.js?v=20261221d"></script>
+  <script src="js/camera.js?v=20261221d"></script>
+  <script src="js/hotspots.js?v=20261221d"></script>
+  <script src="js/app.js?v=20261221d"></script>
+</body>
+</html>

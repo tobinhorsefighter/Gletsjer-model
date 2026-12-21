@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=2" />
+  <title>Vulkanen 3D — Van Stratovulkaan tot Calderavulkaan</title>
+  <meta name="description" content="Interactief 3D-leermodel voor havo 1 over vulkanen: volg hoe een steile stratovulkaan na een grote uitbarsting instort tot een caldera met kratermeer en nieuwe vulkaankegel." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=20261221a" />
+</head>
+<body>
+  <div id="viewport-container">
+    <!-- 3D WebGL-viewport -->
+    <canvas id="scene-canvas" aria-label="Interactief 3D-leermodel van een stratovulkaan die zich ontwikkelt tot een calderavulkaan"></canvas>
+
+    <!-- Interactieve 3D-Hotspots / Labels -->
+    <div id="hotspots-layer" aria-label="Interactieve vulkanologische labels"></div>
+
+    <!-- Bovenste navigatiebalk (GeoAtlas / GletsjerSim 3D stijl) -->
+    <header id="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2.5 19.5 L9.2 7.5 L11 8.8 L13 8.8 L14.8 7.5 L21.5 19.5 Z" />
+            <path d="M12 19.5 V10.5" stroke="#B64B28" stroke-width="2" />
+            <path d="M9.5 5.2 C10.4 3.4 13.6 3.4 14.5 5.2" stroke="#967D54" />
+            <path d="M7.5 15.5 L16.5 15.5" stroke-opacity="0.35" stroke-dasharray="2 2" />
+          </svg>
+        </div>
+        <div>
+          <h1>Vulkanen 3D</h1>
+          <p class="brand-sub">Stratovulkaan &rarr; Calderavulkaan</p>
+        </div>
+      </div>
+
+      <!-- Genummerde fasetabs in het midden -->
+      <nav id="section-nav" aria-label="Ontwikkelingsfasen van stratovulkaan naar caldera"></nav>
+
+      <!-- Actieknoppen rechts -->
+      <div class="top-actions">
+        <button type="button" id="btn-glossary" class="icon-btn" title="Overzicht van alle begrippen in dit model">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Begrippen</span>
+        </button>
+
+        <button type="button" id="btn-play-evolution" class="icon-btn" title="Ontwikkeling afspelen / pauzeren (Spatie)">
+          <svg id="icon-play" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <svg id="icon-pause" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          <span id="play-label">Afspelen</span>
+        </button>
+
+        <button type="button" id="btn-toggle-cutaway" class="icon-btn active" aria-pressed="true" title="Geologische dwarsdoorsnede openen/sluiten (C)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20" stroke-dasharray="3 2"/><path d="M3 15 L9 9 L12 11 L15 9 L21 15"/></svg>
+          <span>Doorsnede</span>
+        </button>
+
+        <button type="button" id="btn-open-summary" class="icon-btn" title="Samenvattende procesketen openen">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="17" y2="13"/><line x1="7" y1="17" x2="13" y2="17"/></svg>
+          <span>Samenvatting</span>
+        </button>
+
+        <button type="button" id="btn-toggle-hotspots" class="icon-btn active" aria-pressed="true" title="Labels tonen/verbergen (H)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9" stroke-dasharray="4 3"/></svg>
+          <span>Labels</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Linker inklapbaar uitlegpaneel (Museum Exhibit Sheet) -->
+    <aside id="info-panel" class="glass-panel" aria-label="Uitleg bij huidige fase">
+      <div class="panel-header">
+        <div>
+          <span id="phase-badge" class="section-badge">Fase 2 / 7</span>
+          <h2 id="phase-title">Volgroeide stratovulkaan</h2>
+        </div>
+        <button type="button" id="btn-collapse-panel" class="mini-btn" title="Paneel inklappen (I)" aria-label="Paneel inklappen">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+
+      <div id="panel-body">
+        <p id="phase-summary" class="section-desc section-lead"></p>
+        <p id="phase-detail" class="section-desc"></p>
+
+        <!-- Live vulkanologische meetwaarden -->
+        <div class="metrics-grid" aria-live="polite">
+          <div class="metric-card">
+            <div class="metric-label">HOOGTE VULKAAN</div>
+            <div class="metric-value accent" id="metric-height">3.380 m</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">BREEDTE KRATER</div>
+            <div class="metric-value" id="metric-diameter">Ø 420 m</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">MAGMAKAMER</div>
+            <div class="metric-value magma" id="metric-chamber">88% vol</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">WAT GEBEURT ER?</div>
+            <div class="metric-value warm" id="metric-status">Groeit op</div>
+          </div>
+        </div>
+
+        <!-- Tijdlijn, live dwarsdoorsnede-profiel & snelheidsregeling -->
+        <div class="control-box">
+          <div class="control-row">
+            <span class="control-label">Tijdlijn (7 stappen)</span>
+            <span class="control-val" id="phase-epoch">Na ±120.000 jaar</span>
+          </div>
+
+          <!-- Live schematische SVG-dwarsdoorsnede (kegel -> instorting -> caldera) -->
+          <div class="profile-mini-wrap" aria-hidden="true">
+            <svg id="profile-mini-svg" viewBox="0 0 300 76" preserveAspectRatio="none">
+              <!-- Lucht & schaallijnen -->
+              <rect x="0" y="0" width="300" height="54" fill="rgba(213, 227, 238, 0.28)" />
+              <rect x="0" y="54" width="300" height="22" fill="rgba(95, 102, 108, 0.14)" />
+              <line x1="0" y1="54" x2="300" y2="54" stroke="rgba(18, 38, 52, 0.2)" stroke-dasharray="2 2" />
+              <!-- Oorspronkelijke stratovulkaan-silhouet (stippellijn als referentie bij caldera) -->
+              <path id="profile-ghost-cone" d="M 35 54 Q 105 46, 144 10 L 156 10 Q 195 46, 265 54" fill="none" stroke="rgba(18, 38, 52, 0.22)" stroke-width="1.2" stroke-dasharray="3 2" opacity="0" />
+              <!-- Actueel vulkaanprofiel -->
+              <path id="profile-volcano-fill" d="M 0 54 L 300 54 L 300 76 L 0 76 Z" fill="rgba(62, 67, 71, 0.26)" />
+              <path id="profile-volcano-stroke" d="M 0 54 L 300 54" fill="none" stroke="#122634" stroke-width="1.8" />
+              <!-- Calderameer in profiel -->
+              <rect id="profile-lake-rect" x="115" y="42" width="70" height="12" fill="rgba(30, 83, 114, 0.65)" opacity="0" />
+              <!-- Magmakamer & pijp in profiel -->
+              <rect id="profile-conduit" x="147" y="14" width="6" height="46" rx="2" fill="#D15628" opacity="0.85" />
+              <ellipse id="profile-chamber" cx="150" cy="66" rx="30" ry="8" fill="#C94B24" stroke="#8C2F14" stroke-width="1" />
+              <!-- Labels links/rechts -->
+              <text x="6" y="12" font-family="IBM Plex Mono, monospace" font-size="7.5" fill="#5F666C" id="profile-type-tag">STRATOVULKAAN</text>
+              <text x="294" y="12" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="7.5" fill="#214037" id="profile-height-tag">3.380 m</text>
+            </svg>
+          </div>
+
+          <input id="timeline-slider" class="sim-slider" type="range" min="0" max="6" step="0.005" value="1" aria-label="Tijdlijn vulkaanontwikkeling van fase 1 tot 7" />
+
+          <div class="slider-ticks" id="phase-ticks">
+            <button type="button" class="tick-btn" data-phase="0">F1</button>
+            <button type="button" class="tick-btn active" data-phase="1">F2</button>
+            <button type="button" class="tick-btn" data-phase="2">F3</button>
+            <button type="button" class="tick-btn" data-phase="3">F4</button>
+            <button type="button" class="tick-btn" data-phase="4">F5</button>
+            <button type="button" class="tick-btn" data-phase="5">F6</button>
+            <button type="button" class="tick-btn" data-phase="6">F7</button>
+          </div>
+
+          <div class="control-row speed-row">
+            <div class="speed-group" role="group" aria-label="Afspeelsnelheid">
+              <button type="button" class="seg-btn speed-btn" data-speed="0.55">0,5&times;</button>
+              <button type="button" class="seg-btn speed-btn active" data-speed="1.0">1&times;</button>
+              <button type="button" class="seg-btn speed-btn" data-speed="1.8">2&times;</button>
+            </div>
+            <button type="button" id="btn-panel-play" class="seg-btn">Speel alles af</button>
+          </div>
+        </div>
+
+        <!-- Interactieve Laagvorming-kaart (zichtbaar in Fase 2: Strato) -->
+        <div id="strato-layers-box" class="control-box strato-layers-box">
+          <div class="control-row">
+            <span class="control-label">Hoe ontstaan de lagen?</span>
+            <span class="control-val" id="strato-layer-status">Lavalaag vormt zich</span>
+          </div>
+          <div class="strato-mode-group" role="group" aria-label="Bekijk laagvorming van stratovulkaan">
+            <button type="button" class="seg-btn strato-mode-btn active" data-layer-mode="auto">Afwisselend</button>
+            <button type="button" class="seg-btn strato-mode-btn" data-layer-mode="lava">Lavalaag</button>
+            <button type="button" class="seg-btn strato-mode-btn" data-layer-mode="ash">Aslaag</button>
+          </div>
+          <div class="strato-step-cards">
+            <div class="strato-step-card is-active" id="strato-card-lava">
+              <span class="strato-swatch-bar lava"></span>
+              <div>
+                <strong>1. Lava-uitbarsting &rarr; gesteentelaag</strong>
+                <p>Hete, dikke lava stroomt uit de krater over de flanken en koelt af tot een donkere, harde steenlaag.</p>
+              </div>
+            </div>
+            <div class="strato-step-card" id="strato-card-ash">
+              <span class="strato-swatch-bar ash"></span>
+              <div>
+                <strong>2. As-uitbarsting &rarr; aslaag</strong>
+                <p>Bij een knal schiet as de lucht in en dwarrelt als asregen neer tot een lichtere grijze aslaag.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kenmerken van deze fase -->
+        <div class="legend-box">
+          <span class="legend-title">WAT ZIE JE IN DEZE STAP?</span>
+          <ul id="phase-points" class="phase-points"></ul>
+        </div>
+
+        <!-- Klikbare begrippen bij deze fase -->
+        <div class="legend-box">
+          <span class="legend-title">BELANGRIJKE BEGRIPPEN</span>
+          <div id="phase-terms" class="term-chips"></div>
+        </div>
+
+        <!-- Compacte kleurensleutel geologische doorsnede -->
+        <div class="legend-box">
+          <span class="legend-title">LEGENDA DOORSNEDE</span>
+          <div class="layer-legend-grid">
+            <div class="layer-legend-item"><i class="swatch lava-layer"></i>Hard geworden lava</div>
+            <div class="layer-legend-item"><i class="swatch ash-layer"></i>Vulkanische as</div>
+            <div class="layer-legend-item"><i class="swatch crust-layer"></i>Aardkorst (gesteente)</div>
+            <div class="layer-legend-item"><i class="swatch magma-layer"></i>Heet magma</div>
+            <div class="layer-legend-item"><i class="swatch fault-layer"></i>Scheur (ringbreuk)</div>
+            <div class="layer-legend-item"><i class="swatch lake-layer"></i>Calderameer</div>
+          </div>
+        </div>
+
+        <!-- Leerdoelen -->
+        <div class="legend-box">
+          <span class="legend-title">DIT LEER JE IN DIT MODEL</span>
+          <ol id="learning-goals-list" class="goals-list"></ol>
+        </div>
+      </div>
+
+      <!-- Altijd zichtbare Vorige / Volgende knoppen onderaan paneel -->
+      <div class="panel-footer">
+        <button type="button" id="btn-prev-phase" class="nav-step-btn">&larr; Vorige</button>
+        <button type="button" id="btn-next-phase" class="nav-step-btn nav-step-primary">Volgende &rarr;</button>
+      </div>
+    </aside>
+
+    <!-- Zwevende knop om het linkerpaneel weer te openen -->
+    <button type="button" id="btn-reopen-panel" class="glass-pill hidden" title="Uitlegpaneel openen (I)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+      <span>Uitleg</span>
+    </button>
+
+    <!-- Educatieve Hotspot Popup rechtsboven -->
+    <section id="hotspot-popup" class="glass-panel hidden" role="dialog" aria-modal="false" aria-labelledby="popup-title">
+      <div class="popup-header">
+        <div class="popup-title-wrap">
+          <span class="popup-dot" aria-hidden="true"></span>
+          <div>
+            <span id="popup-tag" class="popup-tag">VULKANISCH ONDERDEEL</span>
+            <h3 id="popup-title">Hotspot</h3>
+          </div>
+        </div>
+        <button type="button" id="popup-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+      </div>
+      <p id="popup-text" class="popup-text"></p>
+      <div id="popup-details" class="popup-details"></div>
+      <div id="popup-metrics" class="popup-metrics"></div>
+      <div class="popup-footer">
+        <button type="button" id="popup-glossary-btn" class="glossary-jump-btn">Bekijk in begrippenlijst &rarr;</button>
+      </div>
+    </section>
+
+    <!-- Begrippenlijst Modal (exact GeoAtlas / GletsjerSim 3D stijl) -->
+    <div id="glossary-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-title">
+      <div class="glossary-dialog glass-panel">
+        <div class="glossary-header">
+          <div>
+            <span class="section-badge" id="glossary-count">Begrippenlijst &middot; 12 begrippen</span>
+            <h2 id="glossary-title">Alle begrippen in dit vulkaanmodel</h2>
+          </div>
+          <button type="button" id="glossary-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+        </div>
+        <div class="glossary-toolbar">
+          <div class="glossary-search-row">
+            <input id="glossary-search" class="glossary-search" type="search" placeholder="Zoek op begrip, proces of uitleg..." aria-label="Zoek een begrip" />
+            <div id="glossary-level-filters" class="glossary-level-filters" role="group" aria-label="Filter op leerniveau">
+              <span class="glossary-filter-label">Niveau</span>
+              <button type="button" class="glossary-level-btn is-active" data-level="all">Alle</button>
+              <button type="button" class="glossary-level-btn" data-level="onderbouw">Onderbouw</button>
+              <button type="button" class="glossary-level-btn" data-level="bovenbouw">Bovenbouw</button>
+            </div>
+          </div>
+          <div id="glossary-filters" class="glossary-filters" role="tablist" aria-label="Filter op fase"></div>
+        </div>
+        <div id="glossary-list" class="glossary-list"></div>
+      </div>
+    </div>
+
+    <!-- Samenvattende Infographic Modal -->
+    <div id="summary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+      <div class="modal-dialog summary-dialog glass-panel">
+        <div class="modal-header">
+          <div>
+            <span class="section-badge">Vulkanen &middot; Samenvatting</span>
+            <h2 id="summary-title">Van stratovulkaan naar calderavulkaan</h2>
+          </div>
+          <button type="button" id="summary-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+        </div>
+
+        <div class="summary-body">
+          <div class="infographic-chain" id="summary-chain" aria-label="Stappen van stratovulkaan naar caldera"></div>
+          <div class="summary-text-card">
+            <span class="legend-title">IN HET KORT</span>
+            <p id="summary-text" class="summary-paragraph"></p>
+          </div>
+        </div>
+
+        <div class="summary-footer">
+          <button type="button" id="btn-summary-evolution" class="nav-step-btn">Ontwikkeling afspelen</button>
+          <button type="button" id="btn-summary-continue" class="nav-step-btn nav-step-primary">Verder verkennen in 3D</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Onderste camerabalk (exact GeoAtlas / GletsjerSim 3D stijl) -->
+    <div id="camera-bar" class="glass-panel" aria-label="Camerastandpunten en navigatie">
+      <div class="cam-group">
+        <span class="cam-group-label">Standpunt</span>
+        <button type="button" class="cam-btn active" data-preset="overzicht" title="Totaalbeeld van vulkaan en doorsnede (1)">Overzicht</button>
+        <button type="button" class="cam-btn" data-preset="doorsnede" title="Frontaal zicht in de geologische dwarsdoorsnede (2)">Doorsnede</button>
+        <button type="button" class="cam-btn" data-preset="magmakamer" title="Diep in de magmakamer en kraterpijp (3)">Magmakamer</button>
+        <button type="button" class="cam-btn" data-preset="krater" title="Hoog zicht op de topkrater en uitbarsting (4)">Topkrater</button>
+        <button type="button" class="cam-btn" data-preset="flank" title="Zijgang, lavalagen en parasitaire kegel (5)">Zijkrater</button>
+        <button type="button" class="cam-btn" data-preset="caldera" title="Hoog vogelvluchtzicht in het calderabekken (6)">Caldera</button>
+      </div>
+      <div class="cam-divider"></div>
+      <div class="cam-group">
+        <button type="button" id="btn-fly-mode" class="cam-btn" title="Schakel vrij vliegen in/uit (F — bestuur met muis en WASD/Q/E)">Vliegen</button>
+      </div>
+      <div class="cam-divider"></div>
+      <div class="cam-group cam-zoom-group">
+        <button type="button" id="btn-zoom-in" class="mini-btn" aria-label="Inzoomen" title="Inzoomen">+</button>
+        <button type="button" id="btn-zoom-out" class="mini-btn" aria-label="Uitzoomen" title="Uitzoomen">&minus;</button>
+      </div>
+    </div>
+
+    <!-- Subtiele camerabediening-tip -->
+    <div id="controls-hint" class="glass-pill">
+      <span id="controls-hint-text">Sleep om te draaien &bull; Scroll om in/uit te zoomen &bull; Rechtermuisknop om te verschuiven &bull; C = doorsnede</span>
+    </div>
+
+    <!-- Laadscherm (exact GeoAtlas / GletsjerSim 3D stijl) -->
+    <div id="loading-overlay" role="status" aria-live="polite">
+      <div class="loader-card">
+        <div class="loader-spinner" aria-hidden="true"></div>
+        <h2>Vulkaanmodel wordt geladen...</h2>
+        <p>De berg, lava- en aslagen, magmakamer en het calderameer worden opgebouwd.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js r147 UMD met betrouwbare multi-CDN fallback -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script>
+    (function () {
+      if (window.THREE) return;
+      var urls = [
+        'https://unpkg.com/three@0.147.0/build/three.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/three.js/r147/three.min.js'
+      ];
+      window.__waitForThree = true;
+      function tryNext(idx) {
+        if (window.THREE) {
+          if (typeof window.initVulkanenApp === 'function') window.initVulkanenApp();
+          return;
+        }
+        if (idx >= urls.length) {
+          var box = document.querySelector('#loading-overlay .loader-card');
+          if (box) {
+            box.innerHTML =
+              '<h2>3D-bibliotheek kon niet laden</h2>' +
+              '<p>Controleer je internetverbinding of herlaad de pagina (Ctrl+F5).</p>';
+          }
+          return;
+        }
+        var s = document.createElement('script');
+        s.src = urls[idx];
+        s.onload = function () {
+          if (typeof window.initVulkanenApp === 'function') window.initVulkanenApp();
+        };
+        s.onerror = function () { tryNext(idx + 1); };
+        document.head.appendChild(s);
+      }
+      tryNext(0);
+    })();
+  </script>
+
+  <!-- Modulaire 3D-vulkaansimulatie -->
+  <script src="js/noise.js?v=20261221g"></script>
+  <script src="js/data.js?v=20261221g"></script>
+  <script src="js/textures.js?v=20261221j"></script>
+  <script src="js/terrain.js?v=20261221j"></script>
+  <script src="js/magma.js?v=20261221j"></script>
+  <script src="js/eruption.js?v=20261221g"></script>
+  <script src="js/camera.js?v=20261221g"></script>
+  <script src="js/hotspots.js?v=20261221g"></script>
+  <script src="js/app.js?v=20261221g"></script>
+</body>
+</html>

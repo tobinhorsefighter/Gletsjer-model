@@ -118,11 +118,16 @@
       const x = sx + 3.5;
       outVec.set(x, this.terrain.getElevationAt(x, z, progress) + 2.4, z);
     } else if (id === 'kustduinen') {
-      const z = 82;
+      const z = 54;
       const curve = this.terrain.getCoastCurveX(z);
       const prof = this.terrain.getProfileAt(z, progress);
-      const x = Math.max(curve + 18.0, prof.duneFootSeaX + prof.windwardWidth * 0.68);
+      const x = Math.max(curve + 10.0, prof.duneFootSeaX + prof.windwardWidth * 0.54);
       outVec.set(x, this.terrain.getElevationAt(x, z, progress) + 4.0, z);
+    } else if (id === 'zandbank') {
+      const z = -34;
+      const prof = this.terrain.getProfileAt(z, progress);
+      const x = prof.sandbarX;
+      outVec.set(x, Math.max(2.8, this.terrain.getElevationAt(x, z, progress) + 3.0), z);
     }
   };
 

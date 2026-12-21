@@ -68,76 +68,103 @@
     const shoreWave = Math.sin(z * 0.032 + 1.2) * 1.5;
     const shorelineX = curve - 13.5 - shoreGrow * 23.0 - lateAdjust + shoreWave;
 
-    // 2. Zandbank voor de kust (groeit vanaf Fase 2, levert zand aan het systeem)
-    const sandbarFactor = N.smoothstep(0.6, 2.2, p) * (0.85 + 0.15 * Math.sin(z * 0.018));
-    const sandbarX = shorelineX - 38.0 + Math.sin(z * 0.015) * 8.0;
+    // 2. Zandbank voor de kust (Banc d'Arguin): sikkelvormige zandplaat in zee (Z ≈ -106 .. +34)
+    // Groeit vanaf Fase 2 (sedimentaanvoer) en komt vanaf Fase 3-7 bij eb/gemiddeld getij droog te liggen
+    const barZCenter = -36.0;
+    const barZHalfLen = 70.0;
+    const barZRel = (z - barZCenter) / barZHalfLen;
+    let barEnv = 0.0;
+    if (Math.abs(barZRel) < 1.0) {
+      barEnv = Math.pow(1.0 - barZRel * barZRel, 1.15);
+    }
+    const barGrow = N.smootherstep(0.55, 2.55, p);
+    const sandbarFactor = barGrow * barEnv;
+    const sandbarX =
+      shorelineX - 44.0 - barEnv * 11.0 + Math.sin(z * 0.042 + 0.5) * 3.2;
+    const sandbarWidth = 8.5 + 11.0 * barEnv;
 
-    // 3. Strandbreedte (van smal ~9 units in Fase 1 tot breed ~22 units in Fase 3-7)
-    const beachWidth = N.lerp(9.0, 21.5, N.smootherstep(0.5, 2.4, p));
+    // 3. Strandbreedte: smal doorlopend kuststrand buiten het duin, breder voor de duinvoet
+    const baseBeachWidth = N.lerp(8.5, 19.5, N.smootherstep(0.5, 2.4, p));
+
+    // 4. Realistische ovale/sikkelvormige omhulling van La Dune du Pilat (Z ≈ -116 .. +104)
+    // Zodat ten zuiden, oosten én noorden van het duin het dennenbos het hele duin omringt!
+    const zCenter = -6.0;
+    const zHalfLen = 110.0;
+    const zRel = (z - zCenter) / zHalfLen;
+    const absZRel = Math.abs(zRel);
+
+    let longitudinalEnv = 0.0;
+    if (absZRel < 1.0) {
+      // Zachte, natuurlijk afgeronde noord- en zuidkop van de duinmassa
+      const core = Math.pow(1.0 - absZRel * absZRel, 1.08);
+      const undulation =
+        (0.88 + 0.12 * Math.cos((z + 14) * 0.022)) *
+        (0.93 + 0.07 * Math.sin(z * 0.055 + 0.7));
+      longitudinalEnv = core * undulation;
+    }
+    const footprintMask = N.smootherstep(0.0, 0.24, longitudinalEnv);
+
+    // Strand is aan de noord- en zuidkant (waar het bos tot dicht bij het strand komt) iets smaller
+    const beachWidth = N.lerp(11.5, baseBeachWidth, footprintMask);
     const duneFootSeaX = shorelineX + beachWidth;
 
-    // 4. Duinhoogte langs Z: hoogste rug in het midden, zacht uitlopend naar uiteinden
-    // maar nog steeds indrukwekkend zichtbaar over vrijwel de gehele lengte van de kust
-    const zNorm = z / 172.0;
-    const longitudinalEnv =
-      Math.max(0.0, 1.0 - Math.pow(Math.abs(zNorm), 2.55)) *
-      (0.84 + 0.16 * Math.cos((z + 18) * 0.017)) *
-      (0.92 + 0.08 * Math.sin(z * 0.048 + 0.7));
-
     // Hoogteontwikkeling over de 7 fasen:
-    // F1 (0): 0.8 (vlakke kust), F2 (1): 1.2, F3 (2): 2.1, F4 (3): 6.8 (eerste duinen),
-    // F5 (4): 14.2 (grote duin), F6 (5): 18.8 (migratie), F7 (6): 22.8 (~105 m La Dune du Pilat)
-    let baseDuneHeight = 0.8;
+    // F1 (0): 0.6 (vlakke kust), F2 (1): 1.1, F3 (2): 2.0, F4 (3): 6.8 (eerste duinen),
+    // F5 (4): 14.5 (grote duin), F6 (5): 19.2 (migratie), F7 (6): 23.2 (~105 m La Dune du Pilat)
+    let baseDuneHeight = 0.6;
     if (p <= 2.0) {
-      baseDuneHeight = N.lerp(0.8, 2.1, N.smoothstep(0.0, 2.0, p));
+      baseDuneHeight = N.lerp(0.6, 2.0, N.smoothstep(0.0, 2.0, p));
     } else if (p <= 3.0) {
-      baseDuneHeight = N.lerp(2.1, 6.8, N.smootherstep(2.0, 3.0, p));
+      baseDuneHeight = N.lerp(2.0, 6.8, N.smootherstep(2.0, 3.0, p));
     } else if (p <= 4.0) {
       baseDuneHeight = N.lerp(6.8, 14.5, N.smootherstep(3.0, 4.0, p));
     } else if (p <= 5.0) {
       baseDuneHeight = N.lerp(14.5, 19.2, N.smootherstep(4.0, 5.0, p));
     } else {
-      baseDuneHeight = N.lerp(19.2, 23.0, N.smootherstep(5.0, 6.0, p));
+      baseDuneHeight = N.lerp(19.2, 23.4, N.smootherstep(5.0, 6.0, p));
     }
 
-    const duneHeight = baseDuneHeight * (0.14 + 0.86 * longitudinalEnv);
+    const duneHeight = baseDuneHeight * longitudinalEnv;
 
-    // 5. Duinmigratie landinwaarts (+X) van Fase 4 naar Fase 7
+    // 5. Duinmigratie landinwaarts (+X) van Fase 4 naar Fase 7 — versmalt naar de noord- en zuidpunt
     const crestMeander =
-      Math.sin(z * 0.021 - 0.5) * 4.2 +
-      Math.sin(z * 0.052 + 1.4) * 1.6 +
-      N.noise2D(z * 0.018, 4.2) * 2.8;
+      Math.sin(z * 0.024 - 0.5) * 3.8 +
+      Math.sin(z * 0.056 + 1.4) * 1.4 +
+      N.noise2D(z * 0.020, 4.2) * 2.4;
 
     let crestBaseX;
     if (p <= 3.0) {
-      crestBaseX = N.lerp(2.0, 4.5, N.smoothstep(0.0, 3.0, p));
+      crestBaseX = N.lerp(2.0, 5.0, N.smoothstep(0.0, 3.0, p));
     } else if (p <= 4.0) {
-      crestBaseX = N.lerp(4.5, 13.5, N.smootherstep(3.0, 4.0, p));
+      crestBaseX = N.lerp(5.0, 14.5, N.smootherstep(3.0, 4.0, p));
     } else if (p <= 5.0) {
-      crestBaseX = N.lerp(13.5, 22.0, N.smootherstep(4.0, 5.0, p));
+      crestBaseX = N.lerp(14.5, 23.0, N.smootherstep(4.0, 5.0, p));
     } else {
-      crestBaseX = N.lerp(22.0, 29.0, N.smootherstep(5.0, 6.0, p));
+      crestBaseX = N.lerp(23.0, 30.5, N.smootherstep(5.0, 6.0, p));
     }
-    const crestX = curve + crestBaseX + crestMeander * N.smoothstep(2.2, 5.2, p);
+    const fullCrestX = curve + crestBaseX + crestMeander * N.smoothstep(2.2, 5.2, p);
+    // Aan de noord- en zuidkop buigt de kam organisch terug richting het strand (sikkelvorm)
+    const crestX = N.lerp(duneFootSeaX + 3.0, fullCrestX, Math.pow(longitudinalEnv, 0.58));
 
     // 6. Asymmetrie: flauwe zeehelling (loefzijde) vs steile afschuivingswand (ca. 33° - 35°)
-    const windwardWidth = Math.max(14.0, crestX - duneFootSeaX);
-    // Steile lijzijde: tan(34°) ≈ 0.675 -> breedte = hoogte / 0.675, iets zachter in vroege fasen
+    const windwardWidth = Math.max(4.0, crestX - duneFootSeaX);
     const steepness = N.lerp(0.32, 0.72, N.smoothstep(2.6, 5.2, p));
-    const slipWidth = Math.max(9.0, duneHeight / steepness);
+    const slipWidth = longitudinalEnv > 0.01 ? Math.max(4.5, duneHeight / steepness) : 0.0;
     const slipToeX = crestX + slipWidth;
 
     return {
       shorelineX: shorelineX,
       sandbarX: sandbarX,
       sandbarFactor: sandbarFactor,
+      sandbarWidth: sandbarWidth,
       duneFootSeaX: duneFootSeaX,
       crestX: crestX,
       slipToeX: slipToeX,
       windwardWidth: windwardWidth,
       slipWidth: slipWidth,
       duneHeight: duneHeight,
-      longitudinalEnv: longitudinalEnv
+      longitudinalEnv: longitudinalEnv,
+      footprintMask: footprintMask
     };
   };
 
@@ -158,10 +185,18 @@
       baseY = -0.14 * seaDist - 0.0005 * seaDist * seaDist;
       baseY = Math.max(baseY, -10.5);
 
-      // Ondiepe zandbank voor de kust (Banc d'Arguin-achtig)
-      const barDist = (x - prof.sandbarX) / 14.5;
-      const barBump = Math.exp(-barDist * barDist) * 2.4 * prof.sandbarFactor;
-      baseY += barBump;
+      // Ondiepe, sikkelvormige zandbank voor de kust (Banc d'Arguin) die boven zeeniveau uitkomt
+      if (prof.sandbarFactor > 0.01) {
+        const barDist = (x - prof.sandbarX) / prof.sandbarWidth;
+        const barProfile = Math.exp(-barDist * barDist * 1.42);
+        const barNoise = N.fbm2D(x * 0.055 + 3.2, z * 0.042 - 1.7, 3) * 0.35;
+        // Zandbank rijst van zeebodem tot ~1,55 boven zeeniveau op de kam (natte rand -> droge zandplaat)
+        const barTargetY = -1.6 + prof.sandbarFactor * (3.25 + barNoise);
+        const barSurfaceY = N.lerp(baseY, barTargetY, barProfile * N.smoothstep(0.0, 0.25, prof.sandbarFactor));
+        if (barSurfaceY > baseY) {
+          baseY = barSurfaceY;
+        }
+      }
     } else {
       // Geleidelijk oplopend strand naar achterland
       const beachSlope = N.smoothstep(0, prof.duneFootSeaX - prof.shorelineX, distFromShore);
@@ -334,31 +369,31 @@
     eastMesh.receiveShadow = false;
     this.group.add(eastMesh);
 
-    // Verre noordelijke en zuidelijke bos- en strandvoortzetting voor een naadloze horizon
-    const capGeom = new THREE.PlaneGeometry(340, 320);
+    // Verre noordelijke en zuidelijke bosvoortzetting: bos loopt door tot vlak achter het smalle kuststrand
+    const capGeom = new THREE.PlaneGeometry(390, 320);
     capGeom.rotateX(-Math.PI / 2);
     const northCap = new THREE.Mesh(capGeom, extMat);
-    northCap.position.set(192, 2.2, Z_MIN - 158);
+    northCap.position.set(170, 2.3, Z_MIN - 158);
     this.group.add(northCap);
 
     const southCap = new THREE.Mesh(capGeom, extMat);
-    southCap.position.set(192, 2.2, Z_MAX + 158);
+    southCap.position.set(170, 2.3, Z_MAX + 158);
     this.group.add(southCap);
 
-    // Zachte verre strandstrook die de duin/strandlijn vloeiend de mist in laat doorlopen
+    // Smalle verre strandstrook die de kustlijn vloeiend langs het bos de mist in laat doorlopen
     const farSandMat = new THREE.MeshStandardMaterial({
       color: 0xcab286,
       roughness: 0.92,
       metalness: 0.0
     });
-    const farSandGeom = new THREE.PlaneGeometry(66, 320);
+    const farSandGeom = new THREE.PlaneGeometry(18, 320);
     farSandGeom.rotateX(-Math.PI / 2);
     const northSand = new THREE.Mesh(farSandGeom, farSandMat);
-    northSand.position.set(-10, 1.4, Z_MIN - 158);
+    northSand.position.set(-30, 1.1, Z_MIN - 158);
     this.group.add(northSand);
 
     const southSand = new THREE.Mesh(farSandGeom, farSandMat);
-    southSand.position.set(-10, 1.4, Z_MAX + 158);
+    southSand.position.set(-30, 1.1, Z_MAX + 158);
     this.group.add(southSand);
   };
 
@@ -402,14 +437,27 @@
       const nVar = N.noise2D(x * 0.055, z * 0.055) * 0.5 + 0.5;
       let r, g, b;
 
+      // Buiten het duin (ten noorden en zuiden van de duinkoppen) begint de bosbodem direct achter het smalle strand!
+      const sandEndX = s.prof.longitudinalEnv > 0.015
+        ? s.prof.slipToeX + 1.5
+        : s.prof.shorelineX + 12.0;
+
       if (s.distFromShore < -1.5) {
-        // Zeebodem
-        const depthT = N.smoothstep(-16.0, -1.5, s.distFromShore);
-        r = N.lerp(subR * 0.72, wetR * 0.88, depthT);
-        g = N.lerp(subG * 0.76, wetG * 0.88, depthT);
-        b = N.lerp(subB * 0.80, wetB * 0.88, depthT);
-      } else if (x <= s.prof.slipToeX + 3.5) {
-        // Overgang nat strand -> droog strand -> duin -> afschuivingswand -> bosrand
+        if (s.y > -0.45) {
+          // Droogvallende zandbank (Banc d'Arguin): natte donkere waterrand -> helder goudblond zand op de plaat
+          const dryBarT = N.smoothstep(-0.12, 0.95, s.y);
+          r = N.lerp(wetR, beachR, dryBarT);
+          g = N.lerp(wetG, beachG, dryBarT);
+          b = N.lerp(wetB, beachB, dryBarT);
+        } else {
+          // Zeebodem
+          const depthT = N.smoothstep(-16.0, -1.5, s.distFromShore);
+          r = N.lerp(subR * 0.72, wetR * 0.88, depthT);
+          g = N.lerp(subG * 0.76, wetG * 0.88, depthT);
+          b = N.lerp(subB * 0.80, wetB * 0.88, depthT);
+        }
+      } else if (x <= sandEndX + 3.0) {
+        // Overgang nat strand -> droog strand -> duin -> afschuivingswand -> omliggende bosrand
         const dryT = N.smoothstep(-0.8, 7.2, s.distFromShore);
         r = N.lerp(wetR, beachR, dryT);
         g = N.lerp(wetG, beachG, dryT);
@@ -431,6 +479,7 @@
         // Groene zweem op lage begroeide duinvoet (helmgras-zone) in latere fasen
         const vegZone =
           N.smoothstep(2.4, 3.8, progress) *
+          s.prof.footprintMask *
           N.smoothstep(0.0, 4.0, x - s.prof.duneFootSeaX) *
           (1.0 - N.smoothstep(6.0, 16.0, x - s.prof.duneFootSeaX)) *
           (1.0 - N.smoothstep(5.5, 10.5, s.duneAdd));
@@ -441,8 +490,8 @@
           b = N.lerp(b, 0.10, patch);
         }
 
-        // Scherpe maar natuurlijke overgang naar bosbodem aan de voet van de afschuivingswand
-        const toForest = N.smoothstep(s.prof.slipToeX - 1.6, s.prof.slipToeX + 2.6, x);
+        // Scherpe maar natuurlijke overgang naar omliggende bosbodem (oost, noord én zuid!)
+        const toForest = N.smoothstep(sandEndX - 2.2, sandEndX + 2.4, x);
         if (toForest > 0.001) {
           const fr = N.lerp(forestR, forestDryR, nVar);
           const fg = N.lerp(forestG, forestDryG, nVar);
@@ -452,19 +501,11 @@
           b = N.lerp(b, fb, toForest);
         }
       } else {
-        // Achterliggend dennenbos (bosbodem met subtiele mos- en zandvlekken)
+        // Omliggend dennenbos (bosbodem met subtiele mos- en zandvlekken)
         const patch = N.fbm2D(x * 0.032, z * 0.032, 3) * 0.5 + 0.5;
         r = N.lerp(forestR, forestDryR, patch);
         g = N.lerp(forestG, forestDryG, patch);
         b = N.lerp(forestB, forestDryB, patch);
-
-        // In vroege fasen (voordat duin groot is) iets zandiger kustheide vlak achter het strand
-        if (x < 34) {
-          const heathT = (1.0 - N.smoothstep(14, 34, x)) * (1.0 - N.smoothstep(2.5, 4.2, progress));
-          r = N.lerp(r, 0.48, heathT * 0.55);
-          g = N.lerp(g, 0.47, heathT * 0.55);
-          b = N.lerp(b, 0.36, heathT * 0.55);
-        }
       }
 
       // Subtiele macro-variatie in helderheid voor realisme

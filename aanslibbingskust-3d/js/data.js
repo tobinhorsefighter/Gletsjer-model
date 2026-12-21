@@ -49,7 +49,7 @@
         'In het ondiepe water voor de kust vormen zich de eerste zandbanken.',
         'Golven brengen voortdurend vers sediment richting de brandingszone.'
       ],
-      terms: ['Sedimentaanvoer', 'Kuststroming', 'Sediment']
+      terms: ['Sedimentaanvoer', 'Zandbank', 'Kuststroming', 'Sediment']
     },
     {
       index: 2,
@@ -129,7 +129,7 @@
         'Scherp contrast tussen de Atlantische Oceaan, het brede strand en het dennenbos.',
         'Boomkronen steken zichtbaar uit de steile afschuivingswand aan de boszijde.'
       ],
-      terms: ['Aanslibbingskust', 'Kustduinen', 'Strandwal', 'Duinmigratie', 'Afschuivingswand', 'Helmgras']
+      terms: ['Aanslibbingskust', 'Zandbank', 'Kustduinen', 'Strandwal', 'Duinmigratie', 'Afschuivingswand', 'Helmgras']
     }
   ];
 
@@ -244,8 +244,8 @@
       camera: {
         azimuth: -0.62,
         elevation: 0.28,
-        distance: 68,
-        target: { x: 14, y: 11.0, z: 80 }
+        distance: 66,
+        target: { x: 8, y: 11.5, z: 54 }
       }
     },
     {
@@ -263,6 +263,21 @@
         distance: 78,
         target: { x: -20, y: 3.5, z: -80 }
       }
+    },
+    {
+      id: 'zandbank',
+      number: 9,
+      title: 'Zandbank',
+      locationLabel: 'Voor de kust in zee (Banc d’Arguin)',
+      explanation: 'Een ondiepe, deels droogvallende zandplaat voor de kust. De zandbank levert grote hoeveelheden zand aan het strand en remt zware oceaangolven af.',
+      detail: 'Bij La Dune du Pilat hoopt zand zich op waar kuststroming en getijdenstroom op elkaar botsen (Banc d’Arguin). Bij eb droogt dit zand op en voedt het de kust en het duin, terwijl de zandbank tegelijk werkt als natuurlijke golfbreker.',
+      termKey: 'Zandbank',
+      camera: {
+        azimuth: -0.62,
+        elevation: 0.36,
+        distance: 92,
+        target: { x: -82, y: 2.0, z: -34 }
+      }
     }
   ];
 
@@ -272,11 +287,11 @@
   const CAMERA_PRESETS = {
     overzicht: {
       label: 'Overzicht',
-      hint: 'Vogelvlucht over oceaan, strand, duin en dennenbos (1)',
+      hint: 'Vogelvlucht over zandbank, oceaan, strand, duin en omliggend dennenbos (1)',
       azimuth: -0.11,
       elevation: 0.42,
-      distance: 214,
-      target: { x: -16, y: 10, z: -12 }
+      distance: 256,
+      target: { x: -26, y: 8, z: 10 }
     },
     strand: {
       label: 'Strand',
@@ -426,6 +441,13 @@
       hotspotId: 'strandwal',
       def: 'Langgerekt hoger gelegen gebied (een rug) evenwijdig aan de waterlijn.',
       image: 'img/strandwal.jpg'
+    },
+    'Zandbank': {
+      phase: 1,
+      level: 'onderbouw',
+      hotspotId: 'zandbank',
+      def: 'Een ondiepe, bij laagwater vaak droogvallende zandplaat voor de kust, gevormd door zeestromingen en getijden.',
+      extra: 'De Banc d’Arguin voor La Dune du Pilat is een enorme zandleverancier voor het strand en het duin en werkt tegelijk als natuurlijke golfbreker.'
     }
   };
 

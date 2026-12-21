@@ -36,17 +36,17 @@
     const rng = N.createRNG(314159);
     const trees = [];
 
-    // 1. Zeer dicht, aaneengesloten zeedennenbos (Forêt des Landes) op het oostelijke achterland
+    // 1. Zeer dicht, aaneengesloten zeedennenbos (Forêt des Landes) aan de oostzijde
     const mainCount = 2150;
     let attempts = 0;
     while (trees.length < mainCount && attempts < 9000) {
       attempts++;
-      const z = N.lerp(-210, 210, rng());
+      const z = N.lerp(-215, 215, rng());
       const curve = this.terrain.getCoastCurveX(z);
       const u = rng();
       const xLocal = u < 0.62
-        ? N.lerp(33.0, 102.0, rng())
-        : N.lerp(102.0, 208.0, rng());
+        ? N.lerp(30.0, 102.0, rng())
+        : N.lerp(102.0, 210.0, rng());
       const x = curve + xLocal + N.noise2D(z * 0.04, 2.3) * 3.2;
 
       const cluster = N.fbm2D(x * 0.038, z * 0.038, 2);
@@ -54,11 +54,11 @@
 
       const forestY = this.terrain.getForestBaseY(x, z);
       const height = 4.8 + rng() * 3.2;
-      const crownScale = 1.05 + rng() * 0.52;
+      const crownScale = 1.08 + rng() * 0.52;
       const leanX = 0.04 + rng() * 0.08;
       const leanZ = (rng() - 0.5) * 0.07;
       const rotY = rng() * Math.PI * 2;
-      const shade = 0.78 + rng() * 0.42;
+      const shade = 0.76 + rng() * 0.42;
 
       trees.push({
         x: x,
@@ -75,13 +75,74 @@
       });
     }
 
-    // 2. Extra nauwkeurig geplaatste bomen exact langs de actieve afschuivingswand (X = 43..60)
-    for (let i = 0; i < 280; i++) {
-      const z = N.lerp(-140, 140, rng());
-      const curve = this.terrain.getCoastCurveX(z);
-      const x = curve + N.lerp(42.0, 62.0, rng());
+    // 2. Zuidelijk bos (voorgrond in vogelvlucht): sluit strak om de zuidkop van het duin heen tot bij het strand!
+    const southCount = 720;
+    let sAttempts = 0;
+    while (sAttempts < 3800 && trees.length < mainCount + southCount) {
+      sAttempts++;
+      const z = N.lerp(66, 214, rng());
+      const profNow = this.terrain.getProfileAt(z, 6.0);
+      const minX = profNow.longitudinalEnv > 0.015
+        ? profNow.slipToeX - 3.5
+        : profNow.shorelineX + 12.5;
+      const maxX = Math.max(minX + 14.0, this.terrain.getCoastCurveX(z) + 52.0);
+      const x = N.lerp(minX, maxX, rng());
+
       const forestY = this.terrain.getForestBaseY(x, z);
-      const height = 5.4 + rng() * 2.8;
+      const height = 4.6 + rng() * 3.0;
+      trees.push({
+        x: x,
+        z: z,
+        forestY: forestY,
+        height: height,
+        crownScale: 1.08 + rng() * 0.50,
+        leanX: 0.04 + rng() * 0.08,
+        leanZ: (rng() - 0.5) * 0.07,
+        rotY: rng() * Math.PI * 2,
+        shade: 0.74 + rng() * 0.42,
+        swayPhase: rng() * Math.PI * 2,
+        isEdgeHero: false
+      });
+    }
+
+    // 3. Noordelijk bos (achtergrond in vogelvlucht): omsluit de noordkop van het duin tot aan de kustlijn!
+    const northCount = 720;
+    let nAttempts = 0;
+    while (nAttempts < 3800 && trees.length < mainCount + southCount + northCount) {
+      nAttempts++;
+      const z = N.lerp(-214, -76, rng());
+      const profNow = this.terrain.getProfileAt(z, 6.0);
+      const minX = profNow.longitudinalEnv > 0.015
+        ? profNow.slipToeX - 3.5
+        : profNow.shorelineX + 12.5;
+      const maxX = Math.max(minX + 14.0, this.terrain.getCoastCurveX(z) + 52.0);
+      const x = N.lerp(minX, maxX, rng());
+
+      const forestY = this.terrain.getForestBaseY(x, z);
+      const height = 4.6 + rng() * 3.0;
+      trees.push({
+        x: x,
+        z: z,
+        forestY: forestY,
+        height: height,
+        crownScale: 1.08 + rng() * 0.50,
+        leanX: 0.04 + rng() * 0.08,
+        leanZ: (rng() - 0.5) * 0.07,
+        rotY: rng() * Math.PI * 2,
+        shade: 0.74 + rng() * 0.42,
+        swayPhase: rng() * Math.PI * 2,
+        isEdgeHero: false
+      });
+    }
+
+    // 4. Extra bomen langs de volledige gebogen rand van de afschuivingswand (oost + noord- en zuidboog)
+    for (let i = 0; i < 320; i++) {
+      const z = N.lerp(-116, 106, rng());
+      const profNow = this.terrain.getProfileAt(z, 6.0);
+      const x = profNow.slipToeX + N.lerp(-9.5, 8.5, rng());
+      if (x < profNow.shorelineX + 12.0) continue;
+      const forestY = this.terrain.getForestBaseY(x, z);
+      const height = 5.2 + rng() * 2.8;
       trees.push({
         x: x,
         z: z,
@@ -91,7 +152,7 @@
         leanX: 0.05 + rng() * 0.08,
         leanZ: (rng() - 0.5) * 0.07,
         rotY: rng() * Math.PI * 2,
-        shade: 0.80 + rng() * 0.38,
+        shade: 0.78 + rng() * 0.38,
         swayPhase: rng() * Math.PI * 2,
         isEdgeHero: true
       });
@@ -232,9 +293,9 @@
     let attempts = 0;
     while (tufts.length < targetCount && attempts < 4500) {
       attempts++;
-      const z = N.lerp(-180, 180, rng());
-      // Helmgras groeit natuurlijk in pollen op de voorduin / duinvoet (relatief t.o.v. duinvoet)
-      const isFlank = Math.abs(z) > 105;
+      const z = N.lerp(-104, 94, rng());
+      // Helmgras groeit natuurlijk in pollen op de voorduin / duinvoet langs de zeezijde van het duin
+      const isFlank = Math.abs(z + 6) > 74;
       // Relatieve fractie over de flauwe zeehelling (0 = duinvoet, 1 = kam)
       const slopeFrac = isFlank
         ? N.lerp(0.02, 0.52, Math.pow(rng(), 1.2))
@@ -302,8 +363,8 @@
       const surf = this.terrain.sampleSurface(tr.x, tr.z, progress);
       const burial = surf.y - tr.forestY;
 
-      // Wanneer het zand hoger komt dan de gehele boom, verberg de boom onder het duin
-      if (burial > tr.height + 0.85) {
+      // Wanneer het zand hoger komt dan de gehele boom, of het water/strand hier ligt in vroege fasen, verberg de boom
+      if (burial > tr.height + 0.85 || surf.distFromShore < 10.5) {
         dummy.position.set(tr.x, tr.forestY - 10, tr.z);
         dummy.scale.set(0.001, 0.001, 0.001);
         dummy.updateMatrix();
@@ -374,9 +435,10 @@
       tf.worldX = wx;
       tf.worldY = surf.y - 0.06;
 
-      // Alleen zichtbaar op droog zand boven vloedlijn, buiten de steile afschuivingswand
+      // Alleen zichtbaar op droog zand boven vloedlijn langs de duinvoet, buiten het bos en de afschuivingswand
       const valid =
         grassGrowth > 0.02 &&
+        prof.footprintMask > 0.15 &&
         surf.distFromShore > 9.0 &&
         surf.y > 1.7 &&
         surf.isSlipFace < 0.05;
