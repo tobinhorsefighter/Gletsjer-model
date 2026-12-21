@@ -20,39 +20,55 @@
     this.scene.add(this.group);
 
     this.time = 0;
+    this.channelized = false;
     this.boats = [];
+    this.channelBoats = [];
     this.windmillBlades = [];
     this.clouds = [];
+
+    this.naturalLowlandGroup = new THREE.Group();
+    this.group.add(this.naturalLowlandGroup);
+
+    this.channelizedGroup = new THREE.Group();
+    this.channelizedGroup.visible = false;
+    this.group.add(this.channelizedGroup);
 
     this._buildForests();
     this._buildAlpineBoulders();
     this._buildHumanGeography();
+    this._buildChannelizedWorks();
     this._buildRiverBarges();
     this._buildAlpineClouds();
   }
 
+  RhineLandscape.prototype.setChannelized = function (flag) {
+    this.channelized = !!flag;
+    this.naturalLowlandGroup.visible = !this.channelized;
+    this.channelizedGroup.visible = this.channelized;
+  };
+
   RhineLandscape.prototype._buildForests = function () {
     const rng = N.createRNG(42077);
     const coniferTransforms = [];
-    const broadleafTransforms = [];
+    const broadleafMidTransforms = [];
+    const broadleafLowTransforms = [];
     const dummy = new THREE.Object3D();
 
-    // Plaats ~520 bomen op realistische locaties (nooit in water, sneeuw of zee)
+    // Plaats bomen op realistische locaties (scheid benedenloop zodat kanalisatie die kan verbergen)
     let attempts = 0;
-    while ((coniferTransforms.length < 340 || broadleafTransforms.length < 180) && attempts < 4500) {
+    while ((coniferTransforms.length < 340 || (broadleafMidTransforms.length + broadleafLowTransforms.length) < 180) && attempts < 4500) {
       attempts++;
       const x = N.lerp(-118, 92, rng());
       const z = N.lerp(-84, 84, rng());
-      const s = this.terrain.sampleSurface(x, z);
+      const s = this.terrain.sampleSurface(x, z, false);
 
       // Niet in rivier, hoefijzermeer, zandbank of zee
       if (s.inChannel > 0.08 || s.inOxbow > 0.08 || s.isPointBar > 0.15 || s.isCoastSand > 0.1) continue;
-      if (s.y < 0.7 || s.y > 30.5) continue; // Boven boomgrens in Alpen geen bomen
+      if (s.y < 0.7 || s.y > 30.5) continue;
       if (x > s.coastX - 6) continue;
 
-      // Controleer helling via buren (geen bomen op verticale rotswanden)
-      const yDx = this.terrain.getElevationAt(x + 1.5, z);
-      const yDz = this.terrain.getElevationAt(x, z + 1.5);
+      const yDx = this.terrain.getElevationAt(x + 1.5, z, false);
+      const yDz = this.terrain.getElevationAt(x, z + 1.5, false);
       const slope = Math.sqrt(Math.pow((yDx - s.y) / 1.5, 2) + Math.pow((yDz - s.y) / 1.5, 2));
       if (slope > 0.85) continue;
 
@@ -64,15 +80,18 @@
         dummy.scale.set(sc, sc * (0.9 + rng() * 0.35), sc);
         dummy.updateMatrix();
         coniferTransforms.push(dummy.matrix.clone());
-      } else if (!isConifer && x > -25 && broadleafTransforms.length < 180) {
-        // In NL vooral langs oeverwallen en dorpen (open weidelandschap behouden)
+      } else if (!isConifer && x > -25 && (broadleafMidTransforms.length + broadleafLowTransforms.length) < 180) {
         if (x > 52 && rng() > 0.32) continue;
         const sc = 0.65 + rng() * 0.55;
         dummy.position.set(x, s.y - 0.08, z);
         dummy.rotation.set(0, rng() * Math.PI * 2, 0);
         dummy.scale.set(sc, sc, sc);
         dummy.updateMatrix();
-        broadleafTransforms.push(dummy.matrix.clone());
+        if (x > 46) {
+          broadleafLowTransforms.push(dummy.matrix.clone());
+        } else {
+          broadleafMidTransforms.push(dummy.matrix.clone());
+        }
       }
     }
 
@@ -103,7 +122,7 @@
     this.group.add(pineCrowns);
     this.group.add(pineTrunks);
 
-    // 2. Loofbomen (rondere lichtgroene kruinen in midden- en benedenloop)
+    // 2. Loofbomen (rondere lichtgroene kruinen — middenloop altijd zichtbaar, benedenloop alleen in natuurlijke modus)
     const leafGeom = new THREE.IcosahedronGeometry(1.25, 0);
     leafGeom.translate(0, 2.1, 0);
     const leafMat = new THREE.MeshStandardMaterial({
@@ -111,19 +130,26 @@
       roughness: 0.88,
       flatShading: true
     });
-    const leafCrowns = new THREE.InstancedMesh(leafGeom, leafMat, broadleafTransforms.length);
-    const leafTrunks = new THREE.InstancedMesh(pineTrunkGeom, trunkMat, broadleafTransforms.length);
-    for (let i = 0; i < broadleafTransforms.length; i++) {
-      leafCrowns.setMatrixAt(i, broadleafTransforms[i]);
-      leafTrunks.setMatrixAt(i, broadleafTransforms[i]);
-      const shade = 0.86 + rng() * 0.28;
-      colTone.setRGB(0.30 * shade, 0.47 * shade, 0.25 * shade);
-      leafCrowns.setColorAt(i, colTone);
+
+    function addBroadleafBatch(transforms, targetGroup) {
+      if (!transforms.length) return;
+      const crowns = new THREE.InstancedMesh(leafGeom, leafMat, transforms.length);
+      const trunks = new THREE.InstancedMesh(pineTrunkGeom, trunkMat, transforms.length);
+      for (let i = 0; i < transforms.length; i++) {
+        crowns.setMatrixAt(i, transforms[i]);
+        trunks.setMatrixAt(i, transforms[i]);
+        const shade = 0.86 + rng() * 0.28;
+        colTone.setRGB(0.30 * shade, 0.47 * shade, 0.25 * shade);
+        crowns.setColorAt(i, colTone);
+      }
+      crowns.castShadow = true;
+      crowns.receiveShadow = true;
+      targetGroup.add(crowns);
+      targetGroup.add(trunks);
     }
-    leafCrowns.castShadow = true;
-    leafCrowns.receiveShadow = true;
-    this.group.add(leafCrowns);
-    this.group.add(leafTrunks);
+
+    addBroadleafBatch(broadleafMidTransforms, this.group);
+    addBroadleafBatch(broadleafLowTransforms, this.naturalLowlandGroup);
   };
 
   /**
@@ -236,14 +262,14 @@
       }
       mill.add(hub);
       this.windmillBlades.push(hub);
-      this.group.add(mill);
+      this.naturalLowlandGroup.add(mill);
     }
 
     // 3. Kleine dijkhuizen / stadjes langs de midden- en benedenloop (Keulen / Rotterdam-sfeer)
     const houseClusters = [
-      { x: 26, z: 14, count: 5 },   // Rivierstadje middenloop
-      { x: 60, z: -12, count: 5 },  // Splitsingsstadje (Nijmegen/Arnhem-sfeer)
-      { x: 88, z: 8, count: 6 }     // Haven/deltastadje benedenloop
+      { x: 26, z: 14, count: 5, lowland: false },
+      { x: 60, z: -12, count: 5, lowland: true },
+      { x: 88, z: 8, count: 6, lowland: true }
     ];
 
     const rng = N.createRNG(9031);
@@ -252,7 +278,7 @@
       for (let h = 0; h < cl.count; h++) {
         const hx = cl.x + (rng() - 0.5) * 8.5;
         const hz = cl.z + (rng() - 0.5) * 8.5;
-        const s = this.terrain.sampleSurface(hx, hz);
+        const s = this.terrain.sampleSurface(hx, hz, false);
         if (s.inChannel > 0.05 || s.y < 0.6) continue;
 
         const house = new THREE.Group();
@@ -272,8 +298,156 @@
         roof.rotation.y = Math.PI / 4;
         house.add(roof);
 
-        this.group.add(house);
+        (cl.lowland ? this.naturalLowlandGroup : this.group).add(house);
       }
+    }
+  };
+
+  /**
+   * Bouwt alle zichtbare elementen van een GEKANALISEERDE benedenloop:
+   * - Betonnen kademuren & stenige kribben (normalisatie) langs de rechte vaargeul
+   * - Stuw- & sluizencomplex met brugdek
+   * - Intensieve bebouwing, havenloodsen & glastuinbouwkassen op het ingeklonken polderland
+   * - Hoogwater-waarschuwingsstroken langs de smalle dijken bij piekafvoer
+   */
+  RhineLandscape.prototype._buildChannelizedWorks = function () {
+    const grp = this.channelizedGroup;
+    const concreteMat = new THREE.MeshStandardMaterial({ color: 0x8f9396, roughness: 0.86 });
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x6f7375, roughness: 0.92 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x3b4954, roughness: 0.55, metalness: 0.35 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0xd9e6ea, roughness: 0.25, metalness: 0.2 });
+    const brickMat = new THREE.MeshStandardMaterial({ color: 0x9b523d, roughness: 0.84 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xe3dcd0, roughness: 0.84 });
+    const roofSlateMat = new THREE.MeshStandardMaterial({ color: 0x454e56, roughness: 0.82 });
+
+    const canalZ = 2.0;
+
+    // 1. Strakke betonnen kademuren langs beide oevers van de gekanaliseerde Rijn (x = 54 .. 110)
+    for (let side = -1; side <= 1; side += 2) {
+      const quayZ = canalZ + side * 4.15;
+      const quayGeom = new THREE.BoxGeometry(56, 2.4, 0.9);
+      const quay = new THREE.Mesh(quayGeom, concreteMat);
+      quay.position.set(82, 1.35, quayZ);
+      quay.castShadow = true;
+      quay.receiveShadow = true;
+      grp.add(quay);
+
+      // Verlengde havenhoofden / pieren bij de rechte monding in de Noordzee (Nieuwe Waterweg-stijl)
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(10, 1.5, 1.2), stoneMat);
+      pier.position.set(113, 0.45, quayZ);
+      pier.castShadow = true;
+      grp.add(pier);
+    }
+
+    // 2. Kribben (groynes) langs beide oevers die het water in het midden versmallen voor diepgang
+    const groyneXs = [58, 64, 70, 82, 88, 94, 100];
+    for (let i = 0; i < groyneXs.length; i++) {
+      const gx = groyneXs[i];
+      const wy = this.terrain.getRiverWaterY(gx, true);
+      for (let side = -1; side <= 1; side += 2) {
+        const groyne = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.75, 1.85), stoneMat);
+        groyne.position.set(gx, wy - 0.05, canalZ + side * 3.1);
+        groyne.castShadow = true;
+        grp.add(groyne);
+      }
+    }
+
+    // 3. Stuw- & sluizencomplex bij x = 76
+    const weirX = 76;
+    const weirY = this.terrain.getRiverWaterY(weirX, true);
+    const weirGroup = new THREE.Group();
+    weirGroup.position.set(weirX, weirY, canalZ);
+
+    // 3 betonnen pijlers + stalen stuwschuiven + brugdek
+    const pierZs = [-3.6, 0.0, 3.6];
+    for (let p = 0; p < pierZs.length; p++) {
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.6, 0.9), concreteMat);
+      pillar.position.set(0, 1.1, pierZs[p]);
+      pillar.castShadow = true;
+      weirGroup.add(pillar);
+    }
+    const gate = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.2, 6.8), steelMat);
+    gate.position.set(0.2, 0.55, 0);
+    weirGroup.add(gate);
+
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.4, 9.6), concreteMat);
+    bridge.position.set(0, 2.95, 0);
+    bridge.castShadow = true;
+    weirGroup.add(bridge);
+    grp.add(weirGroup);
+
+    // 4. Hoogwater-risicomarkering langs de smalle dijkkruin (licht op bij hoog water in winter/voorjaar!)
+    this.floodRiskMat = new THREE.MeshBasicMaterial({
+      color: 0xd96b27,
+      transparent: true,
+      opacity: 0.15
+    });
+    for (let side = -1; side <= 1; side += 2) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(52, 0.22, 0.55), this.floodRiskMat);
+      strip.position.set(81, 2.85, canalZ + side * 5.2);
+      grp.add(strip);
+    }
+
+    // 5. Kassencomplexen (glastuinbouw) & strakke industrie/havenbebouwing op het ingeklonken polderland
+    const greenhouses = [
+      { x: 64, z: -20, w: 9.5, d: 6.5 },
+      { x: 78, z: -22, w: 10.5, d: 7.0 },
+      { x: 68, z: 24, w: 9.0, d: 6.0 }
+    ];
+    for (let i = 0; i < greenhouses.length; i++) {
+      const gh = greenhouses[i];
+      const gy = this.terrain.getElevationAt(gh.x, gh.z, true);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(gh.w, 1.1, gh.d), glassMat);
+      box.position.set(gh.x, gy + 0.55, gh.z);
+      box.castShadow = true;
+      grp.add(box);
+    }
+
+    // Strakke haven- en stadsblokken vlak achter de gekanaliseerde dijken (kwetsbaar achter de dijk!)
+    const urbanBlocks = [
+      { x: 92, z: -14, w: 6.5, h: 2.2, d: 4.0, mat: wallMat },
+      { x: 94, z: -22, w: 5.5, h: 1.8, d: 3.6, mat: concreteMat },
+      { x: 90, z: 16, w: 7.2, h: 2.4, d: 4.2, mat: wallMat },
+      { x: 82, z: 15, w: 4.8, h: 1.9, d: 3.2, mat: brickMat },
+      { x: 96, z: 24, w: 6.0, h: 1.7, d: 3.8, mat: concreteMat },
+      { x: 62, z: 15, w: 4.4, h: 1.6, d: 3.0, mat: brickMat }
+    ];
+    for (let i = 0; i < urbanBlocks.length; i++) {
+      const ub = urbanBlocks[i];
+      const uy = this.terrain.getElevationAt(ub.x, ub.z, true);
+      const bMesh = new THREE.Mesh(new THREE.BoxGeometry(ub.w, ub.h, ub.d), ub.mat);
+      bMesh.position.set(ub.x, uy + ub.h * 0.5, ub.z);
+      bMesh.castShadow = true;
+      grp.add(bMesh);
+
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(ub.w + 0.2, 0.25, ub.d + 0.2), roofSlateMat);
+      roof.position.set(ub.x, uy + ub.h + 0.12, ub.z);
+      grp.add(roof);
+    }
+
+    // 6. Twee extra grote vrachtschepen op het gekanaliseerde traject (drukke binnenvaart!)
+    const hullMat = new THREE.MeshStandardMaterial({ color: 0x1d3140, roughness: 0.65 });
+    const contMat = new THREE.MeshStandardMaterial({ color: 0xc25e3c, roughness: 0.75 });
+    const cabMat = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.7 });
+
+    const extraConfigs = [
+      { u: 0.76, dir: 1, speed: 0.015, offset: -1.1 },
+      { u: 0.88, dir: -1, speed: 0.013, offset: 1.1 }
+    ];
+    for (let i = 0; i < extraConfigs.length; i++) {
+      const cfg = extraConfigs[i];
+      const bg = new THREE.Group();
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.48, 0.95), hullMat);
+      hull.position.y = 0.2;
+      bg.add(hull);
+      const cargo = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.45, 0.72), contMat);
+      cargo.position.set(0.2, 0.58, 0);
+      bg.add(cargo);
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.65, 0.7), cabMat);
+      cab.position.set(-1.1, 0.68, 0);
+      bg.add(cab);
+      grp.add(bg);
+      this.channelBoats.push({ mesh: bg, u: cfg.u, dir: cfg.dir, speed: cfg.speed, offset: cfg.offset });
     }
   };
 
@@ -347,7 +521,7 @@
     }
   };
 
-  RhineLandscape.prototype.update = function (dt) {
+  RhineLandscape.prototype.update = function (dt, monthFloat) {
     this.time += dt;
 
     // Draai Nederlandse windmolens rustig rond
@@ -355,21 +529,34 @@
       this.windmillBlades[i].rotation.z -= dt * (1.2 + i * 0.15);
     }
 
-    // Laat binnenvaartschepen varen tussen middenloop (x = -18) en delta (x = 96)
-    for (let i = 0; i < this.boats.length; i++) {
-      const b = this.boats[i];
-      b.u += dt * b.speed * b.dir;
-      if (b.u > 0.94) { b.u = 0.38; }
-      if (b.u < 0.36) { b.u = 0.92; }
+    // Laat binnenvaartschepen varen (sneller en drukker bij kanalisatie!)
+    const allBoats = this.channelized ? this.boats.concat(this.channelBoats) : this.boats;
+    for (let i = 0; i < allBoats.length; i++) {
+      const b = allBoats[i];
+      const boost = this.channelized ? 1.35 : 1.0;
+      b.u += dt * b.speed * boost * b.dir;
+      if (b.u > 0.95) { b.u = 0.42; }
+      if (b.u < 0.40) { b.u = 0.93; }
 
       const x = N.lerp(-110, 108, b.u);
       const z = this.terrain.getMainRiverZ(x) + b.offset;
-      const y = this.terrain.getRiverWaterY(x) + 0.04;
+      const y = this.terrain.getRiverWaterY(x) + 0.08;
       const slope = this.terrain.getMainRiverSlopeZ(x);
       const angle = Math.atan2(-slope, 1.0) + (b.dir < 0 ? Math.PI : 0);
 
       b.mesh.position.set(x, y, z);
       b.mesh.rotation.y = angle;
+    }
+
+    // Hoogwater-waarschuwing op de gekanaliseerde dijken reageert op seizoensafvoer!
+    if (this.floodRiskMat && this.channelized && typeof monthFloat === 'number') {
+      const months = global.RHINE_DATA.MONTHS;
+      const mf = ((monthFloat % 12) + 12) % 12;
+      const i0 = Math.floor(mf);
+      const i1 = (i0 + 1) % 12;
+      const wl = N.lerp(months[i0].waterLevel, months[i1].waterLevel, mf - i0);
+      const risk = N.smoothstep(0.42, 0.85, wl);
+      this.floodRiskMat.opacity = 0.14 + risk * (0.55 + Math.sin(this.time * 4.0) * 0.2);
     }
 
     // Zachte wolkbeweging boven de Alpen

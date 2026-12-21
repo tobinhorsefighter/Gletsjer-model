@@ -61,7 +61,6 @@
     this.activeZone = 'all'; // 'all' | 'bovenloop' | 'middenloop' | 'benedenloop'
     this.activeHotspotId = null;
 
-    this._buildWatershedLine();
     this._buildZoneDividers();
     this._buildSedimentParticles();
     this._buildFlowArrows();
@@ -89,54 +88,7 @@
   };
 
   // =========================================================================
-  // 1. Waterscheiding (goudkleurige lijn langs de volledige bekkenrand)
-  // =========================================================================
-  RhineProcesses.prototype._buildWatershedLine = function () {
-    const pts = [];
-    const b = this.terrain.bounds;
-
-    // Noordelijke kam van kust (x=96) terug naar de Alpen (x=-132)
-    for (let i = 0; i <= 48; i++) {
-      const x = N.lerp(94, -131, i / 48);
-      const z = this.terrain.getWatershedZ(x, -1);
-      const y = this.terrain.getElevationAt(x, z) + 0.85;
-      pts.push(new THREE.Vector3(x, y, z));
-    }
-
-    // Alpiene hoofdkam van noord naar zuid langs x = -132
-    const zNorthEnd = this.terrain.getWatershedZ(-131, -1);
-    const zSouthEnd = this.terrain.getWatershedZ(-131, +1);
-    for (let i = 1; i < 24; i++) {
-      const z = N.lerp(zNorthEnd, zSouthEnd, i / 24);
-      const x = -131.5 - Math.sin((i / 24) * Math.PI) * 3.5;
-      const y = this.terrain.getElevationAt(x, z) + 0.95;
-      pts.push(new THREE.Vector3(x, y, z));
-    }
-
-    // Zuidelijke kam van de Alpen (x=-132) terug naar de kust (x=94)
-    for (let i = 0; i <= 48; i++) {
-      const x = N.lerp(-131, 94, i / 48);
-      const z = this.terrain.getWatershedZ(x, +1);
-      const y = this.terrain.getElevationAt(x, z) + 0.85;
-      pts.push(new THREE.Vector3(x, y, z));
-    }
-
-    const curve = new THREE.CatmullRomCurve3(pts);
-    const tubeGeom = new THREE.TubeGeometry(curve, 220, 0.58, 6, false);
-    this.watershedMat = new THREE.MeshStandardMaterial({
-      color: 0xd9b872,
-      emissive: 0x8f6b2b,
-      emissiveIntensity: 0.35,
-      roughness: 0.35,
-      transparent: true,
-      opacity: 0.88
-    });
-    this.watershedMesh = new THREE.Mesh(tubeGeom, this.watershedMat);
-    this.zonesGroup.add(this.watershedMesh);
-  };
-
-  // =========================================================================
-  // 2. Duidelijke zonegrenzen: Bovenloop | Middenloop | Benedenloop
+  // 1. Duidelijke zonegrenzen: Bovenloop | Middenloop | Benedenloop
   // =========================================================================
   RhineProcesses.prototype._buildZoneDividers = function () {
     const b = this.terrain.bounds;
@@ -178,14 +130,14 @@
     for (let i = 0; i < strips.length; i++) {
       const st = strips[i];
       const w = st.x1 - st.x0 - 0.8;
-      const geom = new THREE.BoxGeometry(w, 1.85, 0.9);
+      const geom = new THREE.BoxGeometry(w, 1.35, 0.55);
       const mat = new THREE.MeshBasicMaterial({
         color: st.color,
         transparent: true,
-        opacity: 0.90
+        opacity: 0.92
       });
       const mesh = new THREE.Mesh(geom, mat);
-      mesh.position.set((st.x0 + st.x1) * 0.5, b.BASE_Y + 0.92, b.Z_MAX + 0.55);
+      mesh.position.set((st.x0 + st.x1) * 0.5, b.BASE_Y - 1.7, b.Z_MAX + 2.35);
       this.zonesGroup.add(mesh);
       this.zoneStrips[st.key] = mesh;
     }
@@ -264,11 +216,20 @@
     // Meander-erosiepijl bij de grote stootoever (x = 10, z = +21.5)
     this.meanderErosionArrow = createArrow3D(7.5, 0xc96444, 0.85);
     const mx = 10;
-    const mz = this.terrain.getMainRiverZ(mx);
-    const my = this.terrain.getRiverWaterY(mx) + 1.8;
+    const mz = this.terrain.getMainRiverZ(mx, false);
+    const my = this.terrain.getRiverWaterY(mx, false) + 1.8;
     this.meanderErosionArrow.position.set(mx, my, mz + 3.2);
-    this.meanderErosionArrow.rotation.y = -Math.PI * 0.5; // Wijst naar de buitenbocht (+Z)
+    this.meanderErosionArrow.rotation.y = -Math.PI * 0.5;
     this.zonesGroup.add(this.meanderErosionArrow);
+
+    // Snelle afvoerpijlen in de gekanaliseerde benedenloop (zichtbaar bij kanalisatie)
+    this.canalArrows = [];
+    for (let k = 0; k < 3; k++) {
+      const arr = createArrow3D(7.8, 0xd96b27, 0.88);
+      arr.visible = false;
+      this.group.add(arr);
+      this.canalArrows.push({ mesh: arr, phase: k / 3 });
+    }
   };
 
   // =========================================================================
@@ -325,14 +286,17 @@
     for (let i = 0; i < meta.length; i++) {
       const m = meta[i];
 
-      if (m.mode === 'main') {
-        // Snelheid neemt af van hoog (Alpen) naar laag (Noordzee)!
-        const zoneSpeed = m.u < 0.36 ? 0.085 : (m.u < 0.74 ? 0.052 : 0.028);
-        m.u = (m.u + dt * zoneSpeed * m.speedScale) % 1.0;
+      const isCh = this.terrain.channelized;
 
-        const x = N.lerp(b.X_SOURCE + 1, 124, m.u);
+      if (m.mode === 'main') {
+        // Snelheid neemt af richting zee, BEHALVE bij kanalisatie: dan versnelt het water weer!
+        const zoneSpeed = m.u < 0.36 ? 0.085 : (m.u < 0.74 ? 0.052 : (isCh ? 0.072 : 0.028));
+        m.u = (((m.u + dt * zoneSpeed * m.speedScale) % 1.0) + 1.0) % 1.0;
+
+        const maxX = isCh ? 134 : 124;
+        const x = N.lerp(b.X_SOURCE + 1, maxX, m.u);
         const halfW = this.terrain.getMainRiverHalfWidth(Math.min(x, 112));
-        const spread = x > 106 ? (x - 106) * 0.75 : 0;
+        const spread = x > 106 ? (x - 106) * (isCh ? 0.32 : 0.75) : 0;
         const z = this.terrain.getMainRiverZ(Math.min(x, 112)) + m.lateral * (halfW * 0.65 + spread);
         const y = this.terrain.getRiverWaterY(x) + 0.42;
 
@@ -340,7 +304,6 @@
         pos[i * 3 + 1] = y;
         pos[i * 3 + 2] = z;
 
-        // Kleur toont sortering: wit schuim / grijs grind -> warm zand -> fijn slib
         if (x < b.X_BOVEN_END) {
           col[i * 3] = 0.88; col[i * 3 + 1] = 0.94; col[i * 3 + 2] = 0.98;
         } else if (x < b.X_MIDDEN_END) {
@@ -363,6 +326,18 @@
         pos[i * 3 + 1] = y;
         pos[i * 3 + 2] = z;
         col[i * 3] = 0.75; col[i * 3 + 1] = 0.90; col[i * 3 + 2] = 0.96;
+      } else if (isCh) {
+        // In gekanaliseerde modus stromen delta-deeltjes versneld mee door de rechte hoofdgeul naar zee!
+        m.u = (((m.u + dt * 0.18 * m.speedScale) % 1.0) + 1.0) % 1.0;
+        const x = N.lerp(52, 134, m.u);
+        const spread = x > 108 ? (x - 108) * 0.35 : 0;
+        const z = this.terrain.getMainRiverZ(Math.min(x, 112), true) + m.lateral * (1.8 + spread);
+        const y = this.terrain.getRiverWaterY(x, true) + 0.42;
+
+        pos[i * 3] = x;
+        pos[i * 3 + 1] = y;
+        pos[i * 3 + 2] = z;
+        col[i * 3] = 0.82; col[i * 3 + 1] = 0.68; col[i * 3 + 2] = 0.46;
       } else {
         const br = this.terrain.deltaBranches[m.branchIdx];
         m.u = (((m.u + dt * 0.08 * m.speedScale) % 1.0) + 1.0) % 1.0;
@@ -411,15 +386,26 @@
 
       // Subtiele puls op de meander-erosiepijl
       const pulse = Math.sin(this.time * 3.2) * 0.8;
-      const mz = this.terrain.getMainRiverZ(10);
+      const mz = this.terrain.getMainRiverZ(10, false);
       this.meanderErosionArrow.position.z = mz + 3.4 + pulse;
       const highlightMeander = this.activeZone === 'middenloop' || this.activeHotspotId === 'meander';
       this.meanderErosionArrow.userData.mat.opacity = highlightMeander ? 0.95 : 0.48;
+    }
 
-      // Subtiele gloed op de waterscheiding bij selectie
-      this.watershedMat.emissiveIntensity = this.activeHotspotId === 'waterscheiding'
-        ? 0.65 + Math.sin(this.time * 4.0) * 0.2
-        : 0.30;
+    // Snelle afvoerpijlen in gekanaliseerde benedenloop
+    if (this.canalArrows) {
+      const showCanal = this.terrain.channelized && this.zonesVisible;
+      for (let i = 0; i < this.canalArrows.length; i++) {
+        const ca = this.canalArrows[i];
+        ca.mesh.visible = showCanal;
+        if (!showCanal) continue;
+        const u = (((ca.phase + this.time * 0.24) % 1.0) + 1.0) % 1.0;
+        const x = N.lerp(54, 118, u);
+        const y = this.terrain.getRiverWaterY(Math.min(x, 110), true) + 2.2;
+        ca.mesh.position.set(x, y, 2.0);
+        ca.mesh.rotation.y = 0;
+        ca.mesh.userData.mat.opacity = 0.85 * Math.sin(u * Math.PI);
+      }
     }
 
     // 3. Update "Volg de Rijn" positiebaken

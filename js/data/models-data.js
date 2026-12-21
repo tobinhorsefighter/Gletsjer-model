@@ -634,8 +634,8 @@ window.GEO_ATLAS_DATA = {
       mapPin: { x: 484, y: 112, label: 'Rijn · Alpen–Noordzee', dx: -8, dy: -5, anchor: 'end' },
       previewImage: 'assets/previews/riviersystemen.jpg',
       cardLayout: 'standard',
-      directSimUrl: 'rivier-stroomgebied-3d/index.html?v=20261210a',
-      externalAppUrl: 'rivier-stroomgebied-3d/index.html?v=20261210a',
+      directSimUrl: 'rivier-stroomgebied-3d/index.html?v=20261221a',
+      externalAppUrl: 'rivier-stroomgebied-3d/index.html?v=20261221a',
       externalAppLabel: 'Open in nieuw tabblad',
       overview: [
         'Een rivier is een dynamisch transportsysteem van water en verweringsmateriaal dat onder invloed van de zwaartekracht van hoog naar laag stroomt. Het evenwicht tussen erosie, transport en sedimentatie verandert voortdurend langs de rivierloop.',

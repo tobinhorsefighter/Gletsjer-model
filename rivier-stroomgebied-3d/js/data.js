@@ -9,10 +9,11 @@
   'use strict';
 
   const LEARNING_GOALS = [
-    'Uitleggen wat een stroomgebied en een waterscheiding zijn en hoe zijrivieren een stroomstelsel vormen.',
+    'Uitleggen wat een stroomgebied en een stroomstelsel zijn en hoe zijrivieren de Rijn voeden.',
     'De kenmerken van bovenloop, middenloop en benedenloop van de Rijn onderscheiden op basis van verhang en stroomsnelheid.',
     'Verklaren waarom diepte-erosie (V-dal) in de Alpen overheerst en sedimentatie (delta) in Nederland.',
     'Beschrijven hoe meanders, stootoevers, glij-oevers en hoefijzermeren ontstaan.',
+    'De effecten van rivierkanalisatie op stroomsnelheid, hoogwaterrisico, bodemdaling en natuur in de benedenloop uitleggen.',
     'Uitleggen waarom de Rijn een gemengde rivier is met een gelijkmatig regime door smelt- en regenwater.'
   ];
 
@@ -28,14 +29,14 @@
       targetProgress: 0.0,
       zoneKey: 'all',
       cameraPreset: 'overzicht',
-      summary: 'Een stroomgebied is het hele gebied waaruit een rivier en al haar zijrivieren regen- en smeltwater opvangen, begrensd door de waterscheiding.',
+      summary: 'Een stroomgebied is het hele gebied waaruit een rivier en al haar zijrivieren regen- en smeltwater opvangen.',
       detail: 'De Rijn ontspringt hoog in de Zwitserse Alpen (Gotthardmassief) en stroomt door Zwitserland, Duitsland en Nederland naar de Noordzee. Binnen het stroomgebied van ca. 185.000 km² maken we onderscheid tussen de bovenloop, middenloop en benedenloop.',
       points: [
-        'De waterscheiding op de berg- en heuvelkammen scheidt het Rijngebied van omliggende stroomgebieden (o.a. Rhône en Donau).',
-        'Grote zijrivieren zoals de Aare, Main en Moezel voeren water vanuit het hele bekken naar de hoofdrivier.',
+        'Al het regen- en smeltwater uit het hele rivierbekken verzamelt zich via beken en zijrivieren in de Rijn.',
+        'Grote zijrivieren zoals de Aare, Main en Moezel voeren water vanuit het heuvelland naar de hoofdrivier.',
         'Van bron tot monding daalt de Rijn ruim 2.300 meter, waardoor landschap en rivierprocessen sterk veranderen.'
       ],
-      terms: ['Stroomgebied', 'Waterscheiding', 'Stroomstelsel', 'Brongebied', 'Zijrivier']
+      terms: ['Stroomgebied', 'Stroomstelsel', 'Brongebied', 'Zijrivier']
     },
     {
       index: 1,
@@ -92,7 +93,19 @@
         'De Rijn vertakt zich tot de uitgestrekte Rijn-Maasdelta met vruchtbare rivierklei.',
         'Uiterwaarden en winterdijken vangen hoge waterstanden op in het dichtbevolkte laagland.'
       ],
-      terms: ['Benedenloop', 'Delta (riviermonding)', 'Sedimentatie (afzetting)', 'Oeverwal & komgrond', 'Uiterwaard & winterdijk']
+      terms: ['Benedenloop', 'Delta (riviermonding)', 'Sedimentatie (afzetting)', 'Oeverwal & komgrond', 'Uiterwaard & winterdijk', 'Kanalisatie (rechttrekken)'],
+      channelized: {
+        badge: 'Onderdeel 4 / 6 · Gekanaliseerde Benedenloop',
+        title: 'Benedenloop — Gekanaliseerde Rivier',
+        summary: 'Door de rivier recht te trekken, te versmallen en strak in te dijken wint de mens landbouwgrond en scheepvaartruimte — maar ontstaan grote risico’s voor het land.',
+        detail: 'In de gekanaliseerde variant zijn zijtakken en moerassen afgedamd en drooggelegd tot strakke polders. Het water stroomt veel sneller door een diepe, met kades en kribben vastgelegde geul richting zee, terwijl het omliggende land inklinkt en droger wordt.',
+        points: [
+          'Hogere stroomsnelheid en piekafvoer: zonder meanders en brede uiterwaarden stijgt het waterpeil bij hoogwater veel sneller tegen de hoge dijken.',
+          'Bodemdaling (inklinking) & verdroging: door diepe ontwatering van polders zakt het land onder rivierniveau en krijgt het geen vruchtbaar rivierslib meer.',
+          'Verlies aan riviernatuur, maar meer ruimte voor intensieve landbouw, havenbouw en betrouwbare binnenvaart.'
+        ],
+        terms: ['Kanalisatie (rechttrekken)', 'Piekafvoer & overstromingsrisico', 'Bodemdaling (inklinking)', 'Ruimte voor de Rivier', 'Benedenloop']
+      }
     },
     {
       index: 4,
@@ -134,19 +147,8 @@
     }
   ];
 
-  // 12 interactieve 3D-hotspots verdeeld over Bovenloop, Middenloop, Benedenloop & Stroomgebied
+  // Interactieve 3D-hotspots (bovenloop, middenloop en natuurlijke + gekanaliseerde benedenloop)
   const HOTSPOTS = [
-    {
-      id: 'waterscheiding',
-      title: 'Waterscheiding',
-      zone: 'stroomgebied',
-      sectionIdx: 0,
-      locationLabel: 'Berg- & heuvelkam rondom bekken',
-      explanation: 'De hoogste lijn langs bergkammen en heuvelruggen die het stroomgebied van de Rijn scheidt van andere rivieren.',
-      detail: 'Elke regendruppel die binnen de goudkleurige kam valt, stroomt via beken en zijrivieren naar de Rijn. Druppels aan de buitenzijde stromen naar aangrenzende stroomgebieden zoals de Rhône of de Donau.',
-      termKey: 'Waterscheiding',
-      camera: { azimuth: -0.45, elevation: 0.62, distance: 255, target: { x: -18, y: 16, z: -12 } }
-    },
     {
       id: 'brongebied',
       title: 'Brongebied (Alpen)',
@@ -156,7 +158,7 @@
       explanation: 'Hoog in het Gotthardmassief ontspringt de Rijn uit smeltende gletsjers, sneeuwvelden en bergmeren.',
       detail: 'De Voorrijn (Tomasee) en Achterrijn vormen samen de Alpenrijn. In dit brongebied begint het water zijn 1.233 kilometer lange reis richting de Noordzee.',
       termKey: 'Brongebied',
-      camera: { azimuth: -0.82, elevation: 0.42, distance: 92, target: { x: -112, y: 36, z: -6 } }
+      camera: { azimuth: 1.54, elevation: 0.34, distance: 92, target: { x: -94, y: 27, z: 4 } }
     },
     {
       id: 'vdal',
@@ -167,7 +169,7 @@
       explanation: 'Door het grote verhang schuurt het snelstromende bergwater een smal, steil V-vormig dal uit.',
       detail: 'Stenen en grof grind rollen over de rivierbodem en schuren deze verticaal uit (diepte-erosie). Tegelijk verweren de hellingen, waardoor de karakteristieke V-vorm ontstaat.',
       termKey: 'Diepte-erosie & V-dal',
-      camera: { azimuth: -0.35, elevation: 0.36, distance: 84, target: { x: -80, y: 24, z: 4 } }
+      camera: { azimuth: 1.54, elevation: 0.35, distance: 108, target: { x: -78, y: 22, z: 5 } }
     },
     {
       id: 'puinwaaier',
@@ -228,6 +230,7 @@
       id: 'splitsing',
       title: 'Benedenloop & Splitsing',
       zone: 'benedenloop',
+      mode: 'natural',
       sectionIdx: 3,
       locationLabel: 'Nederland · Waal, Nederrijn & IJssel',
       explanation: 'In het vlakke Nederlandse laagland vertraagt de Rijn sterk en splitst zich in meerdere grote rivierarmen.',
@@ -239,6 +242,7 @@
       id: 'uiterwaard',
       title: 'Uiterwaard & Oeverwal',
       zone: 'benedenloop',
+      mode: 'natural',
       sectionIdx: 3,
       locationLabel: 'Benedenloop · Dijk- & polderlandschap',
       explanation: 'Tussen de rivier en de winterdijk ligt de uiterwaard. Bij hoogwater mag dit gebied onderlopen om het achterland te beschermen.',
@@ -250,6 +254,7 @@
       id: 'delta',
       title: 'Rijn-Maasdelta',
       zone: 'benedenloop',
+      mode: 'natural',
       sectionIdx: 3,
       locationLabel: 'Monding · Overgang naar Noordzee',
       explanation: 'Waar de rivier in de rustige zee uitmondt valt de stroming stil en vormt bezinkend slib een waaier van eilanden en geulen.',
@@ -261,12 +266,62 @@
       id: 'sedimentpluim',
       title: 'Sedimentatie in zee',
       zone: 'benedenloop',
+      mode: 'natural',
       sectionIdx: 4,
       locationLabel: 'Noordzee · Kustzone',
       explanation: 'Het allerfijnste slib zweeft het verst mee en bezinkt pas op de ondiepe bodem van de Noordzee.',
       detail: 'Zo zie je langs de hele rivier een perfecte sortering van groot naar klein: keien in de Alpen -> grind/zand in Duitsland -> klei en slib bij de Noordzee.',
       termKey: 'Sedimentatie (afzetting)',
       camera: { azimuth: 0.85, elevation: 0.38, distance: 92, target: { x: 118, y: 1.5, z: 0 } }
+    },
+    // Gekanaliseerde benedenloop hotspots (alleen zichtbaar in Gekanaliseerd-modus)
+    {
+      id: 'kanalisatie-geul',
+      title: 'Gekanaliseerde geul & stuw',
+      zone: 'benedenloop',
+      mode: 'channelized',
+      sectionIdx: 3,
+      locationLabel: 'Gekanaliseerde benedenloop · Kades & kribben',
+      explanation: 'De rivier is rechtgetrokken, versmald en vastgelegd met betonnen kades, kribben en een stuw voor snelle, betrouwbare binnenvaart.',
+      detail: 'Omdat bochten zijn afgesneden is de rivier korter en steiler geworden. Het water stroomt veel sneller en schuurt de eigen rivierbodem dieper uit (bodemerosie).',
+      termKey: 'Kanalisatie (rechttrekken)',
+      camera: { azimuth: 0.36, elevation: 0.44, distance: 92, target: { x: 72, y: 2.5, z: 2 } }
+    },
+    {
+      id: 'kanalisatie-dijk',
+      title: 'Smalle dijk & piekafvoer',
+      zone: 'benedenloop',
+      mode: 'channelized',
+      sectionIdx: 3,
+      locationLabel: 'Hoogwaterrisico · Geen brede uiterwaard',
+      explanation: 'Door hoge dijken strak naast de rivier te bouwen is er geen bergingsruimte meer: bij veel regen of smeltwater stijgt het water razendsnel.',
+      detail: 'Bij een piekafvoer (probeer februari op de seizoensschuif!) komt het water gevaarlijk hoog tegen de kruin van de dijk te staan, wat de kans op dijkdoorbraken vergroot.',
+      termKey: 'Piekafvoer & overstromingsrisico',
+      camera: { azimuth: -0.25, elevation: 0.34, distance: 74, target: { x: 84, y: 2.8, z: 8 } }
+    },
+    {
+      id: 'kanalisatie-bodem',
+      title: 'Bodemdaling & polderland',
+      zone: 'benedenloop',
+      mode: 'channelized',
+      sectionIdx: 3,
+      locationLabel: 'Ontwaterde polders · Inklinking & verdroging',
+      explanation: 'De afgedamde zijtakken zijn drooggelegd voor rechte landbouwpercelen en bebouwing. Door ontwatering klinkt de bodem in en zakt het land onder rivierniveau.',
+      detail: 'De gekanaliseerde rivier ligt nu letterlijk hoger dan het achterland. Bovendien verdwijnen natte natuurgebieden en krijgt het land geen vruchtbare laag rivierklei meer.',
+      termKey: 'Bodemdaling (inklinking)',
+      camera: { azimuth: 0.42, elevation: 0.40, distance: 86, target: { x: 76, y: 2.0, z: -22 } }
+    },
+    {
+      id: 'kanalisatie-monding',
+      title: 'Slib direct de Noordzee in',
+      zone: 'benedenloop',
+      mode: 'channelized',
+      sectionIdx: 3,
+      locationLabel: 'Rechtgetrokken monding · Geen delta-opbouw',
+      explanation: 'Door de hoge stroomsnelheid in het rechte kanaal bezinkt slib nauwelijks nog in de delta, maar wordt het rechtstreeks ver de Noordzee in gespoeld.',
+      detail: 'Hierdoor groeit de natuurlijke kustdelta niet meer mee met de zeespiegelstijging en moet de havenmonding voortdurend worden gebaggerd.',
+      termKey: 'Ruimte voor de Rivier',
+      camera: { azimuth: 0.72, elevation: 0.42, distance: 92, target: { x: 108, y: 2.0, z: 2 } }
     }
   ];
 
@@ -282,11 +337,11 @@
     },
     bovenloop: {
       label: 'Bovenloop',
-      hint: 'Zwitserse Alpen, smeltwater, diepte-erosie en V-dal (2)',
-      azimuth: -0.42,
-      elevation: 0.38,
-      distance: 126,
-      target: { x: -94, y: 24, z: 0 }
+      hint: 'Zicht dalopwaarts de Zwitserse Alpen en het V-dal in (2)',
+      azimuth: 1.54,
+      elevation: 0.35,
+      distance: 108,
+      target: { x: -78, y: 22, z: 5 }
     },
     middenloop: {
       label: 'Middenloop',
@@ -298,7 +353,7 @@
     },
     benedenloop: {
       label: 'Benedenloop',
-      hint: 'Nederlands laagland, splitsingen, dijken en Rijn-Maasdelta (4)',
+      hint: 'Nederlands laagland, delta of gekanaliseerde rivier (4)',
       azimuth: 0.42,
       elevation: 0.46,
       distance: 122,
@@ -306,7 +361,7 @@
     },
     waterscheiding: {
       label: 'Stroomgebied',
-      hint: 'Hoog overzicht van de waterscheiding en alle zijrivieren (5)',
+      hint: 'Hoog overzicht van het hele stroomgebied en alle zijrivieren (5)',
       azimuth: -0.04,
       elevation: 0.92,
       distance: 295,
@@ -339,21 +394,14 @@
     { name: 'December',  season: 'Winter',   discharge: 2540, rainFactor: 0.88, meltFactor: 0.08, snowLine: 25, waterLevel: 0.66, note: 'Neerslag in de Alpen valt als sneeuw (opslag), terwijl regen in Duitsland de Rijn doet zwellen.' }
   ];
 
-  // Volledige Begrippenlijst (20 begrippen, identieke opbouw aan GletsjerSim 3D & Aanslibbingskust 3D)
+  // Volledige Begrippenlijst (23 begrippen, identieke opbouw aan GletsjerSim 3D & Aanslibbingskust 3D)
   const TERMS = {
     'Stroomgebied': {
       section: 0,
       level: 'onderbouw',
-      hotspotId: 'waterscheiding',
+      hotspotId: 'zijrivier-moezel',
       def: 'Het hele gebied waaruit een hoofdrivier en al haar zijrivieren regen- en smeltwater opvangen.',
       extra: 'Het stroomgebied van de Rijn beslaat circa 185.000 km² verspreid over negen Europese landen, van Zwitserland tot Nederland.'
-    },
-    'Waterscheiding': {
-      section: 0,
-      level: 'onderbouw',
-      hotspotId: 'waterscheiding',
-      def: 'De hooggelegen grens (bergkam of heuvelrug) die twee aangrenzende stroomgebieden van elkaar scheidt.',
-      extra: 'Water dat links en rechts van een waterscheiding valt, stroomt uiteindelijk naar verschillende rivieren en vaak zelfs naar verschillende zeeën.'
     },
     'Stroomstelsel': {
       section: 0,
@@ -480,6 +528,38 @@
       hotspotId: 'brongebied',
       def: 'Een rivier die wordt gevoed door zowel smeltwater als regenwater (gemengde rivier), met een jaarlijkse schommeling in afvoer (regime).',
       extra: 'Dankzij Alpiene sneeuw- en gletsjersmelt in de zomer en regenwater in de winter heeft de Rijn het hele jaar door voldoende water.'
+    },
+    'Kanalisatie (rechttrekken)': {
+      section: 3,
+      level: 'onderbouw',
+      hotspotId: 'kanalisatie-geul',
+      requiresChannelized: true,
+      def: 'Het kunstmatig rechtmaken, versmallen, uitdiepen en met kades/stuwen vastleggen van een natuurlijke rivier.',
+      extra: 'Kanalisatie maakt de rivier beter bevaarbaar en levert landbouwgrond op, maar verhoogt de stroomsnelheid en het overstromingsrisico stroomafwaarts.'
+    },
+    'Piekafvoer & overstromingsrisico': {
+      section: 3,
+      level: 'onderbouw',
+      hotspotId: 'kanalisatie-dijk',
+      requiresChannelized: true,
+      def: 'Een plotselinge, zeer hoge waterafvoer na zware regen of snelle dooi; in een gekanaliseerde rivier stijgt het waterpeil hierdoor gevaarlijk snel.',
+      extra: 'Doordat bochten en brede uiterwaarden verdwijnen, kan de rivier overtollig water niet tijdelijk bergen en neemt de druk op de dijken sterk toe.'
+    },
+    'Bodemdaling (inklinking)': {
+      section: 3,
+      level: 'bovenbouw',
+      hotspotId: 'kanalisatie-bodem',
+      requiresChannelized: true,
+      def: 'Het geleidelijk zakken van veen- en kleigrond in drooggelegde polders doordat grondwater wordt weggepompt en er geen vers rivierslib meer bezinkt.',
+      extra: 'In gekanaliseerde riviergebieden komt de bodem vaak lager te liggen dan de rivier zelf, wat verdroging én kwetsbaarheid bij dijkdoorbraken vergroot.'
+    },
+    'Ruimte voor de Rivier': {
+      section: 3,
+      level: 'onderbouw',
+      hotspotId: 'kanalisatie-monding',
+      requiresChannelized: true,
+      def: 'Moderne waterbeheer-aanpak waarbij dijken worden verlegd, uiterwaarden verlaagd en nevengeulen gegraven om de nadelen van kanalisatie op te vangen.',
+      extra: 'Door de rivier weer meer ruimte te geven daalt de hoogwaterstand en keert natuurlijke riviernatuur deels terug.'
     }
   };
 

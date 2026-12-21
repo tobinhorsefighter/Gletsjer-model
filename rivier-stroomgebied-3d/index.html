@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261210a" />
+  <link rel="stylesheet" href="css/style.css?v=20261221a" />
 </head>
 <body>
   <div id="viewport-container">
@@ -54,7 +54,7 @@
           <span id="play-label">Volg Rijn</span>
         </button>
 
-        <button type="button" id="btn-toggle-zones" class="icon-btn active" aria-pressed="true" title="Waterscheiding en rivierlopen tonen/verbergen (Z)">
+        <button type="button" id="btn-toggle-zones" class="icon-btn active" aria-pressed="true" title="Rivierlopen (boven-, midden- &amp; benedenloop) tonen/verbergen (Z)">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 17l5-10 4 6 4-4 5 8"/><line x1="9" y1="4" x2="9" y2="20" stroke-dasharray="2 2"/><line x1="16" y1="4" x2="16" y2="20" stroke-dasharray="2 2"/></svg>
           <span>Zones</span>
         </button>
@@ -104,6 +104,27 @@
           <div class="metric-card">
             <div class="metric-label">DOMINANT PROCES</div>
             <div class="metric-value success" id="metric-process">Diepte-erosie</div>
+          </div>
+        </div>
+
+        <!-- Benedenloop variant: Natuurlijke delta vs. Gekanaliseerd -->
+        <div class="control-box channel-box" id="channel-control-box">
+          <div class="control-row">
+            <span class="control-label">Benedenloop-variant</span>
+            <span class="control-val" id="channel-mode-badge">Natuurlijke delta</span>
+          </div>
+          <div class="mode-switch-group" role="group" aria-label="Kies natuurlijke of gekanaliseerde benedenloop">
+            <button type="button" id="btn-mode-natural" class="seg-btn active" aria-pressed="true">Natuurlijke delta</button>
+            <button type="button" id="btn-mode-channelized" class="seg-btn" aria-pressed="false">Gekanaliseerd</button>
+          </div>
+          <div id="channel-effects-card" class="channel-effects-card hidden" aria-live="polite">
+            <div class="legend-title">EFFECTEN VAN KANALISATIE OP HET LAND</div>
+            <ul class="effects-list">
+              <li><strong>Piekafvoer &amp; hoogwater &uarr;:</strong> zonder uiterwaarden en meanders stijgt het water snel tegen de dijken.</li>
+              <li><strong>Bodemdaling &amp; verdroging:</strong> bemalen polders klinken in en zakken onder het rivierniveau.</li>
+              <li><strong>Minder riviernatuur &amp; klei:</strong> vruchtbaar slib spoelt direct de Noordzee in i.p.v. op het land.</li>
+              <li><strong>Ruimte &amp; scheepvaart &uarr;:</strong> rechte landbouwpercelen, havenbouw en snelle binnenvaart.</li>
+            </ul>
           </div>
         </div>
 
@@ -290,11 +311,12 @@
         <button type="button" class="cam-btn" data-preset="bovenloop" title="Zwitserse Alpen &amp; V-dal (2)">Bovenloop</button>
         <button type="button" class="cam-btn" data-preset="middenloop" title="Heuvelland, zijrivieren &amp; meanders (3)">Middenloop</button>
         <button type="button" class="cam-btn" data-preset="benedenloop" title="Nederland &amp; Rijn-Maasdelta (4)">Benedenloop</button>
-        <button type="button" class="cam-btn" data-preset="waterscheiding" title="Hoog zicht op waterscheiding en stroomstelsel (5)">Stroomgebied</button>
+        <button type="button" class="cam-btn" data-preset="waterscheiding" title="Hoog zicht op het stroomgebied en zijrivieren (5)">Stroomgebied</button>
         <button type="button" class="cam-btn" data-preset="lengteprofiel" title="Zijaanzicht van het hoogteverloop (6)">Lengteprofiel</button>
       </div>
       <div class="cam-divider"></div>
       <div class="cam-group">
+        <button type="button" id="btn-bar-channelized" class="cam-btn" title="Schakel tussen natuurlijke delta en gekanaliseerde benedenloop (K)">Gekanaliseerd</button>
         <button type="button" id="btn-fly-mode" class="cam-btn" title="Schakel vrij vliegen in/uit (F — bestuur met muis en WASD/Q/E)">Vliegen</button>
       </div>
       <div class="cam-divider"></div>
@@ -356,15 +378,15 @@
   </script>
 
   <!-- Modulaire 3D-simulatiebestanden -->
-  <script src="js/noise.js?v=20261210a"></script>
-  <script src="js/data.js?v=20261210a"></script>
-  <script src="js/textures.js?v=20261210a"></script>
-  <script src="js/terrain.js?v=20261210a"></script>
-  <script src="js/river.js?v=20261210a"></script>
-  <script src="js/landscape.js?v=20261210a"></script>
-  <script src="js/processes.js?v=20261210a"></script>
-  <script src="js/camera.js?v=20261210a"></script>
-  <script src="js/hotspots.js?v=20261210a"></script>
-  <script src="js/app.js?v=20261210a"></script>
+  <script src="js/noise.js?v=20261221b"></script>
+  <script src="js/data.js?v=20261221b"></script>
+  <script src="js/textures.js?v=20261221c"></script>
+  <script src="js/terrain.js?v=20261221b"></script>
+  <script src="js/river.js?v=20261221b"></script>
+  <script src="js/landscape.js?v=20261221b"></script>
+  <script src="js/processes.js?v=20261221b"></script>
+  <script src="js/camera.js?v=20261221b"></script>
+  <script src="js/hotspots.js?v=20261221b"></script>
+  <script src="js/app.js?v=20261221b"></script>
 </body>
 </html>

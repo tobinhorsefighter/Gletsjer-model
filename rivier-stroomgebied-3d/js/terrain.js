@@ -48,6 +48,10 @@
       X_COAST: X_COAST
     };
 
+    this.channelized = false;
+    this.channelBlend = 0.0;
+    this._currentMonthFloat = 5.0;
+
     // Vooraf berekende riviergeometrie-polylijnen (zijrivieren, hoefijzermeer, delta-armen)
     this._buildNetworkCurves();
 
@@ -57,8 +61,43 @@
 
     // Sla basis-kleurgegevens op voor snelle seizoens-updates (sneeuwgrens in Alpen)
     this.currentSnowLine = 36;
-    this.updateSeason(5.0); // Start in late lente / vroege zomer (juni)
+    this.updateSeason(5.0, true); // Start in late lente / vroege zomer (juni)
   }
+
+  RhineTerrain.prototype.setChannelized = function (flag) {
+    this.channelized = !!flag;
+  };
+
+  RhineTerrain.prototype.update = function (dt) {
+    const target = this.channelized ? 1.0 : 0.0;
+    if (Math.abs(this.channelBlend - target) < 0.002) {
+      if (this.channelBlend !== target) {
+        this.channelBlend = target;
+        this._applyChannelMorph();
+      }
+      return;
+    }
+    this.channelBlend = N.lerp(this.channelBlend, target, Math.min(1.0, dt * 6.5));
+    if (Math.abs(this.channelBlend - target) < 0.004) {
+      this.channelBlend = target;
+    }
+    this._applyChannelMorph();
+  };
+
+  RhineTerrain.prototype._applyChannelMorph = function () {
+    const pos = this._terrainGeom.attributes.position;
+    const b = this.channelBlend;
+    const natY = this._naturalY;
+    const chY = this._channelY;
+    for (let i = 0; i < pos.count; i++) {
+      if (natY[i] !== chY[i]) {
+        pos.setY(i, N.lerp(natY[i], chY[i], b));
+      }
+    }
+    pos.needsUpdate = true;
+    this._terrainGeom.computeVertexNormals();
+    this._recolorTerrain(this.currentSnowLine);
+  };
 
   // =========================================================================
   // 1. Gesloten wiskundige definitie van hoofdrivier, zijrivieren & delta
@@ -67,7 +106,9 @@
   /**
    * Middenlijn Z van de hoofdrivier (Rijn -> Waal) voor een gegeven X.
    */
-  RhineTerrain.prototype.getMainRiverZ = function (x) {
+  RhineTerrain.prototype.getMainRiverZ = function (x, forceChannelized) {
+    const useCh = forceChannelized !== undefined ? forceChannelized : this.channelized;
+
     // Bovenloop (-126 .. -42): smalle bergkloof met scherpe bergbochten
     const alpineBend =
       Math.sin((x + 126) * 0.068) * 6.5 * (1.0 - N.smoothstep(-56, -34, x)) -
@@ -79,11 +120,16 @@
     const meander2 = +21.5 * Math.exp(-Math.pow((x - 10) / 13.5, 2)); // Grote meander richting +Z (stootoever!)
     const meander3 = -13.0 * Math.exp(-Math.pow((x - 32) / 12.0, 2)); // Bocht richting -Z langs hoefijzermeer
 
-    // Benedenloop (+48 .. +118): brede, rustig slingerende Waal richting zee
+    // Benedenloop (+48 .. +118): brede slingerende Waal OF rechtgetrokken kanaal!
     const lowEnv = N.smoothstep(42, 68, x);
     const lowCurve = (3.5 + Math.sin((x - 48) * 0.055) * 4.5) * lowEnv;
+    const natZ = alpineBend + (meander1 + meander2 + meander3) * midEnv + lowCurve;
 
-    return alpineBend + (meander1 + meander2 + meander3) * midEnv + lowCurve;
+    if (useCh && x > 42) {
+      const straightT = N.smootherstep(42, 58, x);
+      return N.lerp(natZ, 2.0, straightT);
+    }
+    return natZ;
   };
 
   /**
@@ -108,20 +154,28 @@
   /**
    * Hol lengteprofiel: wateroppervlak Y van de hoofdrivier op positie X.
    */
-  RhineTerrain.prototype.getRiverWaterY = function (x) {
+  RhineTerrain.prototype.getRiverWaterY = function (x, forceChannelized) {
+    const useCh = forceChannelized !== undefined ? forceChannelized : this.channelized;
     if (x >= 110) return SEA_Y;
     const u = N.clamp((x - X_SOURCE) / (110 - X_SOURCE), 0, 1);
-    // Klassiek concaaf rivierlengteprofiel (steil in de Alpen, vrijwel vlak in NL)
     const concave = 41.5 * Math.pow(1.0 - u, 3.1) + 0.55 * (1.0 - u);
-    // Kleine trede/stroomversnelling bij uitmonding uit gebergte
     const alpineDrop = 1.6 * Math.exp(-Math.pow((x + 76) / 16, 2));
-    return Math.max(SEA_Y, concave + alpineDrop);
+    let y = Math.max(SEA_Y, concave + alpineDrop);
+
+    // In een gekanaliseerde, smalle ingedijkte rivier staat het waterpeil merkbaar hoger
+    // boven het ingeklonken polderland!
+    if (useCh && x > 44 && x < 109) {
+      const surgeEnv = N.smoothstep(44, 58, x) * (1.0 - N.smoothstep(94, 109, x));
+      y += surgeEnv * 0.85;
+    }
+    return y;
   };
 
   /**
-   * Halve breedte van de hoofdrivier op positie X (smal in Alpen, breed in NL).
+   * Halve breedte van de hoofdrivier op positie X (smal in Alpen, breed in NL; versmald bij kanalisatie).
    */
-  RhineTerrain.prototype.getMainRiverHalfWidth = function (x) {
+  RhineTerrain.prototype.getMainRiverHalfWidth = function (x, forceChannelized) {
+    const useCh = forceChannelized !== undefined ? forceChannelized : this.channelized;
     if (x < X_BOVEN_END) {
       const t = N.smoothstep(X_SOURCE, X_BOVEN_END, x);
       return N.lerp(1.45, 2.75, t);
@@ -129,6 +183,10 @@
     if (x < X_MIDDEN_END) {
       const t = N.smoothstep(X_BOVEN_END, X_MIDDEN_END, x);
       return N.lerp(2.75, 4.4, t);
+    }
+    if (useCh) {
+      const t = N.smoothstep(X_MIDDEN_END, 60, x);
+      return N.lerp(4.4, 3.45, t);
     }
     const t = N.smoothstep(X_MIDDEN_END, 112, x);
     return N.lerp(4.4, 6.2, t);
@@ -330,10 +388,11 @@
   /**
    * Berekent exacte terreinhoogte en landschapskenmerken op elk (x, z) punt.
    */
-  RhineTerrain.prototype.sampleSurface = function (x, z) {
-    const mainZ = this.getMainRiverZ(x);
-    const riverY = this.getRiverWaterY(x);
-    const halfW = this.getMainRiverHalfWidth(x);
+  RhineTerrain.prototype.sampleSurface = function (x, z, forceChannelized) {
+    const useCh = forceChannelized !== undefined ? forceChannelized : this.channelized;
+    const mainZ = this.getMainRiverZ(x, useCh);
+    const riverY = this.getRiverWaterY(x, useCh);
+    const halfW = this.getMainRiverHalfWidth(x, useCh);
     const distMain = Math.abs(z - mainZ);
 
     // 1. Macro-hoogteprofiel van Alpen (-X) -> Heuvelland (0) -> Nederlands laagland (+X)
@@ -485,17 +544,63 @@
       }
     }
 
-    // 6. Delta-armen in de benedenloop (Nederrijn/Lek, IJssel, zuidelijke armen)
-    for (let i = 0; i < this.deltaBranches.length; i++) {
-      const br = this.deltaBranches[i];
-      if (x < 50) continue;
-      const res = N.distToPolyline2D(x, z, br.pts);
-      const bw = N.lerp(br.startW, br.endW, res.u);
-      if (res.dist < bw + 3.2) {
-        const brWaterY = this.getRiverWaterY(res.cx);
-        const bT = 1.0 - N.smoothstep(bw * 0.52, bw + 2.4, res.dist);
-        y = N.lerp(y, brWaterY - 1.85, bT);
-        inChannel = Math.max(inChannel, bT);
+    // 6. Delta-armen in de benedenloop OF gekanaliseerde polders + hoge dijken + bodemdaling
+    let isArtificialDike = 0;
+    let isSubsidedPolder = 0;
+    let isDitch = 0;
+
+    if (!useCh) {
+      for (let i = 0; i < this.deltaBranches.length; i++) {
+        const br = this.deltaBranches[i];
+        if (x < 50) continue;
+        const res = N.distToPolyline2D(x, z, br.pts);
+        const bw = N.lerp(br.startW, br.endW, res.u);
+        if (res.dist < bw + 3.2) {
+          const brWaterY = this.getRiverWaterY(res.cx, false);
+          const bT = 1.0 - N.smoothstep(bw * 0.52, bw + 2.4, res.dist);
+          y = N.lerp(y, brWaterY - 1.85, bT);
+          inChannel = Math.max(inChannel, bT);
+        }
+      }
+    } else if (x > 44) {
+      const chZone = N.smootherstep(44, 56, x);
+      const coastLocal = this.getCoastlineX(z);
+      const inlandMask = 1.0 - N.smoothstep(coastLocal - 6.5, coastLocal - 1.5, x);
+
+      // Strakke, hoge kunstmatige rivierdijken direct langs de smalle vaargeul (geen uiterwaard!)
+      const tightDike = Math.exp(-Math.pow((distMain - (halfW + 2.2)) / 1.65, 2)) * chZone * inlandMask;
+      // Zeedijk langs de kust om de ingeklonken polders droog te houden
+      const seaDike = Math.exp(-Math.pow((x - (coastLocal - 4.0)) / 1.9, 2)) * N.smoothstep(halfW + 2.0, halfW + 5.5, distMain) * chZone;
+
+      // Bodemdaling (inklinking) achter de dijken: vlak, verlaagd polderland (y ~ 0.35, LAGER dan de rivier!)
+      const behindDike = N.smoothstep(halfW + 3.8, halfW + 7.2, distMain) * chZone * inlandMask * (1.0 - seaDike);
+      if (behindDike > 0.01) {
+        const polderFloor = 0.32 + Math.sin(x * 0.08) * 0.04;
+        y = N.lerp(y, polderFloor, behindDike * 0.92);
+        isSubsidedPolder = behindDike;
+
+        // Strakke rechte poldersloten (ontwatering)
+        const gx = Math.abs(((x - 50) % 14 + 14) % 14 - 7);
+        const gz = Math.abs(((z + 60) % 16 + 16) % 16 - 8);
+        if ((gx < 0.55 || gz < 0.55) && behindDike > 0.5) {
+          y -= 0.18 * behindDike;
+          isDitch = behindDike;
+        }
+      }
+
+      // Hoge dijken opbouwen boven het rivierpeil
+      const totalDike = Math.max(tightDike, seaDike);
+      if (totalDike > 0.02) {
+        const dikeCrest = Math.max(riverY + 1.35, 2.75);
+        y = N.lerp(y, dikeCrest, totalDike);
+        isArtificialDike = totalDike;
+      }
+
+      // Dieper uitgebaggerde, rechte vaargeul in het midden
+      if (distMain < halfW + 1.1) {
+        const cT = (1.0 - N.smoothstep(halfW * 0.65, halfW + 1.1, distMain)) * chZone;
+        y = N.lerp(y, riverY - 2.6, cT);
+        inChannel = Math.max(inChannel, cT);
       }
     }
 
@@ -506,13 +611,13 @@
     if (seaDist > -8.0) {
       const coastBlend = N.smoothstep(-6.0, 4.5, seaDist);
       const seaFloorY = -0.35 - Math.max(0, seaDist) * 0.24 - Math.max(0, seaDist) * Math.max(0, seaDist) * 0.0018;
-      // Ondiepe zandbanken voor de delta
-      const deltaBar = Math.exp(-Math.pow((seaDist - 7.0) / 8.5, 2)) * Math.exp(-Math.pow(z / 38, 2)) * 1.15;
+      // Ondiepe zandbanken voor de delta (minder in gekanaliseerde modus)
+      const deltaBar = (useCh ? 0.3 : 1.15) * Math.exp(-Math.pow((seaDist - 7.0) / 8.5, 2)) * Math.exp(-Math.pow(z / 38, 2));
       const targetSeaY = Math.max(-8.2, seaFloorY + deltaBar);
       y = N.lerp(y, targetSeaY, coastBlend);
 
       // Kustzand / delta-stranden
-      if (seaDist > -5.5 && seaDist < 5.0 && y > -0.6 && y < 2.4) {
+      if (seaDist > -5.5 && seaDist < 5.0 && y > -0.6 && y < 2.4 && !isArtificialDike) {
         isCoastSand = 1.0 - Math.abs(seaDist) / 5.5;
       }
     }
@@ -529,6 +634,9 @@
       isPointBar: isPointBar,
       isCutBank: isCutBank,
       isLevee: isLevee,
+      isArtificialDike: isArtificialDike,
+      isSubsidedPolder: isSubsidedPolder,
+      isDitch: isDitch,
       isCoastSand: isCoastSand,
       fanWeight: fanWeight,
       normZ: normZ,
@@ -539,12 +647,12 @@
   /**
    * Snelle terreinhoogte-opvraging voor hotspots, vegetatie, deeltjes en camera.
    */
-  RhineTerrain.prototype.getElevationAt = function (x, z) {
-    return this.sampleSurface(x, z).y;
+  RhineTerrain.prototype.getElevationAt = function (x, z, forceChannelized) {
+    return this.sampleSurface(x, z, forceChannelized).y;
   };
 
   // =========================================================================
-  // 2. Bouw van de 3D-terreinmesh & vertex-kleuring
+  // 2. Bouw van de 3D-terreinmesh & vertex-kleuring (natuurlijk + gekanaliseerd)
   // =========================================================================
 
   RhineTerrain.prototype._buildTerrainMesh = function () {
@@ -554,28 +662,46 @@
     const pos = geom.attributes.position;
     const count = pos.count;
     const colors = new Float32Array(count * 3);
-    const meta = new Array(count);
+    const natMeta = new Array(count);
+    const chMeta = new Array(count);
+    const natY = new Float32Array(count);
+    const chY = new Float32Array(count);
 
     for (let i = 0; i < count; i++) {
       const x = pos.getX(i);
       const z = pos.getZ(i);
-      const s = this.sampleSurface(x, z);
-      pos.setY(i, s.y);
-      meta[i] = s;
+      const sNat = this.sampleSurface(x, z, false);
+      natMeta[i] = sNat;
+      natY[i] = sNat.y;
+
+      if (x >= 40) {
+        const sCh = this.sampleSurface(x, z, true);
+        chMeta[i] = sCh;
+        chY[i] = sCh.y;
+      } else {
+        chMeta[i] = sNat;
+        chY[i] = sNat.y;
+      }
+
+      pos.setY(i, sNat.y);
     }
 
     geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geom.computeVertexNormals();
 
-    this._terrainMeta = meta;
+    this._naturalMeta = natMeta;
+    this._channelMeta = chMeta;
+    this._naturalY = natY;
+    this._channelY = chY;
     this._terrainGeom = geom;
 
     const mat = new THREE.MeshStandardMaterial({
       vertexColors: true,
-      roughness: 0.90,
+      map: this.textures.terrainDetail || null,
+      roughness: 0.91,
       metalness: 0.02,
       bumpMap: this.textures.terrainBump,
-      bumpScale: 0.28,
+      bumpScale: 0.42,
       flatShading: false
     });
 
@@ -586,9 +712,10 @@
   };
 
   /**
-   * Kleurt het terrein op basis van hoogte, hellingshoek, rivierzone én actuele seizoenssneeuwgrens!
+   * Kleurt het terrein op basis van hoogte, hellingshoek, rivierzone, kanalisatie én seizoenssneeuwgrens!
    */
-  RhineTerrain.prototype.updateSeason = function (monthFloat) {
+  RhineTerrain.prototype.updateSeason = function (monthFloat, forceRecolor) {
+    this._currentMonthFloat = monthFloat;
     const months = global.RHINE_DATA.MONTHS;
     const m = ((monthFloat % 12) + 12) % 12;
     const i0 = Math.floor(m);
@@ -596,16 +723,21 @@
     const frac = m - i0;
     const snowLine = N.lerp(months[i0].snowLine, months[i1].snowLine, frac);
 
-    if (Math.abs(snowLine - this.currentSnowLine) < 0.08 && this._coloredOnce) {
+    if (!forceRecolor && Math.abs(snowLine - this.currentSnowLine) < 0.08 && this._coloredOnce) {
       return;
     }
     this.currentSnowLine = snowLine;
     this._coloredOnce = true;
+    this._recolorTerrain(snowLine);
+  };
 
+  RhineTerrain.prototype._recolorTerrain = function (snowLine) {
     const pos = this._terrainGeom.attributes.position;
     const norm = this._terrainGeom.attributes.normal;
     const col = this._terrainGeom.attributes.color;
-    const meta = this._terrainMeta;
+    const natMeta = this._naturalMeta;
+    const chMeta = this._channelMeta;
+    const chBlend = this.channelBlend;
     const count = pos.count;
 
     // Kleurenpalet (rijk, diep en natuurlijk museum-reliëf)
@@ -621,21 +753,28 @@
     const cGravel = new THREE.Color(0x8e897d);
     const cRiverBed = new THREE.Color(0x4d5f60);
     const cSeaBed = new THREE.Color(0x1f4b63);
+    // Gekanaliseerde polderkleuren (verdroogde landbouwpercelen, sloten, betonnen dijkvoet)
+    const cPolderDry = new THREE.Color(0x8d9556);
+    const cPolderCrop = new THREE.Color(0x6c8044);
+    const cPolderSoil = new THREE.Color(0x877656);
+    const cDikeGrass = new THREE.Color(0x5a7445);
+    const cDitch = new THREE.Color(0x325b6e);
+    const cConcrete = new THREE.Color(0x8e9191);
     const cTmp = new THREE.Color();
 
     for (let i = 0; i < count; i++) {
       const x = pos.getX(i);
       const y = pos.getY(i);
       const z = pos.getZ(i);
-      const ny = norm.getY(i); // 1 = vlak, <0.7 = steile rotswand
-      const s = meta[i];
+      const ny = norm.getY(i);
+      const s = chBlend > 0.5 && x >= 40 ? chMeta[i] : natMeta[i];
+      const sCh = chMeta[i];
 
       const nVar = N.noise2D(x * 0.06, z * 0.06) * 0.5 + 0.5;
 
-      // Basis-landschapskleur per zone (Bovenloop / Middenloop / Benedenloop)
+      // Basis-landschapskleur per zone
       if (s.alpineT > 0.05) {
         cTmp.copy(cAlpineGrass).lerp(cHillForest, 1.0 - s.alpineT);
-        // Rots op hogere of steile delen van de Alpen
         const rockFactor = N.clamp(
           N.smoothstep(21, 34, y) * 0.85 + N.smoothstep(0.84, 0.58, ny) * 0.95,
           0,
@@ -643,14 +782,12 @@
         );
         cTmp.lerp(nVar > 0.5 ? cAlpineRock : cAlpineDark, rockFactor * s.alpineT);
 
-        // Dynamische sneeuwgrens in de Alpen (verandert met de seizoensschuif!)
         const localSnowLine = snowLine + (nVar - 0.5) * 6.0 + (1.0 - ny) * 9.5;
         const snowFactor = N.smoothstep(localSnowLine - 2.5, localSnowLine + 5.5, y) * N.smoothstep(0.45, 0.72, ny);
         if (snowFactor > 0.01) {
           cTmp.lerp(cSnow, snowFactor * N.smoothstep(-30, -68, x));
         }
       } else {
-        // Middenloop & Benedenloop groen
         const meadowBlend = N.smoothstep(0.35, 0.75, nVar);
         cTmp.copy(cHillForest).lerp(cHillMeadow, meadowBlend);
         if (s.lowlandT > 0.01) {
@@ -659,44 +796,55 @@
         }
       }
 
-      // Steile rotswand in nauwe kloven (bijv. Loreley / V-dal)
       if (ny < 0.74 && x < 28) {
         cTmp.lerp(cAlpineRock, N.smoothstep(0.74, 0.52, ny) * 0.65);
       }
 
-      // Puinwaaier (grof grind aan de bergvoet)
       if (s.fanWeight > 0.25 && s.distMain < 14) {
         cTmp.lerp(cGravel, N.smoothstep(0.25, 0.75, s.fanWeight) * 0.68);
       }
 
-      // Glij-oever (zandbank in de binnenbocht van meanders)
       if (s.isPointBar > 0.08) {
         cTmp.lerp(cSand, N.clamp(s.isPointBar * 1.15, 0, 0.92));
       }
 
-      // Steile stootoever (blootgelegde bruin-grijze aarde)
       if (s.isCutBank > 0.15) {
         cTmp.lerp(cGravel, N.clamp(s.isCutBank * 0.7, 0, 0.65));
       }
 
-      // Dijken / oeverwallen in de benedenloop (iets lichter warm grasgroen)
-      if (s.isLevee > 0.18) {
+      if (s.isLevee > 0.18 && chBlend < 0.5) {
         cTmp.lerp(cHillMeadow, s.isLevee * 0.5);
       }
 
-      // Delta-eilanden & kuststranden (warm zand & slib)
+      // Gekanaliseerde polderkleuren: rechte, verdroogde landbouwpercelen + sloten + dijken!
+      if (chBlend > 0.01 && x >= 44) {
+        if (sCh.isSubsidedPolder > 0.05) {
+          const cellX = Math.floor((x - 50) / 14);
+          const cellZ = Math.floor((z + 60) / 16);
+          const parcelHash = N.hash2(cellX + 3, cellZ + 7);
+          const parcelCol = parcelHash < 0.38 ? cPolderDry : (parcelHash < 0.74 ? cPolderCrop : cPolderSoil);
+          cTmp.lerp(parcelCol, sCh.isSubsidedPolder * chBlend * 0.88);
+          if (sCh.isDitch > 0.1) {
+            cTmp.lerp(cDitch, sCh.isDitch * chBlend * 0.85);
+          }
+        }
+        if (sCh.isArtificialDike > 0.05) {
+          // Strakke dijk met stenige oevervoet aan rivierzijde
+          const isRiverSide = sCh.distMain < 6.4;
+          cTmp.lerp(isRiverSide ? cConcrete : cDikeGrass, sCh.isArtificialDike * chBlend * 0.92);
+        }
+      }
+
       if (s.isCoastSand > 0.05) {
         cTmp.lerp(cSand, N.clamp(s.isCoastSand * 0.95, 0, 0.92));
       }
 
-      // Rivierbedding & hoefijzermeer bodem
       const channelMix = Math.max(s.inChannel, s.inOxbow);
       if (channelMix > 0.05) {
-        const bedCol = x < -35 ? cGravel : (x > 75 ? cSand : cRiverBed);
+        const bedCol = x < -35 ? cGravel : (chBlend > 0.5 && x > 45 ? cConcrete : (x > 75 ? cSand : cRiverBed));
         cTmp.lerp(bedCol, N.clamp(channelMix * 0.85, 0, 0.9));
       }
 
-      // Ondiepe Noordzeebodem
       if (y < SEA_Y - 0.15 && x > s.coastX - 4) {
         const seaT = N.smoothstep(SEA_Y - 0.15, -5.5, y);
         cTmp.lerp(cSeaBed, seaT * 0.92);
@@ -709,52 +857,52 @@
   };
 
   // =========================================================================
-  // 3. Geologische dwarsdoorsnede-wanden (zoals een museum-maquette!)
+  // 3. Geologische dwarsdoorsnede-wanden & museale sokkel
   // =========================================================================
 
   RhineTerrain.prototype._buildGeologicalSkirt = function () {
     const skirtGroup = new THREE.Group();
-    const layers = 6; // Verticale onderverdeling voor duidelijke gesteentelagen
+    const layers = 14; // Fijne verticale onderverdeling voor rijke gesteentelagen + micro-reliëf
 
-    // Kleur van geologische lagen (van oud hard moedergesteente naar jong riviersediment)
-    const cBedrock = new THREE.Color(0x4f565d);
-    const cLimestone = new THREE.Color(0x7c7e79);
-    const cSandstone = new THREE.Color(0xa68d65);
-    const cAlluvium = new THREE.Color(0xc2ae82);
-    const cClay = new THREE.Color(0x6d6959);
-    const cTopSoil = new THREE.Color(0x4c5842);
+    const strataMat = new THREE.MeshStandardMaterial({
+      map: this.textures.strata ? this.textures.strata.map : null,
+      bumpMap: this.textures.strata ? this.textures.strata.bump : null,
+      bumpScale: 0.62,
+      roughness: 0.91,
+      metalness: 0.02,
+      side: THREE.DoubleSide
+    });
 
-    function sampleStrataColor(x, y, topY) {
-      const depth = topY - y;
-      const warp = Math.sin(x * 0.045) * 1.4 + N.noise2D(x * 0.03, y * 0.05) * 1.2;
-      const d = depth + warp;
-      // In de benedenloop (Nederland) is het sedimentpakket veel dikker!
-      const sedBoost = N.smoothstep(10, 95, x) * 5.0;
-
-      if (depth < 1.1) return cTopSoil;
-      if (d < 4.5 + sedBoost * 0.6) return x > 35 ? cAlluvium : cSandstone;
-      if (d < 9.5 + sedBoost) return x > 45 ? cClay : cLimestone;
-      if (d < 16.0) return cSandstone;
-      return cBedrock;
-    }
-
-    function createSideWall(samplePoints, flipWinding) {
+    function createSideWall(samplePoints, uRange, flipWinding, normalDir) {
       const segs = samplePoints.length - 1;
       const positions = [];
-      const colors = [];
+      const uvs = [];
       const indices = [];
 
       for (let i = 0; i <= segs; i++) {
         const pt = samplePoints[i];
         const topY = pt.y;
+        const uFrac = i / segs;
+        const u = N.lerp(uRange[0], uRange[1], uFrac);
+
         for (let j = 0; j <= layers; j++) {
-          const frac = j / layers;
+          const frac = j / layers; // 0 = oppervlak, 1 = basis
           const vy = N.lerp(topY, BASE_Y, frac);
-          positions.push(pt.x, vy, pt.z);
-          const c = sampleStrataColor(pt.x, vy, topY);
-          // Subtiele verticale diepteschaduw
-          const shade = N.lerp(1.0, 0.72, frac);
-          colors.push(c.r * shade, c.g * shade, c.b * shade);
+
+          // Subtiele 3D-reliëf-verspringing per gesteentelaag (nooit aan boven- of onderrand)
+          const edgeMask = Math.sin(frac * Math.PI);
+          const ledge =
+            (Math.sin(frac * Math.PI * 5.0 + u * 8.0) * 0.22 +
+             N.noise2D(u * 16.0, frac * 10.0) * 0.14) *
+            edgeMask;
+
+          positions.push(
+            pt.x + normalDir.x * ledge,
+            vy,
+            pt.z + normalDir.z * ledge
+          );
+          // CanvasTexture heeft flipY=true -> v=1 is bovenkant textuur (teelaarde), v=0 is moedergesteente
+          uvs.push(u, 1.0 - frac);
         }
       }
 
@@ -775,18 +923,13 @@
 
       const geom = new THREE.BufferGeometry();
       geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-      geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
       geom.setIndex(indices);
       geom.computeVertexNormals();
 
-      const mat = new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.92,
-        metalness: 0.02,
-        side: THREE.DoubleSide
-      });
-      const mesh = new THREE.Mesh(geom, mat);
+      const mesh = new THREE.Mesh(geom, strataMat);
       mesh.receiveShadow = true;
+      mesh.castShadow = true;
       skirtGroup.add(mesh);
     }
 
@@ -795,32 +938,81 @@
     const backPts = [];
     for (let ix = 0; ix <= NX; ix++) {
       const x = N.lerp(X_MIN, X_MAX, ix / NX);
-      frontPts.push({ x: x, z: Z_MAX, y: this.getElevationAt(x, Z_MAX) });
-      backPts.push({ x: x, z: Z_MIN, y: this.getElevationAt(x, Z_MIN) });
+      frontPts.push({ x: x, z: Z_MAX, y: this.getElevationAt(x, Z_MAX, false) });
+      backPts.push({ x: x, z: Z_MIN, y: this.getElevationAt(x, Z_MIN, false) });
     }
 
     const leftPts = [];
     const rightPts = [];
     for (let iz = 0; iz <= NZ; iz++) {
       const z = N.lerp(Z_MIN, Z_MAX, iz / NZ);
-      leftPts.push({ x: X_MIN, z: z, y: this.getElevationAt(X_MIN, z) });
-      rightPts.push({ x: X_MAX, z: z, y: this.getElevationAt(X_MAX, z) });
+      leftPts.push({ x: X_MIN, z: z, y: this.getElevationAt(X_MIN, z, false) });
+      rightPts.push({ x: X_MAX, z: z, y: this.getElevationAt(X_MAX, z, false) });
     }
 
-    createSideWall(frontPts, false);
-    createSideWall(backPts, true);
-    createSideWall(leftPts, false);
-    createSideWall(rightPts, true);
+    // Voor- en achterwand tonen het volledige lengteprofiel van Alpen (u=0) tot Noordzee (u=1)
+    createSideWall(frontPts, [0.0, 1.0], false, { x: 0, z: 1 });
+    createSideWall(backPts, [0.0, 1.0], true, { x: 0, z: -1 });
+    // Linkerwand (Alpen): geplooide Alpiene gesteentebanden
+    createSideWall(leftPts, [0.02, 0.24], false, { x: -1, z: 0 });
+    // Rechterwand (Noordzee): vlakke kust- en riviersedimentlagen
+    createSideWall(rightPts, [0.80, 0.99], true, { x: 1, z: 0 });
 
-    // Solide onderplaat van het diorama
-    const bottomGeom = new THREE.PlaneGeometry(X_MAX - X_MIN, Z_MAX - Z_MIN);
-    bottomGeom.rotateX(Math.PI / 2);
-    const bottomMesh = new THREE.Mesh(
-      bottomGeom,
-      new THREE.MeshStandardMaterial({ color: 0x2f363c, roughness: 0.95 })
+    // Solide donkere museale sokkel / grondplaat (GeoAtlas Museum Maquette)
+    const blockW = X_MAX - X_MIN;
+    const blockD = Z_MAX - Z_MIN;
+
+    const plinthMat = new THREE.MeshStandardMaterial({
+      color: 0x262d34,
+      roughness: 0.86,
+      metalness: 0.06
+    });
+    const plinth = new THREE.Mesh(
+      new THREE.BoxGeometry(blockW + 4.4, 3.4, blockD + 4.4),
+      plinthMat
     );
-    bottomMesh.position.y = BASE_Y;
-    skirtGroup.add(bottomMesh);
+    plinth.position.set(0, BASE_Y - 1.7, 0);
+    plinth.receiveShadow = true;
+    plinth.castShadow = true;
+    skirtGroup.add(plinth);
+
+    // Subtiele warme messing/zandkleurige sierlijst tussen gesteenteblok en sokkel
+    const trimMat = new THREE.MeshStandardMaterial({
+      color: 0x9b8259,
+      roughness: 0.55,
+      metalness: 0.18
+    });
+    const trim = new THREE.Mesh(
+      new THREE.BoxGeometry(blockW + 1.4, 0.42, blockD + 1.4),
+      trimMat
+    );
+    trim.position.set(0, BASE_Y + 0.08, 0);
+    skirtGroup.add(trim);
+
+    // Zachte museum-contactschaduw onder de sokkel
+    const shadowCanvas = document.createElement('canvas');
+    shadowCanvas.width = 256;
+    shadowCanvas.height = 256;
+    const sCtx = shadowCanvas.getContext('2d');
+    const grad = sCtx.createRadialGradient(128, 128, 40, 128, 128, 126);
+    grad.addColorStop(0, 'rgba(18, 38, 52, 0.22)');
+    grad.addColorStop(0.7, 'rgba(18, 38, 52, 0.10)');
+    grad.addColorStop(1, 'rgba(18, 38, 52, 0.0)');
+    sCtx.fillStyle = grad;
+    sCtx.fillRect(0, 0, 256, 256);
+    const shadowTex = new THREE.CanvasTexture(shadowCanvas);
+
+    const shadowPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(blockW + 52, blockD + 52),
+      new THREE.MeshBasicMaterial({
+        map: shadowTex,
+        transparent: true,
+        depthWrite: false
+      })
+    );
+    shadowPlane.rotation.x = -Math.PI / 2;
+    shadowPlane.position.y = BASE_Y - 3.45;
+    skirtGroup.add(shadowPlane);
 
     this.group.add(skirtGroup);
   };
@@ -858,12 +1050,20 @@
       processLabel = 'Erosie & sedimentatie';
       sedimentLabel = 'Grind & rivierzand';
     } else {
-      zoneName = 'Benedenloop (Nederland)';
       const zt = N.clamp((x - X_MIDDEN_END) / (112 - X_MIDDEN_END), 0, 1);
-      slopeMPerKm = N.lerp(0.11, 0.02, zt);
-      speedMs = N.lerp(1.1, 0.45, zt);
-      processLabel = 'Sedimentatie (delta)';
-      sedimentLabel = 'Fijn zand, klei & slib';
+      if (this.channelized) {
+        zoneName = 'Benedenloop (Gekanaliseerd)';
+        slopeMPerKm = N.lerp(0.18, 0.08, zt);
+        speedMs = N.lerp(1.95, 1.35, zt);
+        processLabel = 'Snelle afvoer & erosie';
+        sedimentLabel = 'Slib spoelt direct in zee';
+      } else {
+        zoneName = 'Benedenloop (Nederland)';
+        slopeMPerKm = N.lerp(0.11, 0.02, zt);
+        speedMs = N.lerp(1.1, 0.45, zt);
+        processLabel = 'Sedimentatie (delta)';
+        sedimentLabel = 'Fijn zand, klei & slib';
+      }
     }
 
     // Debiet afhankelijk van seizoen én afstand (groeit door zijrivieren!)

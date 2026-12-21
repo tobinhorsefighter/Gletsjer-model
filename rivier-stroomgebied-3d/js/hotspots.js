@@ -17,6 +17,7 @@
 
     this.enabled = true;
     this.zonesEnabled = true;
+    this.channelized = false;
     this.selectedId = null;
     this.activeZone = 'all';
 
@@ -30,54 +31,62 @@
 
   HotspotManager.prototype._computeWorldPos = function (id, outVec) {
     const t = this.terrain;
-    if (id === 'waterscheiding') {
-      const x = -64;
-      const z = t.getWatershedZ(x, -1);
-      outVec.set(x, t.getElevationAt(x, z) + 4.5, z);
-    } else if (id === 'brongebied') {
+    if (id === 'brongebied') {
       const x = -122;
-      const z = t.getMainRiverZ(x) - 2;
-      outVec.set(x, t.getElevationAt(x, z) + 5.5, z);
+      const z = t.getMainRiverZ(x, false) - 2;
+      outVec.set(x, t.getElevationAt(x, z, false) + 5.5, z);
     } else if (id === 'vdal') {
       const x = -82;
-      const z = t.getMainRiverZ(x);
-      outVec.set(x, t.getRiverWaterY(x) + 6.0, z);
+      const z = t.getMainRiverZ(x, false);
+      outVec.set(x, t.getRiverWaterY(x, false) + 6.0, z);
     } else if (id === 'puinwaaier') {
       const x = -47;
-      const z = t.getMainRiverZ(x) + 6;
-      outVec.set(x, t.getElevationAt(x, z) + 3.8, z);
+      const z = t.getMainRiverZ(x, false) + 6;
+      outVec.set(x, t.getElevationAt(x, z, false) + 3.8, z);
     } else if (id === 'zijrivier-moezel') {
       const x = -22;
       const z = -42;
-      outVec.set(x, t.getElevationAt(x, z) + 4.0, z);
+      outVec.set(x, t.getElevationAt(x, z, false) + 4.0, z);
     } else if (id === 'zijrivier-main') {
       const x = -32;
       const z = 42;
-      outVec.set(x, t.getElevationAt(x, z) + 4.0, z);
+      outVec.set(x, t.getElevationAt(x, z, false) + 4.0, z);
     } else if (id === 'meander') {
       const x = 10;
-      const z = t.getMainRiverZ(x);
-      outVec.set(x, t.getRiverWaterY(x) + 3.6, z);
+      const z = t.getMainRiverZ(x, false);
+      outVec.set(x, t.getRiverWaterY(x, false) + 3.6, z);
     } else if (id === 'hoefijzermeer') {
       const x = 26;
       const z = -31;
-      outVec.set(x, t.getElevationAt(x, z) + 3.6, z);
+      outVec.set(x, t.getElevationAt(x, z, false) + 3.6, z);
     } else if (id === 'splitsing') {
       const x = 58;
-      const z = t.getMainRiverZ(x) - 3;
-      outVec.set(x, t.getRiverWaterY(x) + 3.6, z);
+      const z = t.getMainRiverZ(x, false) - 3;
+      outVec.set(x, t.getRiverWaterY(x, false) + 3.6, z);
     } else if (id === 'uiterwaard') {
       const x = 75;
-      const z = t.getMainRiverZ(x) + 12;
-      outVec.set(x, t.getElevationAt(x, z) + 3.4, z);
+      const z = t.getMainRiverZ(x, false) + 12;
+      outVec.set(x, t.getElevationAt(x, z, false) + 3.4, z);
     } else if (id === 'delta') {
       const x = 100;
       const z = -6;
-      outVec.set(x, t.getElevationAt(x, z) + 3.6, z);
+      outVec.set(x, t.getElevationAt(x, z, false) + 3.6, z);
     } else if (id === 'sedimentpluim') {
       const x = 122;
       const z = 12;
       outVec.set(x, 2.2, z);
+    } else if (id === 'kanalisatie-geul') {
+      const x = 76;
+      outVec.set(x, t.getRiverWaterY(x, true) + 4.8, 2.0);
+    } else if (id === 'kanalisatie-dijk') {
+      const x = 88;
+      outVec.set(x, 5.4, 8.2);
+    } else if (id === 'kanalisatie-bodem') {
+      const x = 74;
+      outVec.set(x, 3.6, -22);
+    } else if (id === 'kanalisatie-monding') {
+      const x = 114;
+      outVec.set(x, 3.2, 2.0);
     }
   };
 
@@ -175,6 +184,19 @@
     }
   };
 
+  HotspotManager.prototype.setChannelized = function (flag) {
+    this.channelized = !!flag;
+    for (let i = 0; i < this.zoneBanners.length; i++) {
+      const zb = this.zoneBanners[i];
+      if (zb.def.key === 'benedenloop') {
+        const subEl = zb.el.querySelector('.zone-banner-sub');
+        if (subEl) {
+          subEl.textContent = this.channelized ? 'Nederland · Gekanaliseerd' : 'Nederland · Delta';
+        }
+      }
+    }
+  };
+
   HotspotManager.prototype.setActiveZone = function (zoneKey) {
     this.activeZone = zoneKey || 'all';
     for (let i = 0; i < this.zoneBanners.length; i++) {
@@ -203,6 +225,18 @@
 
       for (let i = 0; i < this.items.length; i++) {
         const item = this.items[i];
+        // Filter natuurlijke vs. gekanaliseerde benedenloop-hotspots
+        if (
+          (item.def.mode === 'natural' && this.channelized) ||
+          (item.def.mode === 'channelized' && !this.channelized)
+        ) {
+          if (item.lastVisible) {
+            item.el.style.display = 'none';
+            item.lastVisible = false;
+          }
+          continue;
+        }
+
         this._projVec.copy(item.worldPos).project(this.camera);
 
         if (this._projVec.z > 1.0 || this._projVec.z < -1.0) {

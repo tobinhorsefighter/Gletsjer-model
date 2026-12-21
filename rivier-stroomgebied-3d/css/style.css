@@ -571,6 +571,49 @@ input[type="range"].sim-slider::-webkit-slider-thumb:hover {
   color: var(--bg-paper-elevated);
 }
 
+/* Benedenloop Natuurlijk vs. Gekanaliseerd Switcher & Effects */
+.mode-switch-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.channel-box.is-channelized {
+  border-color: rgba(150, 125, 84, 0.55);
+  background: rgba(236, 232, 221, 0.65);
+}
+
+.channel-effects-card {
+  margin-top: 2px;
+  padding: 8px 9px;
+  border-radius: 2px;
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-hairline);
+  border-left: 2.5px solid var(--sand-deep);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.effects-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.effects-list li {
+  font-size: 11.4px;
+  line-height: 1.42;
+  color: var(--slate-volcanic);
+  user-select: text;
+}
+
+.effects-list li strong {
+  color: var(--ink-ocean);
+  font-weight: 600;
+}
+
 .sediment-strip {
   display: flex;
   align-items: center;

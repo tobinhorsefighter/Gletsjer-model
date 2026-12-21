@@ -40,6 +40,7 @@
       currentSectionIdx: 0,
       riverProgress: 0.02,      // 0.0 (Alpen bron) .. 1.0 (Noordzee delta)
       monthFloat: 5.0,          // 0 (Jan) .. 11 (Dec), start in Juni
+      channelized: false,       // false = natuurlijke delta, true = gekanaliseerde benedenloop
       isPlayingJourney: false,
       playSpeed: 1.0,
       hotspotsVisible: true,
@@ -83,6 +84,13 @@
       metricSpeed: document.getElementById('metric-speed'),
       metricProcess: document.getElementById('metric-process'),
       metricSediment: document.getElementById('metric-sediment'),
+
+      channelControlBox: document.getElementById('channel-control-box'),
+      channelModeBadge: document.getElementById('channel-mode-badge'),
+      btnModeNatural: document.getElementById('btn-mode-natural'),
+      btnModeChannelized: document.getElementById('btn-mode-channelized'),
+      channelEffectsCard: document.getElementById('channel-effects-card'),
+      btnBarChannelized: document.getElementById('btn-bar-channelized'),
 
       riverSlider: document.getElementById('river-slider'),
       riverZoneReadout: document.getElementById('river-zone-readout'),
@@ -180,6 +188,8 @@
     // =========================================================================
     const textures = {
       terrainBump: window.RiverTextures.createTerrainBumpTexture(),
+      terrainDetail: window.RiverTextures.createTerrainDetailTexture(),
+      strata: window.RiverTextures.createStrataTextures(),
       waterBump: window.RiverTextures.createWaterBumpTexture(),
       softParticle: window.RiverTextures.createSoftParticleTexture(),
       cloud: window.RiverTextures.createCloudTexture()
@@ -280,27 +290,26 @@
     // =========================================================================
     // 5. Onderdelen, Meetwaarden, Lengteprofiel & Seizoensregime
     // =========================================================================
-    function selectSection(idx) {
-      const clamped = N.clamp(idx, 0, DATA.SECTIONS.length - 1);
-      setJourneyPlaying(false);
-      state.currentSectionIdx = clamped;
-      const sec = DATA.SECTIONS[clamped];
+    function renderCurrentSectionText() {
+      const sec = DATA.SECTIONS[state.currentSectionIdx];
+      const useChText = state.channelized && sec.channelized;
+      const src = useChText ? sec.channelized : sec;
 
-      dom.phaseBadge.textContent = sec.badge;
-      dom.phaseTitle.textContent = sec.title;
-      dom.phaseSummary.textContent = sec.summary;
-      dom.phaseDetail.textContent = sec.detail;
+      dom.phaseBadge.textContent = src.badge || sec.badge;
+      dom.phaseTitle.textContent = src.title || sec.title;
+      dom.phaseSummary.textContent = src.summary;
+      dom.phaseDetail.textContent = src.detail;
 
       dom.phasePoints.innerHTML = '';
-      for (let i = 0; i < sec.points.length; i++) {
+      for (let i = 0; i < src.points.length; i++) {
         const li = document.createElement('li');
-        li.textContent = sec.points[i];
+        li.textContent = src.points[i];
         dom.phasePoints.appendChild(li);
       }
 
       dom.phaseTerms.innerHTML = '';
-      for (let i = 0; i < sec.terms.length; i++) {
-        const term = sec.terms[i];
+      for (let i = 0; i < src.terms.length; i++) {
+        const term = src.terms[i];
         const chip = document.createElement('button');
         chip.type = 'button';
         chip.className = 'term-chip';
@@ -310,6 +319,57 @@
         });
         dom.phaseTerms.appendChild(chip);
       }
+    }
+
+    function setChannelized(flag, focusBenedenloop) {
+      const next = !!flag;
+      state.channelized = next;
+
+      terrain.setChannelized(next);
+      riverWater.setChannelized(next);
+      landscape.setChannelized(next);
+      hotspotMgr.setChannelized(next);
+
+      if (dom.channelControlBox) dom.channelControlBox.classList.toggle('is-channelized', next);
+      if (dom.channelModeBadge) dom.channelModeBadge.textContent = next ? 'Gekanaliseerd' : 'Natuurlijke delta';
+      if (dom.btnModeNatural) {
+        dom.btnModeNatural.classList.toggle('active', !next);
+        dom.btnModeNatural.setAttribute('aria-pressed', String(!next));
+      }
+      if (dom.btnModeChannelized) {
+        dom.btnModeChannelized.classList.toggle('active', next);
+        dom.btnModeChannelized.setAttribute('aria-pressed', String(next));
+      }
+      if (dom.btnBarChannelized) {
+        dom.btnBarChannelized.classList.toggle('active', next);
+      }
+      if (dom.channelEffectsCard) {
+        dom.channelEffectsCard.classList.toggle('hidden', !next);
+      }
+
+      // Sluit hotspot-popup als het open label alleen bij de andere modus hoort
+      if (state.selectedHotspotId) {
+        const hs = DATA.HOTSPOTS.find(function (h) { return h.id === state.selectedHotspotId; });
+        if (hs && ((hs.mode === 'natural' && next) || (hs.mode === 'channelized' && !next))) {
+          closeHotspotPopup();
+        }
+      }
+
+      if (focusBenedenloop && state.currentSectionIdx !== 3) {
+        selectSection(3);
+      } else {
+        renderCurrentSectionText();
+        updateRiverMetricsUI();
+      }
+    }
+
+    function selectSection(idx) {
+      const clamped = N.clamp(idx, 0, DATA.SECTIONS.length - 1);
+      setJourneyPlaying(false);
+      state.currentSectionIdx = clamped;
+      const sec = DATA.SECTIONS[clamped];
+
+      renderCurrentSectionText();
 
       for (let i = 0; i < navPills.length; i++) {
         navPills[i].classList.toggle('active', i === clamped);
@@ -529,6 +589,11 @@
         if (jumpBtn) {
           jumpBtn.addEventListener('click', function () {
             closeGlossaryModal();
+            if (entry.requiresChannelized) {
+              setChannelized(true, false);
+            } else if (entry.hotspotId === 'splitsing' || entry.hotspotId === 'uiterwaard' || entry.hotspotId === 'delta' || entry.hotspotId === 'sedimentpluim') {
+              setChannelized(false, false);
+            }
             selectSection(secIdx);
             if (entry.hotspotId) {
               if (state.selectedHotspotId !== entry.hotspotId) {
@@ -604,6 +669,22 @@
       camCtrl.setFlyMode(!camCtrl.flyMode);
       if (camCtrl.flyMode) setActiveCamButton(null);
     });
+
+    if (dom.btnModeNatural) {
+      dom.btnModeNatural.addEventListener('click', function () {
+        setChannelized(false, true);
+      });
+    }
+    if (dom.btnModeChannelized) {
+      dom.btnModeChannelized.addEventListener('click', function () {
+        setChannelized(true, true);
+      });
+    }
+    if (dom.btnBarChannelized) {
+      dom.btnBarChannelized.addEventListener('click', function () {
+        setChannelized(!state.channelized, true);
+      });
+    }
 
     dom.btnZoomIn.addEventListener('click', function () { camCtrl.zoomBy(0.82); });
     dom.btnZoomOut.addEventListener('click', function () { camCtrl.zoomBy(1.22); });
@@ -753,6 +834,8 @@
         dom.btnToggleHotspots.click();
       } else if (e.key === 'z' || e.key === 'Z') {
         dom.btnToggleZones.click();
+      } else if (e.key === 'k' || e.key === 'K') {
+        setChannelized(!state.channelized, true);
       } else if (e.code === 'Space') {
         e.preventDefault();
         dom.btnPlayJourney.click();
@@ -799,8 +882,9 @@
         }
       }
 
+      terrain.update(dt);
       riverWater.update(dt, state.monthFloat);
-      landscape.update(dt);
+      landscape.update(dt, state.monthFloat);
       processes.update(dt, state.riverProgress, state.showBeacon);
       camCtrl.update(dt);
 

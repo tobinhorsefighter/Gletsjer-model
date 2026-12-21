@@ -18,6 +18,7 @@
 
     this.time = 0;
     this.waterLevelBoost = 0;
+    this.channelized = false;
 
     // Gedeelde waterbump-textuur voor geanimeerde stroming
     this.flowBump = textures.waterBump.clone();
@@ -37,8 +38,18 @@
     this._buildOxbowLake();
     this._buildDeltaRibbons();
     this._buildNorthSea();
+    this._buildChannelizedSiltJet();
     this._buildSourceGlacier();
   }
+
+  RhineWaterSystem.prototype.setChannelized = function (flag) {
+    this.channelized = !!flag;
+    if (this.mainRiverMesh) this.mainRiverMesh.visible = !this.channelized;
+    if (this.channelizedRiverMesh) this.channelizedRiverMesh.visible = this.channelized;
+    if (this.deltaGroup) this.deltaGroup.visible = !this.channelized;
+    if (this.channelSiltJet) this.channelSiltJet.visible = this.channelized;
+    this.waterLevelBoost = -99; // Forceer directe waterstand-update
+  };
 
   /**
    * Bouwt een vloeiend 3D-waterlint langs een reeks 3D-punten met breedte en kleur.
@@ -101,7 +112,7 @@
   }
 
   RhineWaterSystem.prototype._buildMainRiverRibbon = function () {
-    const samples = [];
+    const self = this;
     const steps = 160;
     const xStart = this.terrain.bounds.X_SOURCE;
     const xEnd = 112;
@@ -109,32 +120,39 @@
     const cAlpine = new THREE.Color(0x4ea2c4);  // Fris glaciaal smeltwater in Alpen
     const cMid = new THREE.Color(0x297499);     // Diep Rijnblauw in Duitsland
     const cLow = new THREE.Color(0x2a6d82);     // Iets slibrijker rivierblauw in NL
+    const cCanal = new THREE.Color(0x205d7a);   // Dieper, sneller stromend kanaalwater
 
-    for (let i = 0; i <= steps; i++) {
-      const u = i / steps;
-      const x = N.lerp(xStart, xEnd, u);
-      const z = this.terrain.getMainRiverZ(x);
-      // Zak zacht onder het zeeniveau bij de monding zodat er geen harde overgang in zee is
-      const mouthSink = N.smoothstep(104, 112, x) * 0.22;
-      const y = this.terrain.getRiverWaterY(x) + 0.04 - mouthSink;
-      const halfW = this.terrain.getMainRiverHalfWidth(x) + 0.85;
+    function createMainSamples(useCh) {
+      const samples = [];
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const x = N.lerp(xStart, xEnd, u);
+        const z = self.terrain.getMainRiverZ(x, useCh);
+        const mouthSink = N.smoothstep(104, 112, x) * 0.22;
+        const y = self.terrain.getRiverWaterY(x, useCh) + 0.04 - mouthSink;
+        const halfW = self.terrain.getMainRiverHalfWidth(x, useCh) + (useCh && x > 48 ? 0.45 : 0.85);
 
-      const col = new THREE.Color();
-      if (u < 0.42) {
-        col.copy(cAlpine).lerp(cMid, u / 0.42);
-      } else {
-        col.copy(cMid).lerp(cLow, (u - 0.42) / 0.58);
+        const col = new THREE.Color();
+        if (u < 0.42) {
+          col.copy(cAlpine).lerp(cMid, u / 0.42);
+        } else {
+          col.copy(cMid).lerp(useCh ? cCanal : cLow, (u - 0.42) / 0.58);
+        }
+        samples.push({ x: x, y: y, z: z, halfW: halfW, color: col });
       }
-
-      samples.push({ x: x, y: y, z: z, halfW: halfW, color: col });
+      return samples;
     }
 
-    const geom = buildRibbonGeometry(samples);
-    this._mainBaseY = new Float32Array(samples.length);
-    this._mainX = new Float32Array(samples.length);
-    for (let i = 0; i < samples.length; i++) {
-      this._mainBaseY[i] = samples[i].y;
-      this._mainX[i] = samples[i].x;
+    const natSamples = createMainSamples(false);
+    const chSamples = createMainSamples(true);
+
+    this._mainBaseY = new Float32Array(natSamples.length);
+    this._chBaseY = new Float32Array(chSamples.length);
+    this._mainX = new Float32Array(natSamples.length);
+    for (let i = 0; i < natSamples.length; i++) {
+      this._mainBaseY[i] = natSamples[i].y;
+      this._chBaseY[i] = chSamples[i].y;
+      this._mainX[i] = natSamples[i].x;
     }
 
     this.riverMat = new THREE.MeshStandardMaterial({
@@ -148,9 +166,14 @@
       side: THREE.DoubleSide
     });
 
-    this.mainRiverMesh = new THREE.Mesh(geom, this.riverMat);
+    this.mainRiverMesh = new THREE.Mesh(buildRibbonGeometry(natSamples), this.riverMat);
     this.mainRiverMesh.receiveShadow = true;
     this.group.add(this.mainRiverMesh);
+
+    this.channelizedRiverMesh = new THREE.Mesh(buildRibbonGeometry(chSamples), this.riverMat);
+    this.channelizedRiverMesh.receiveShadow = true;
+    this.channelizedRiverMesh.visible = false;
+    this.group.add(this.channelizedRiverMesh);
   };
 
   RhineWaterSystem.prototype._buildTributaryRibbons = function () {
@@ -217,6 +240,8 @@
     const branches = this.terrain.deltaBranches;
     const cDelta = new THREE.Color(0x2d7187);
 
+    this.deltaGroup = new THREE.Group();
+    this.group.add(this.deltaGroup);
     this.deltaMeshes = [];
     for (let b = 0; b < branches.length; b++) {
       const br = branches[b];
@@ -229,7 +254,7 @@
         const coastX = this.terrain.getCoastlineX(pt.z);
         // Laat delta-geulen netjes onder het zeeniveau duiken bij de kustlijn (geen harde strook in zee)
         const mouthSink = N.smoothstep(coastX - 4.0, coastX + 2.5, pt.x) * 0.35;
-        const y = this.terrain.getRiverWaterY(pt.x) + 0.04 - mouthSink;
+        const y = this.terrain.getRiverWaterY(pt.x, false) + 0.04 - mouthSink;
         const halfW = N.lerp(br.startW, br.endW, u) + 0.65;
         samples.push({ x: pt.x, y: y, z: pt.z, halfW: halfW, color: cDelta });
       }
@@ -237,7 +262,7 @@
       const geom = buildRibbonGeometry(samples);
       const mesh = new THREE.Mesh(geom, this.riverMat);
       mesh.receiveShadow = true;
-      this.group.add(mesh);
+      this.deltaGroup.add(mesh);
       this.deltaMeshes.push(mesh);
     }
   };
@@ -353,6 +378,43 @@
   };
 
   /**
+   * Geconcentreerde slibpluim die bij een gekanaliseerde monding rechtstreeks de Noordzee in schiet.
+   */
+  RhineWaterSystem.prototype._buildChannelizedSiltJet = function () {
+    const geom = new THREE.PlaneGeometry(28, 18, 12, 8);
+    geom.rotateX(-Math.PI / 2);
+    const pos = geom.attributes.position;
+    const cols = new Float32Array(pos.count * 3);
+    const cSilt = new THREE.Color(0x9a835e);
+    const cSea = new THREE.Color(0x2d6880);
+    const tmp = new THREE.Color();
+
+    for (let i = 0; i < pos.count; i++) {
+      const lx = pos.getX(i); // -14 .. +14
+      const lz = pos.getZ(i); // -9 .. +9
+      const u = (lx + 14) / 28;
+      const spread = 2.8 + u * 6.5;
+      const fade = Math.exp(-Math.pow(lz / spread, 2)) * (1.0 - u * 0.85);
+      tmp.copy(cSea).lerp(cSilt, fade);
+      cols[i * 3] = tmp.r;
+      cols[i * 3 + 1] = tmp.g;
+      cols[i * 3 + 2] = tmp.b;
+    }
+    geom.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+
+    const mat = new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.56,
+      depthWrite: false
+    });
+    this.channelSiltJet = new THREE.Mesh(geom, mat);
+    this.channelSiltJet.position.set(123, this.terrain.bounds.SEA_Y + 0.08, 2.0);
+    this.channelSiltJet.visible = false;
+    this.group.add(this.channelSiltJet);
+  };
+
+  /**
    * Alpiene brongletsjer hoog in het Gotthardmassief die het smeltwater van de Rijn voedt.
    */
   RhineWaterSystem.prototype._buildSourceGlacier = function () {
@@ -402,26 +464,31 @@
   RhineWaterSystem.prototype.update = function (dt, monthFloat) {
     this.time += dt;
 
-    // Animeer stroming langs de rivier (-U zodat water richting zee +X stroomt)
-    this.flowBump.offset.x -= dt * 0.24;
+    // Animeer stroming langs de rivier (sneller in gekanaliseerde modus!)
+    const flowRate = this.channelized ? 0.36 : 0.24;
+    this.flowBump.offset.x -= dt * flowRate;
     this.seaBump.offset.x += dt * 0.035;
     this.seaBump.offset.y += dt * 0.02;
 
-    // Seizoensafhankelijk waterpeil (hoogwater in winter/voorjaar, laagwater in nazomer)
+    // Seizoensafhankelijk waterpeil (in gekanaliseerde rivier grotere piekstand tegen de dijken!)
     const months = global.RHINE_DATA.MONTHS;
     const mf = ((monthFloat % 12) + 12) % 12;
     const i0 = Math.floor(mf);
     const i1 = (i0 + 1) % 12;
     const wl = N.lerp(months[i0].waterLevel, months[i1].waterLevel, mf - i0);
-    const targetBoost = (wl - 0.45) * 0.55; // -0.18 (laagwater) .. +0.23 (hoogwater in uiterwaarden)
+    const amp = this.channelized ? 0.95 : 0.55;
+    const targetBoost = (wl - 0.45) * amp;
 
     if (Math.abs(targetBoost - this.waterLevelBoost) > 0.002) {
-      this.waterLevelBoost = N.lerp(this.waterLevelBoost, targetBoost, Math.min(1, dt * 6));
-      const pos = this.mainRiverMesh.geometry.attributes.position;
-      for (let i = 0; i < this._mainBaseY.length; i++) {
-        // Waterpeilverschil is vooral merkbaar in midden- en benedenloop
-        const lowWeight = N.smoothstep(-45, 55, this._mainX[i]) * (1.0 - N.smoothstep(98, 114, this._mainX[i]));
-        const newY = this._mainBaseY[i] + this.waterLevelBoost * lowWeight;
+      this.waterLevelBoost = this.waterLevelBoost < -10
+        ? targetBoost
+        : N.lerp(this.waterLevelBoost, targetBoost, Math.min(1, dt * 6));
+      const activeMesh = this.channelized ? this.channelizedRiverMesh : this.mainRiverMesh;
+      const baseYArr = this.channelized ? this._chBaseY : this._mainBaseY;
+      const pos = activeMesh.geometry.attributes.position;
+      for (let i = 0; i < baseYArr.length; i++) {
+        const lowWeight = N.smoothstep(-45, 55, this._mainX[i]) * (1.0 - N.smoothstep(98, 112, this._mainX[i]));
+        const newY = baseYArr[i] + this.waterLevelBoost * lowWeight;
         pos.setY(i * 2, newY);
         pos.setY(i * 2 + 1, newY);
       }
