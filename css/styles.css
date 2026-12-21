@@ -298,7 +298,7 @@ img {
   z-index: 2;
   max-width: var(--max-w);
   margin: 0 auto;
-  padding: 88px 32px 64px;
+  padding: 72px 32px 64px;
 }
 
 .hero-meta-line {
@@ -381,13 +381,13 @@ img {
 }
 
 .hero-colophon {
-  margin-top: 64px;
-  padding-top: 22px;
+  margin-top: 38px;
+  padding-top: 18px;
   border-top: 1px solid var(--border-hairline);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
-  max-width: 780px;
+  max-width: 840px;
 }
 
 .colophon-item dt {
