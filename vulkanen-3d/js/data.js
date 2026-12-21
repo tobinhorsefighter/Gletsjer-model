@@ -229,7 +229,7 @@
       summary:
         'Een aftakking van de hoofdkraterpijp die door de zijkant van de berg breekt en daar een kleinere, tweede krater vormt.',
       details:
-        'Als de hoofdpijp vol of verstopt zit, zoekt het hete magma een zwakke plek in de zijkant van de berg. Zo groeit er een kleine extra vulkaan op de helling.',
+        'Als de hoofdpijp vol of verstopt zit, zoekt het hete magma een zwakke plek in de zijkant van de berg. Zo groeit er een kleine extra vulkaan op de helling. Het gesteente wat zich hier uiteindelijk vormt word heeft ook uiteindelijk een hele andere structuur met andere kristallen..',
       metrics: [
         { label: 'Plek', value: 'Op de zijkant' },
         { label: 'Toevoer', value: 'Via een zijgang' },
@@ -272,7 +272,7 @@
       photoAlt: 'Enorme vulkanische aswolk tijdens de uitbarsting van Mount St. Helens',
       photoCaption: 'In het echt: de gigantische aswolk tijdens de uitbarsting van Mount St. Helens (VS, 1980).',
       summary:
-        'Een gigantische, donkere wolk van hete as, puimsteen en gassen die recht omhoog de lucht in schiet en bovenin uitwaaiert.',
+        'Een gigantische, donkere wolk van hete as, puimsteen en gassen die recht omhoog de lucht in schiet en bovenin uitwaaiert. Een mooi voorbeeld hiervan is uitbarsting van de Tambora vulkaan in 1816. Dit jaar wordt ook wel het jaar zonder zomer genoemd, omdat de aswolk zo veel zonlicht tegenhield dat het klimaat koeler werd en het zelfs in Nederland sneeuwde in juni.',
       details:
         'De aswolk kan wel 20 tot 30 kilometer hoog worden. De wind blaast de as tientallen kilometers weg, waar hij als een dikke grijze deken op dorpen, bossen en akkers valt.',
       metrics: [
@@ -358,7 +358,7 @@
       summary:
         'Een diep meer dat zich in de loop van de tijd in de ingestorte caldera vormt uit regenwater en grondwater.',
       details:
-        'Omdat er geen modderige rivieren het meer in stromen, is het water vaak heel helder en diepblauw. Crater Lake in de VS is zo’n calderameer en is bijna 600 meter diep.',
+        'Omdat er geen rivieren het meer in stromen, is het water vaak heel helder en diepblauw door het regenwater. Crater Lake in de VS is zo’n calderameer en is bijna 600 meter diep. Een ander voorbeeld is de Eiffelkrater in Duitsland, die is ontstaan door een vulkaanuitbarsting 40 miljoen jaar geleden.',
       metrics: [
         { label: 'Diepte', value: '200 – 600 m' },
         { label: 'Water uit', value: 'Regen & grondwater' },
