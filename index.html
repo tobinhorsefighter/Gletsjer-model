@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=20261218d" />
+  <link rel="stylesheet" href="css/styles.css?v=20261221d" />
 </head>
 <body>
   <!-- =====================================================================
@@ -84,7 +84,7 @@
           </div>
           <div class="colophon-item">
             <dt>Lesmateriaal</dt>
-            <dd>9 interactieve 3D-modellen, Australië H1 &amp; Thematische Kaart, Migratie- &amp; Bevolkingsdata</dd>
+            <dd>Interactieve 3D-modellen, wereldkaart met verschillende kaartlagen en up to date bevolkingsdata</dd>
           </div>
         </dl>
       </div>
@@ -106,7 +106,7 @@
           <div class="map-layer-controls" role="group" aria-label="Kaartlagen">
             <span class="control-label">Kaartlagen</span>
             <button type="button" class="layer-chip is-active" data-map-layer="relief" aria-pressed="true">Reliëf</button>
-            <button type="button" class="layer-chip is-active" data-map-layer="plates" aria-pressed="true">Plaatgrenzen</button>
+            <button type="button" class="layer-chip" data-map-layer="plates" aria-pressed="false">Plaatgrenzen</button>
             <button type="button" class="layer-chip" data-map-layer="climate" aria-pressed="false">Klimaatzones</button>
             <button type="button" class="layer-chip" data-map-layer="latitudes" aria-pressed="false">Breedtegraden</button>
             <button type="button" class="layer-chip" id="btn-toggle-profile" aria-pressed="false">Hoogteprofiel</button>
@@ -172,6 +172,23 @@
               <div class="climate-legend-grid" id="climate-legend-grid"></div>
             </div>
 
+            <!-- Compacte legenda voor plaatbewegingen (verschijnt als kaartlaag 'Plaatgrenzen' aan staat) -->
+            <div class="plates-legend-bar is-hidden" id="plates-legend-panel" aria-live="polite">
+              <span class="plates-legend-title">Plaatbewegingen:</span>
+              <span class="plates-legend-item type-convergent">
+                <span class="plates-arrow-icon" aria-hidden="true">→ ←</span>
+                <span><strong>Convergent</strong> (naar elkaar toe · subductie / botsing)</span>
+              </span>
+              <span class="plates-legend-item type-divergent">
+                <span class="plates-arrow-icon" aria-hidden="true">← →</span>
+                <span><strong>Divergent</strong> (uit elkaar · mid-oceanische rug / slenk)</span>
+              </span>
+              <span class="plates-legend-item type-transform">
+                <span class="plates-arrow-icon" aria-hidden="true">⇄</span>
+                <span><strong>Transform</strong> (langs elkaar · schuifbreuk)</span>
+              </span>
+            </div>
+
             <div class="map-footer-bar">
               <span class="mono-note" id="map-projection-note">Hoogtedata: OpenStreetMap / Terrarium DEM · Beweeg over de kaart voor hoogte in meters</span>
               <div class="map-legend">
@@ -228,7 +245,7 @@
 
     <!-- Redactionele verantwoording / colofon -->
     <section class="colophon-section" id="over-sectie" aria-labelledby="about-heading">
-      <div class="section-container colophon-grid">
+      <div class="section-container colophon-stack">
         <div>
           <h2 class="section-title" id="about-heading">Over deze digitale atlas</h2>
           <p class="editorial-paragraph">
@@ -236,14 +253,6 @@
           </p>
         </div>
         <div class="colophon-notes">
-          <div class="note-block">
-            <h3 class="note-heading">Didactische opbouw</h3>
-            <p>Leerlingen schakelen direct tussen het geografisch overzicht op de wereldkaart en de ruimtelijke werking op detailniveau in de 3D-weergave.</p>
-          </div>
-          <div class="note-block">
-            <h3 class="note-heading">Bediening in de klas</h3>
-            <p></p>
-          </div>
           <div class="note-block">
             <h3 class="note-heading">Vragen?</h3>
             <p>Stuur een mailtje naar <a href="mailto:meneersijs@gmail.com" class="colophon-mail-link">meneersijs@gmail.com</a>.</p>
@@ -377,13 +386,13 @@
           onerror="this.onerror=null;this.src='https://unpkg.com/three@0.147.0/build/three.min.js';"></script>
 
   <!-- Applicatiemodules -->
-  <script src="js/data/models-data.js?v=20261216a"></script>
-  <script src="js/data/de-geo-curriculum.js?v=20261217e"></script>
+  <script src="js/data/models-data.js?v=20261221a"></script>
+  <script src="js/data/de-geo-curriculum.js?v=20261221a"></script>
   <script src="js/data/world-geo.js"></script>
   <script src="js/three/scene-engine.js"></script>
   <script src="js/three/models-builder.js?v=20261210a"></script>
   <script src="js/components/hero-relief.js"></script>
-  <script src="js/components/world-map.js?v=20261218c"></script>
+  <script src="js/components/world-map.js?v=20261221b"></script>
   <script src="js/components/gallery.js?v=20261217d"></script>
   <script src="js/components/model-viewer.js?v=20261217a"></script>
   <script src="js/app.js?v=20261217a"></script>

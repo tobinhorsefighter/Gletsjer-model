@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=20261218c" />
+  <link rel="stylesheet" href="css/styles.css?v=20261221a" />
 </head>
 <body class="wm-page-body">
   <!-- =====================================================================
@@ -70,7 +70,7 @@
                     <polyline points="2 17 12 22 22 17"></polyline>
                   </svg>
                   <span>Kaartlagen</span>
-                  <span class="wm-layers-badge" id="wm-layers-count">2</span>
+                  <span class="wm-layers-badge" id="wm-layers-count">1</span>
                   <svg class="wm-layers-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polyline points="6 9 12 15 18 9"></polyline>
                   </svg>
@@ -135,11 +135,11 @@
                     <div class="wm-popover-col">
                       <div class="wm-menu-group">
                         <div class="wm-menu-heading">Fysische aardrijkskunde</div>
-                        <button type="button" class="wm-menu-item is-active" data-map-layer="plates" aria-pressed="true">
+                        <button type="button" class="wm-menu-item" data-map-layer="plates" aria-pressed="false">
                           <span class="wm-menu-indicator" aria-hidden="true"></span>
                           <span class="wm-menu-text">
                             <span class="wm-menu-label">Plaatgrenzen</span>
-                            <span class="wm-menu-desc">15 aardplaten &amp; breuklijnen (PB2002)</span>
+                            <span class="wm-menu-desc">15 aardplaten &amp; bewegingsrichtingen</span>
                           </span>
                         </button>
                         <button type="button" class="wm-menu-item" data-map-layer="rivers" aria-pressed="false">
@@ -276,6 +276,23 @@
               </div>
             </div>
 
+            <!-- Compacte legenda voor plaatbewegingen (verschijnt als kaartlaag 'Plaatgrenzen' aan staat) -->
+            <div class="plates-legend-bar is-hidden" id="plates-legend-panel" aria-live="polite">
+              <span class="plates-legend-title">Plaatbewegingen:</span>
+              <span class="plates-legend-item type-convergent">
+                <span class="plates-arrow-icon" aria-hidden="true">→ ←</span>
+                <span><strong>Convergent</strong> (naar elkaar toe · subductie / botsing)</span>
+              </span>
+              <span class="plates-legend-item type-divergent">
+                <span class="plates-arrow-icon" aria-hidden="true">← →</span>
+                <span><strong>Divergent</strong> (uit elkaar · mid-oceanische rug / slenk)</span>
+              </span>
+              <span class="plates-legend-item type-transform">
+                <span class="plates-arrow-icon" aria-hidden="true">⇄</span>
+                <span><strong>Transform</strong> (langs elkaar · schuifbreuk)</span>
+              </span>
+            </div>
+
             <div class="map-footer-bar">
               <span class="mono-note" id="map-projection-note">Hoogtedata: OpenStreetMap / Terrarium DEM · Beweeg over de kaart voor hoogte in meters</span>
               <div class="map-legend">
@@ -295,7 +312,7 @@
   <script src="js/data/world-geo.js"></script>
   <script src="js/data/world-countries-iso.js"></script>
   <script src="js/data/world-atlas-layers.js?v=20261218c"></script>
-  <script src="js/components/world-map.js?v=20261218c"></script>
+  <script src="js/components/world-map.js?v=20261221a"></script>
   <script src="js/pages/world-map-page.js?v=20261218b"></script>
 </body>
 </html>

@@ -951,10 +951,68 @@
     }
   }
 
+  function setActivePopView(view, opts = {}) {
+    const isNl = view === 'netherlands';
+    const worldPane = document.getElementById('pop-view-world');
+    const nlPane = document.getElementById('pop-view-netherlands');
+    const worldHeroKpis = document.getElementById('world-hero-kpis');
+
+    if (worldPane) worldPane.classList.toggle('is-hidden', isNl);
+    if (nlPane) nlPane.classList.toggle('is-hidden', !isNl);
+    if (worldHeroKpis) worldHeroKpis.classList.toggle('is-hidden', isNl);
+
+    document.querySelectorAll('#pop-view-switcher [data-pop-view]').forEach((btn) => {
+      const active = btn.dataset.popView === (isNl ? 'netherlands' : 'world');
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+
+    if (opts.updateHash !== false) {
+      const targetHash = isNl ? '#nederland' : '';
+      if (window.location.hash !== targetHash) {
+        history.replaceState(null, '', targetHash || window.location.pathname + window.location.search);
+      }
+    }
+
+    if (isNl && window.GeoPopulationNL) {
+      window.GeoPopulationNL.activate();
+    }
+
+    if (opts.scroll && isNl) {
+      const sec = document.getElementById('nederland-cbs');
+      if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
   /* ========================================================================
      5. Bind UI Controls & Bootstrap Live Data
      ======================================================================== */
   function bindEvents() {
+    // View switcher: Wereldwijd (World Bank) vs. Nederland in detail (CBS)
+    const viewSwitcher = document.getElementById('pop-view-switcher');
+    if (viewSwitcher) {
+      viewSwitcher.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-pop-view]');
+        if (btn) setActivePopView(btn.dataset.popView, { scroll: false });
+      });
+    }
+
+    ['btn-hero-world-map', 'btn-hero-country'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('click', () => {
+          setActivePopView('world', { scroll: false, updateHash: false });
+        });
+      }
+    });
+
+    window.addEventListener('hashchange', () => {
+      const h = (window.location.hash || '').toLowerCase();
+      if (h === '#nederland' || h === '#nederland-cbs') {
+        setActivePopView('netherlands', { scroll: false, updateHash: false });
+      }
+    });
+
     // Choropleth indicator tabs
     document.getElementById('choropleth-tabs').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-indicator]');
@@ -1058,8 +1116,14 @@
 
   async function init() {
     if (window.GeoHeroRelief) window.GeoHeroRelief.init();
+    if (window.GeoPopulationNL) window.GeoPopulationNL.init();
     buildChoroplethSvg();
     bindEvents();
+
+    const initHash = (window.location.hash || '').toLowerCase();
+    if (initHash === '#nederland' || initHash === '#nederland-cbs') {
+      setActivePopView('netherlands', { scroll: false, updateHash: false });
+    }
 
     const syncEl = document.getElementById('wb-sync-status');
 

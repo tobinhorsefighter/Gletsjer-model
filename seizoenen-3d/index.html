@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=2" />
+  <title>Zon, Aarde &amp; Seizoenen 3D — Aardbaan, Instraling &amp; Breedteligging</title>
+  <meta name="description" content="Interactieve 3D-simulatie van de aardbaan, aardas-helling (23,5°), hemelbol, invalshoek van zonlicht, zonnestraalspreiding en de seizoenen." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=20261221a" />
+</head>
+<body>
+  <div id="app-shell">
+    <!-- ===================================================================
+         Bovenbalk — GeoAtlas 3D Editorial & Geological Museum Theme
+         =================================================================== -->
+    <header id="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="7.2" />
+            <line x1="8.4" y1="2.6" x2="15.6" y2="21.4" stroke="#967D54" stroke-width="1.8" />
+            <path d="M5.4 13.8c4.2 1.1 9.1 0.1 13.2-2.2" />
+            <path d="M6.4 9.5c3.5 0.9 7.8 0.1 11.2-1.8" stroke-opacity="0.55" />
+            <circle cx="19.6" cy="5.2" r="1.6" fill="#C9B28A" stroke="none" />
+          </svg>
+        </div>
+        <div>
+          <h1>Zon, Aarde &amp; Seizoenen 3D</h1>
+          <p class="brand-sub">Aardbaan, zonnestand &amp; breedteligging</p>
+        </div>
+      </div>
+
+      <!-- Genummerde onderdeeltabs / focuspresets -->
+      <nav id="section-nav" aria-label="Onderdelen van de seizoenssimulatie">
+        <button type="button" class="sec-pill active" data-preset="orbit" aria-pressed="true">
+          <span class="sec-num">01</span>
+          <span>Aardbaan</span>
+        </button>
+        <button type="button" class="sec-pill" data-preset="celestial" aria-pressed="false">
+          <span class="sec-num">02</span>
+          <span>Hemelbol</span>
+        </button>
+        <button type="button" class="sec-pill" data-preset="sunview" aria-pressed="false">
+          <span class="sec-num">03</span>
+          <span>Zon &amp; Polen</span>
+        </button>
+        <button type="button" class="sec-pill" data-preset="beams" aria-pressed="false">
+          <span class="sec-num">04</span>
+          <span>Bundel A vs. B</span>
+        </button>
+      </nav>
+
+      <!-- Actieknoppen rechts -->
+      <div class="top-actions">
+        <button type="button" id="btn-glossary" class="icon-btn" title="Overzicht van alle begrippen (G)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Begrippen</span>
+        </button>
+
+        <button type="button" id="btn-summary" class="icon-btn" title="Overzicht van de vier astronomische seizoensdata">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="17" y2="13"/><line x1="7" y1="17" x2="13" y2="17"/></svg>
+          <span>Samenvatting</span>
+        </button>
+
+        <button type="button" id="btn-scroll-explain" class="icon-btn" title="Ga naar de toelichting en leerdoelen">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>Uitleg</span>
+        </button>
+
+        <a href="../index.html#hoofdstukken" id="btn-back-overview" class="icon-btn icon-btn-subtle" title="Terug naar het overzicht op meneersijs.nl">
+          <span aria-hidden="true">&larr;</span>
+          <span>Overzicht</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- ===================================================================
+         Hoofdwerkruimte: 3 gesynchroniseerde vensters + jaartijdlijn
+         =================================================================== -->
+    <main id="workspace">
+      <div class="sim-grid">
+        <!-- LINKERKOLOM: 3D Aardbaan & Hemelbol -->
+        <section class="panel-card orbit-card" aria-label="3D-weergave van de aardbaan en hemelbol">
+          <div class="viewport-frame orbit-frame" id="orbit-frame">
+            <canvas id="orbit-canvas" aria-label="Interactieve 3D-simulatie van de aardbaan rond de zon"></canvas>
+            <div id="orbit-labels-layer" class="canvas-labels-layer" aria-hidden="true"></div>
+
+            <!-- Subtiele bedieningshints bovenaan -->
+            <div class="viewport-hints">
+              <span class="hint-chip">Sleep ernaast om het perspectief te draaien</span>
+              <span class="hint-chip" id="orbit-drag-hint">Sleep de aarde langs de baan om de datum te wijzigen</span>
+            </div>
+
+            <!-- Hoekbadge: loodrechte zonnestand -->
+            <div class="corner-readout" id="subsolar-badge" aria-live="polite">
+              <div class="corner-kicker">LOODRECHTE ZONNESTAND</div>
+              <div class="corner-main" id="subsolar-lat-text">23,4&deg; NB &mdash; Kreeftskeerkring</div>
+              <div class="corner-sub">
+                <span class="corner-date" id="subsolar-date-text">21 juni</span>
+                <span class="corner-sep">&middot;</span>
+                <span id="subsolar-meta-text">Aardas-helling 23,5&deg;</span>
+              </div>
+            </div>
+
+            <!-- Reset camera knop rechtsonder in het 3D-venster -->
+            <button type="button" id="btn-reset-orbit-cam" class="viewport-mini-btn" title="Camerastandpunt herstellen (R)" aria-label="Camerastandpunt herstellen">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>
+              <span>Reset zicht</span>
+            </button>
+          </div>
+
+          <!-- Onderbalk linkerpaneel -->
+          <div class="panel-toolbar">
+            <div class="seg-group" role="radiogroup" aria-label="Weergave linkerpaneel">
+              <button type="button" class="seg-btn active" data-left-mode="orbit" role="radio" aria-checked="true">Baanweergave</button>
+              <button type="button" class="seg-btn" data-left-mode="celestial" role="radio" aria-checked="false">Hemelbol</button>
+            </div>
+
+            <div class="toggle-group">
+              <label class="atlas-check">
+                <input type="checkbox" id="chk-subsolar" checked />
+                <span>Loodrechte stand zon</span>
+              </label>
+              <label class="atlas-check">
+                <input type="checkbox" id="chk-orbit-labels" checked />
+                <span>Labels</span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- RECHTERKOLOM: Aarde & Waarnemer + Bediening + Zonlicht op aardoppervlak -->
+        <section class="right-column" aria-label="Aardbol met waarnemer en zonlicht op het aardoppervlak">
+          <!-- Boven: 3D Aarde + 2D Breedtegraden & Lichtbundels -->
+          <div class="panel-card earth-card">
+            <div class="viewport-frame earth-frame" id="earth-frame">
+              <canvas id="earth-webgl-canvas" aria-label="3D-aardbol met dag- en nachtgrens en zonnestralen"></canvas>
+              <canvas id="earth-overlay-canvas" aria-label="Interactieve breedtecirkels, waarnemer en lichtbundels"></canvas>
+
+              <div class="viewport-hints">
+                <span class="hint-chip">Sleep het poppetje of de rode breedtecirkel (of gebruik &uarr; / &darr;)</span>
+              </div>
+
+              <!-- Breedte waarnemer badge linksonder -->
+              <div class="earth-lat-badge" id="earth-lat-badge" aria-live="polite">
+                <span class="lat-dot" aria-hidden="true"></span>
+                <span>Breedte waarnemer:</span>
+                <strong id="observer-lat-readout">52,0&deg; NB</strong>
+              </div>
+
+              <!-- Bundel A vs. B vergelijkingsbadge rechtsonder -->
+              <div class="beams-compare-badge hidden" id="beams-compare-badge" aria-live="polite">
+                <div class="beam-row">
+                  <span class="beam-swatch swatch-a" aria-hidden="true"></span>
+                  <span id="beam-a-text"><strong>Bundel A</strong> (subsolair): 90&deg; &middot; 1,0&times; atm. &middot; 1,0&times; vlak</span>
+                </div>
+                <div class="beam-row">
+                  <span class="beam-swatch swatch-b" aria-hidden="true"></span>
+                  <span id="beam-b-text"><strong>Bundel B</strong> (60&deg; NB): 53&deg; &middot; 1,2&times; atm. &middot; 1,2&times; vlak</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Midden: GeoAtlas compacte bedieningsstrook -->
+          <div class="controls-strip">
+            <div class="controls-dual-row">
+              <div class="control-card">
+                <span class="control-kicker">ZONLICHT OP AARDOPPERVLAK</span>
+                <div class="seg-group" role="radiogroup" aria-label="Weergave zonlicht op aardoppervlak">
+                  <button type="button" class="seg-btn active" data-surface-mode="angle" role="radio" aria-checked="true">Zonlichthoek</button>
+                  <button type="button" class="seg-btn" data-surface-mode="spread" role="radio" aria-checked="false">Zonnestraalspreiding</button>
+                </div>
+              </div>
+
+              <div class="control-card">
+                <span class="control-kicker">PERSPECTIEF AARDE</span>
+                <div class="seg-group" role="radiogroup" aria-label="Perspectief van de aarde">
+                  <button type="button" class="seg-btn active" data-earth-view="side" role="radio" aria-checked="true">Zijaanzicht</button>
+                  <button type="button" class="seg-btn" data-earth-view="sun" role="radio" aria-checked="false">Vanaf de zon</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="extras-card">
+              <div class="lat-presets-row">
+                <span class="control-kicker inline-kicker">BREEDTE:</span>
+                <div class="lat-chips" role="group" aria-label="Snelkeuze breedtegraden">
+                  <button type="button" class="lat-chip" data-lat="0">0&deg;</button>
+                  <button type="button" class="lat-chip" data-lat="23.5">23,5&deg;</button>
+                  <button type="button" class="lat-chip active" data-lat="52">52&deg; NL</button>
+                  <button type="button" class="lat-chip" data-lat="80">80&deg;</button>
+                  <button type="button" class="lat-chip" data-lat="-35">35&deg; ZB</button>
+                </div>
+              </div>
+
+              <div class="toggle-group compact-toggles">
+                <label class="atlas-check atlas-check-highlight">
+                  <input type="checkbox" id="chk-beams" />
+                  <span>Invalshoek (Bundel A vs. B)</span>
+                </label>
+                <label class="atlas-check">
+                  <input type="checkbox" id="chk-atmosphere" checked />
+                  <span>Atmosfeerlaag</span>
+                </label>
+                <label class="atlas-check">
+                  <input type="checkbox" id="chk-earth-labels" checked />
+                  <span>Labels</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Onder: 2D Oppervlakte-canvas (Zonlichthoek / Zonnestraalspreiding) -->
+          <div class="panel-card surface-card">
+            <div class="viewport-frame surface-frame" id="surface-frame">
+              <canvas id="surface-canvas" aria-label="Zonlicht op het aardoppervlak: invalshoek en energieverdeling"></canvas>
+
+              <!-- Infobox met live meetwaarden rechtsboven -->
+              <div class="surface-infobox" id="surface-infobox" aria-live="polite">
+                <!-- Dynamisch gevuld door app.js -->
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ===================================================================
+           Jaartijdlijn & Animatiebalk
+           =================================================================== -->
+      <section class="panel-card timeline-bar" aria-label="Jaartijdlijn en animatie">
+        <div class="timeline-track-wrap">
+          <div
+            class="month-track"
+            id="month-track"
+            role="slider"
+            tabindex="0"
+            aria-label="Dag van het jaar"
+            aria-valuemin="1"
+            aria-valuemax="365"
+            aria-valuenow="172"
+            aria-valuetext="21 juni"
+          >
+            <div class="months-grid" id="months-grid"></div>
+            <div class="key-ticks-layer" id="key-ticks-layer" aria-hidden="true"></div>
+            <div class="day-marker" id="day-marker" aria-hidden="true">
+              <span class="day-marker-head"></span>
+              <span class="day-marker-line"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline-controls">
+          <div class="date-readout-pill" id="timeline-date-pill" aria-live="polite">21 juni</div>
+
+          <div class="date-presets" role="group" aria-label="Vier astronomische seizoensdata">
+            <button type="button" class="date-chip" data-day="80">21 maart</button>
+            <button type="button" class="date-chip active" data-day="172">21 juni</button>
+            <button type="button" class="date-chip" data-day="266">23 sept</button>
+            <button type="button" class="date-chip" data-day="355">21 dec</button>
+          </div>
+
+          <button type="button" class="play-btn" id="btn-play-anim" aria-pressed="false" title="Jaarcyclus afspelen of pauzeren (Spatie)">
+            <span class="play-icon" id="play-icon" aria-hidden="true">&#9654;</span>
+            <span id="play-label">Start animatie</span>
+          </button>
+
+          <div class="speed-group" role="group" aria-label="Animatiesnelheid">
+            <button type="button" class="speed-btn" data-speed="0.5">0,5&times;</button>
+            <button type="button" class="speed-btn active" data-speed="1">1&times;</button>
+            <button type="button" class="speed-btn" data-speed="5">5&times;</button>
+            <button type="button" class="speed-btn" data-speed="20">20&times;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           Redactionele Uitlegsectie — GeoAtlas Museum Exhibit Sheet
+           =================================================================== -->
+      <section class="explain-section" id="explain-section" aria-labelledby="explain-heading">
+        <div class="explain-header">
+          <div>
+            <span class="section-badge">GeoAtlas Aardrijkskunde &middot; Astronomische geografie</span>
+            <h2 id="explain-heading">Uitleg: hoe ontstaan de seizoenen en temperatuurverschillen?</h2>
+          </div>
+          <span class="explain-meta">Aardas-helling 23,5&deg; &middot; Zonnestand &middot; Breedteligging</span>
+        </div>
+
+        <div class="explain-grid" id="explain-cards-grid">
+          <!-- Gevuld uit js/data.js -->
+        </div>
+
+        <div class="explain-footer-grid">
+          <div class="panel-card didactics-card">
+            <span class="control-kicker">LEERDOELEN BIJ DIT MODEL</span>
+            <ol class="goals-list" id="learning-goals-list"></ol>
+          </div>
+
+          <div class="panel-card didactics-card">
+            <span class="control-kicker">KERNBEGRIPPEN (KLIK VOOR DEFINITIE)</span>
+            <div class="term-chips" id="explain-term-chips"></div>
+            <p class="didactics-hint">
+              Tip voor op het digibord: gebruik toetsen <kbd>1</kbd>&ndash;<kbd>4</kbd> voor de weergavepresets,
+              <kbd>&uarr;</kbd>/<kbd>&darr;</kbd> voor de breedtegraad en <kbd>Spatie</kbd> voor de jaaranimatie.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ===================================================================
+         Begrippenlijst Modal (GeoAtlas standaard)
+         =================================================================== -->
+    <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-title">
+      <div class="modal-dialog glossary-dialog">
+        <div class="modal-header">
+          <div>
+            <span class="section-badge" id="glossary-count">Begrippenlijst</span>
+            <h2 id="glossary-title">Alle begrippen in Zon, Aarde &amp; Seizoenen</h2>
+          </div>
+          <button type="button" id="glossary-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+        </div>
+
+        <div class="glossary-toolbar">
+          <div class="glossary-search-row">
+            <input id="glossary-search" class="glossary-search" type="search" placeholder="Zoek op begrip, proces of uitleg..." aria-label="Zoek een begrip" />
+            <div id="glossary-level-filters" class="glossary-level-filters" role="group" aria-label="Filter op leerniveau">
+              <span class="glossary-filter-label">Niveau</span>
+              <button type="button" class="glossary-level-btn is-active" data-level="all">Alle</button>
+              <button type="button" class="glossary-level-btn" data-level="onderbouw">Onderbouw</button>
+              <button type="button" class="glossary-level-btn" data-level="bovenbouw">Bovenbouw</button>
+            </div>
+          </div>
+          <div id="glossary-filters" class="glossary-filters" role="tablist" aria-label="Filter op onderdeel"></div>
+        </div>
+
+        <div id="glossary-list" class="glossary-list"></div>
+      </div>
+    </div>
+
+    <!-- ===================================================================
+         Samenvatting Modal (Vier seizoensdata & oorzaak-gevolgketen)
+         =================================================================== -->
+    <div id="summary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+      <div class="modal-dialog summary-dialog">
+        <div class="modal-header">
+          <div>
+            <span class="section-badge">Jaaroverzicht &middot; Vier sleuteldata</span>
+            <h2 id="summary-title">Seizoenen, zonnestand &amp; daglengte in &eacute;&eacute;n oogopslag</h2>
+          </div>
+          <button type="button" id="summary-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+        </div>
+
+        <div class="summary-body">
+          <div class="summary-cards-grid" id="summary-dates-grid"></div>
+          <div class="summary-text-card">
+            <span class="control-kicker">KERNKETEN: VAN AARDAS TOT SEIZOEN</span>
+            <p id="summary-text" class="summary-paragraph"></p>
+          </div>
+        </div>
+
+        <div class="summary-footer">
+          <button type="button" id="btn-summary-beams" class="nav-step-btn">Bekijk Bundel A vs. B</button>
+          <button type="button" id="btn-summary-continue" class="nav-step-btn nav-step-primary">Verder verkennen in 3D</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Laadscherm (GeoAtlas Editorial Paper) -->
+    <div id="loading-overlay" role="status" aria-live="polite">
+      <div class="loader-card">
+        <div class="loader-spinner" aria-hidden="true"></div>
+        <h2>Zon, Aarde &amp; Seizoenen 3D laden&hellip;</h2>
+        <p>Aardbaan, hemelbol, satelliettextuur en instralingsmodel worden opgebouwd.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js r147 UMD met multi-CDN fallback (werkt direct statisch zonder build) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script>
+    (function () {
+      if (window.THREE) return;
+      var urls = [
+        'https://unpkg.com/three@0.147.0/build/three.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/three.js/r147/three.min.js'
+      ];
+      window.__waitForThree = true;
+      function tryNext(idx) {
+        if (window.THREE) {
+          if (typeof window.initSeizoenenApp === 'function') window.initSeizoenenApp();
+          return;
+        }
+        if (idx >= urls.length) {
+          var box = document.querySelector('#loading-overlay .loader-card');
+          if (box) {
+            box.innerHTML =
+              '<h2>3D-bibliotheek kon niet laden</h2>' +
+              '<p>Controleer je internetverbinding of herlaad de pagina (Ctrl+F5).</p>';
+          }
+          return;
+        }
+        var s = document.createElement('script');
+        s.src = urls[idx];
+        s.onload = function () {
+          if (typeof window.initSeizoenenApp === 'function') window.initSeizoenenApp();
+        };
+        s.onerror = function () { tryNext(idx + 1); };
+        document.head.appendChild(s);
+      }
+      tryNext(0);
+    })();
+  </script>
+
+  <script src="js/data.js?v=20261221a"></script>
+  <script src="js/textures.js?v=20261221a"></script>
+  <script src="js/orbit-scene.js?v=20261221a"></script>
+  <script src="js/earth-scene.js?v=20261221a"></script>
+  <script src="js/surface-canvas.js?v=20261221a"></script>
+  <script src="js/app.js?v=20261221a"></script>
+</body>
+</html>

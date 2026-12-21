@@ -357,7 +357,12 @@ window.DE_GEO_CURRICULUM = (function () {
           theme: 'Klimaat & Landschap',
           summary: 'Het Noordpoolgebied en Antarctica, smeltend land- en zee-ijs, klimaatverandering en geopolitiek.',
           paragraphs: [
-            { id: 'k2-h8-p1', code: '§8.1', title: 'Land van sneeuw en ijs', items: [] },
+            {
+              id: 'k2-h8-p1',
+              code: '§8.1',
+              title: 'Land van sneeuw en ijs',
+              items: [{ type: 'model', id: 'seizoenen' }]
+            },
             { id: 'k2-h8-p2', code: '§8.2', title: 'Antarctica', items: [] },
             { id: 'k2-h8-p3', code: '§8.3', title: 'Bronnen: Klimaatverandering', items: [] },
             { id: 'k2-h8-p4', code: '§8.4', title: 'Bronnen: Kansen of bedreigingen', items: [] }

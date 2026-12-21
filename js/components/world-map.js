@@ -268,6 +268,52 @@ window.GeoWorldMap = (function () {
     { lines: ['Antarctische plaat'], lon: 10, lat: -72, size: 'lg' }
   ];
 
+  // Bewegingrichtingen langs de belangrijkste plaatgrenzen (convergent, divergent, transform)
+  // angle: voor convergent/divergent = loodlijn op plaatgrens (graden met de klok mee vanaf Oost)
+  //        voor transform = richting van bovenste pijl langs breuklijn (onderste wijst tegengesteld)
+  const PLATE_MOTION_ARROWS = [
+    // CONVERGENT (naar elkaar toe: subductie & botsing)
+    { type: 'convergent', lon: -76.5, lat: -15.5, angle: 26 },   // Peru-Chilitrog (noord)
+    { type: 'convergent', lon: -73.8, lat: -33.0, angle: 4 },    // Peru-Chilitrog / Andes (zuid)
+    { type: 'convergent', lon: -95.0, lat: 14.0, angle: 60 },    // Midden-Amerika (Cocos)
+    { type: 'convergent', lon: -126.2, lat: 45.2, angle: 12 },   // Cascadia (Juan de Fuca)
+    { type: 'convergent', lon: -162.0, lat: 53.0, angle: 76 },   // Aloeten / Alaska
+    { type: 'convergent', lon: 156.0, lat: 48.0, angle: -34 },   // Koerilen / Kamtsjatka
+    { type: 'convergent', lon: 143.5, lat: 36.5, angle: -22 },   // Japantrog
+    { type: 'convergent', lon: 145.5, lat: 18.0, angle: -8 },    // Marianentrog
+    { type: 'convergent', lon: 126.5, lat: 12.0, angle: 10 },    // Filipijnentrog
+    { type: 'convergent', lon: 102.0, lat: -6.5, angle: 46 },    // Soendatrog (Sumatra)
+    { type: 'convergent', lon: 115.0, lat: -10.8, angle: 82 },   // Soendatrog (Java/Kleine Soenda)
+    { type: 'convergent', lon: -175.5, lat: -22.0, angle: -18 }, // Tongatrog
+    { type: 'convergent', lon: 174.0, lat: -41.5, angle: -36 },  // Nieuw-Zeeland
+    { type: 'convergent', lon: 83.0, lat: 28.8, angle: 68 },     // Himalaya (botsing India–Eurazië)
+    { type: 'convergent', lon: 50.5, lat: 32.0, angle: 46 },     // Zagros (Arabië–Eurazië)
+    { type: 'convergent', lon: 22.0, lat: 35.2, angle: 72 },     // Middellandse Zee / Kreta (Afrika–Eurazië)
+
+    // DIVERGENT (uit elkaar: mid-oceanische ruggen & slenken)
+    { type: 'divergent', lon: -24.0, lat: 61.5, angle: -22 },    // Reykjanesrug / IJsland
+    { type: 'divergent', lon: -32.5, lat: 42.0, angle: -10 },    // Noord-Atlantische Rug
+    { type: 'divergent', lon: -44.5, lat: 22.0, angle: 15 },     // Midden-Atlantische Rug
+    { type: 'divergent', lon: -14.2, lat: -14.0, angle: -6 },    // Zuid-Atlantische Rug (noord)
+    { type: 'divergent', lon: -14.5, lat: -38.0, angle: -4 },    // Zuid-Atlantische Rug (zuid)
+    { type: 'divergent', lon: 39.2, lat: 19.5, angle: 32 },      // Rode Zee
+    { type: 'divergent', lon: 48.0, lat: 13.0, angle: -72 },     // Golf van Aden
+    { type: 'divergent', lon: 36.2, lat: -2.0, angle: -8 },      // Oost-Afrikaanse Slenk
+    { type: 'divergent', lon: 66.5, lat: -15.5, angle: 16 },     // Centraal-Indische Rug
+    { type: 'divergent', lon: 44.0, lat: -41.5, angle: -62 },    // Zuidwest-Indische Rug
+    { type: 'divergent', lon: 112.0, lat: -49.0, angle: 76 },    // Zuidoost-Indische Rug
+    { type: 'divergent', lon: -104.5, lat: 9.0, angle: 12 },     // Oost-Pacifische Rug (noord)
+    { type: 'divergent', lon: -112.5, lat: -18.0, angle: 14 },   // Oost-Pacifische Rug (midden)
+    { type: 'divergent', lon: -113.5, lat: -42.0, angle: 10 },   // Oost-Pacifische Rug (zuid)
+    { type: 'divergent', lon: -148.0, lat: -58.5, angle: -52 },  // Pacifisch-Antarctische Rug
+
+    // TRANSFORM (langs elkaar: horizontale schuifbreuken)
+    { type: 'transform', lon: -120.2, lat: 35.6, angle: 44 },    // San Andreasbreuk (rechts-lateraal)
+    { type: 'transform', lon: 35.0, lat: 40.8, angle: 0 },       // Noord-Anatolische breuk (Turkije)
+    { type: 'transform', lon: -79.5, lat: 18.8, angle: 180 },    // Caribische noordrand (Cayman-trog)
+    { type: 'transform', lon: -46.0, lat: -53.5, angle: 180 }    // Scotiaplaat noordrand
+  ];
+
   const OCEAN_LABELS = [
     { text: 'NOORDELIJKE IJSZEE', lon: 35, lat: 81 },
     { text: 'NOORD-ATLANTISCHE OCEAAN', lon: -40, lat: 33 },
@@ -299,7 +345,8 @@ window.GeoWorldMap = (function () {
     'klimaatzones': { lon: 18.0, lat: 0.5, dx: 7, dy: 3, anchor: 'start' },
     'kustvormen': { lon: 0.2, lat: 49.7, dx: -7, dy: 2, anchor: 'end', hideWorldLabel: true },
     'aanslibbingskust': { lon: -1.21, lat: 44.59, dx: -7, dy: 4, anchor: 'end', hideWorldLabel: true },
-    'moesson-itcz': { lon: 77.2, lat: 19.1, dx: 7, dy: 3, anchor: 'start' }
+    'moesson-itcz': { lon: 77.2, lat: 19.1, dx: 7, dy: 3, anchor: 'start' },
+    'seizoenen': { lon: 15.0, lat: 66.5, dx: 7, dy: 2, anchor: 'start' }
   };
 
   function easeOutCubic(t) {
@@ -382,6 +429,7 @@ window.GeoWorldMap = (function () {
     const densityLegendInfo = document.getElementById('density-legend-info');
     const densityDetailSwatch = document.getElementById('density-detail-swatch');
     const densityResetBtn = document.getElementById('btn-density-reset');
+    const platesLegendPanel = document.getElementById('plates-legend-panel');
 
     const profileToggleBtn = document.getElementById('btn-toggle-profile');
     const profilePanel = document.getElementById('elevation-profile-panel');
@@ -418,7 +466,7 @@ window.GeoWorldMap = (function () {
       relief: true,
       climate: false,
       density: false,
-      plates: true,
+      plates: false,
       rivers: false,
       mountains: false,
       latitudes: false,
@@ -613,6 +661,35 @@ window.GeoWorldMap = (function () {
         `<tspan x="${px.toFixed(1)}" y="${(startY + idx * lineStep).toFixed(1)}">${txt}</tspan>`
       ).join('');
       return `${leader}<text class="bosatlas-plate-label size-${p.size}" text-anchor="middle">${tspans}</text>`;
+    }).join('');
+
+    const plateArrowsMarkup = PLATE_MOTION_ARROWS.map((a) => {
+      const [ax, ay] = proj(a.lon, a.lat);
+      let inner = '';
+      if (a.type === 'convergent') {
+        // Twee pijlen naar elkaar toe (→ ←) gericht op de plaatgrens in het midden
+        inner = `
+          <path class="plate-arrow-halo" d="M-11.5,0 L-2.6,0 M-5.4,-2.3 L-2.2,0 L-5.4,2.3 M11.5,0 L2.6,0 M5.4,-2.3 L2.2,0 L5.4,2.3" />
+          <path class="plate-arrow-stroke" d="M-11.5,0 L-2.6,0 M-5.4,-2.3 L-2.2,0 L-5.4,2.3 M11.5,0 L2.6,0 M5.4,-2.3 L2.2,0 L5.4,2.3" />
+        `;
+      } else if (a.type === 'divergent') {
+        // Twee pijlen van elkaar af (← →) weg van de plaatgrens
+        inner = `
+          <path class="plate-arrow-halo" d="M-2.2,0 L-11.2,0 M-8.2,-2.3 L-11.4,0 L-8.2,2.3 M2.2,0 L11.2,0 M8.2,-2.3 L11.4,0 L8.2,2.3" />
+          <path class="plate-arrow-stroke" d="M-2.2,0 L-11.2,0 M-8.2,-2.3 L-11.4,0 L-8.2,2.3 M2.2,0 L11.2,0 M8.2,-2.3 L11.4,0 L8.2,2.3" />
+        `;
+      } else {
+        // Transform: twee tegengestelde evenwijdige pijlen langs de breuklijn
+        inner = `
+          <path class="plate-arrow-halo" d="M-5.8,-2.7 L5.8,-2.7 M3.0,-4.7 L6.0,-2.7 L3.0,-0.7 M5.8,2.7 L-5.8,2.7 M-3.0,0.7 L-6.0,2.7 L-3.0,4.7" />
+          <path class="plate-arrow-stroke" d="M-5.8,-2.7 L5.8,-2.7 M3.0,-4.7 L6.0,-2.7 L3.0,-0.7 M5.8,2.7 L-5.8,2.7 M-3.0,0.7 L-6.0,2.7 L-3.0,4.7" />
+        `;
+      }
+      return `
+        <g class="plate-arrow-pair type-${a.type}" transform="translate(${ax.toFixed(1)}, ${ay.toFixed(1)}) rotate(${a.angle})">
+          <g class="plate-arrow-scale">${inner}</g>
+        </g>
+      `;
     }).join('');
 
     const oceanLabelsMarkup = OCEAN_LABELS.map((o) => {
@@ -836,14 +913,15 @@ window.GeoWorldMap = (function () {
           <g>${peaksMarkup}</g>
         </g>` : ''}
 
-        <!-- Kaartlaag: Tektonische plaatgrenzen (PB2002 15 hoofdplaten + Nederlandse plaatnamen) -->
-        <g class="map-layer-group" data-layer-group="plates" pointer-events="none">
+        <!-- Kaartlaag: Tektonische plaatgrenzen (PB2002 15 hoofdplaten + bewegingspijlen + Nederlandse plaatnamen) -->
+        <g class="map-layer-group is-layer-hidden" data-layer-group="plates" pointer-events="none">
           <g fill="none" stroke="rgba(250, 249, 245, 0.65)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
             ${platePathsMarkup}
           </g>
           <g fill="none" stroke="#4A3C35" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
             ${platePathsMarkup}
           </g>
+          <g class="plate-arrows-group">${plateArrowsMarkup}</g>
           <g>${plateLabelsMarkup}</g>
         </g>
 
@@ -1936,6 +2014,7 @@ window.GeoWorldMap = (function () {
 
       if (layerName === 'plates') {
         svgEl.classList.toggle('has-plates-active', active);
+        if (platesLegendPanel) platesLegendPanel.classList.toggle('is-hidden', !active);
       }
 
       if (layerName === 'latitudes') {
@@ -1986,7 +2065,7 @@ window.GeoWorldMap = (function () {
     });
 
     setLayerActive('relief', true);
-    setLayerActive('plates', true);
+    setLayerActive('plates', false);
     setLayerActive('climate', false);
     setLayerActive('density', false);
     setLayerActive('rivers', false);

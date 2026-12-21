@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2" />
-  <title>Wereldbevolking in Cijfers — Live World Bank Data · Meneer Sijs</title>
-  <meta name="description" content="Verken live demografische gegevens van de wereld rechtstreeks uit de World Bank Open Data database: bevolkingsgroei, demografische transitie, levensverwachting en verstedelijking." />
+  <title>Bevolkingsdata — Wereld (World Bank) &amp; Nederland (CBS) · Meneer Sijs</title>
+  <meta name="description" content="Verken live demografische gegevens van de wereld (World Bank Open Data) en uitgebreide Nederlandse cijfers van het CBS: vruchtbaarheidscijfer, vervangingsgetal, vergrijzing, grijze druk, migratiesaldo en Human Development Index (HDI)." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=20261217d" />
+  <link rel="stylesheet" href="css/styles.css?v=20261221c" />
 </head>
 <body>
   <!-- =====================================================================
@@ -47,13 +47,12 @@
 
   <main class="pop-main">
     <!-- ===================================================================
-         HERO met subtiele reliëfachtergrond en live Wereldbank-kerncijfers
+         HERO — identiek aan de hoofdpagina (Harold Fisk Mississippi-meanderkaart)
          =================================================================== -->
-    <section class="hero pop-hero" id="hero-section" aria-labelledby="pop-hero-title">
-      <div class="hero-relief-stage" id="hero-relief-stage" aria-hidden="true">
-        <div class="relief-layer relief-layer-base" data-parallax="0.35"></div>
-        <div class="relief-layer relief-layer-contours" data-parallax="0.75"></div>
-        <div class="relief-layer relief-layer-graticule" data-parallax="0.18"></div>
+    <section class="hero hero-home pop-hero" id="hero-section" aria-labelledby="pop-hero-title">
+      <div class="hero-photo-backdrop" aria-hidden="true">
+        <img class="hero-photo-img" src="assets/maps/hero-mississippi-fisk.jpg" alt="" />
+        <div class="hero-photo-scrim"></div>
       </div>
 
       <div class="hero-inner">
@@ -71,12 +70,24 @@
         </p>
 
         <div class="hero-actions">
-          <a href="#thematische-kaart" class="btn-primary">Bekijk thematische kaart</a>
-          <a href="#landenanalyse" class="btn-quiet">Demografische transitie per land</a>
+          <a href="#thematische-kaart" class="btn-primary" id="btn-hero-world-map">Bekijk thematische kaart</a>
+          <a href="#landenanalyse" class="btn-quiet" id="btn-hero-country">Demografische transitie per land</a>
+        </div>
+
+        <!-- Hoofdschakelaar binnen Bevolkingsdata: Wereld vs. Nederland (CBS) -->
+        <div class="pop-view-switcher" id="pop-view-switcher" role="tablist" aria-label="Kies overzicht binnen Bevolkingsdata">
+          <button type="button" class="pop-view-tab is-active" id="tab-pop-world" data-pop-view="world" role="tab" aria-selected="true" aria-controls="pop-view-world">
+            <span class="pop-view-tab-title">Wereldwijd</span>
+            <span class="pop-view-tab-meta mono-note">World Bank · 217 landen</span>
+          </button>
+          <button type="button" class="pop-view-tab" id="tab-pop-nl" data-pop-view="netherlands" role="tab" aria-selected="false" aria-controls="pop-view-netherlands">
+            <span class="pop-view-tab-title">Nederland in detail</span>
+            <span class="pop-view-tab-meta mono-note">CBS StatLine &amp; UNDP HDI · 1950–2026</span>
+          </button>
         </div>
 
         <!-- 4 Live wereldwijde kerncijfers (rustige redactionele indexbalk) -->
-        <dl class="hero-colophon pop-kpi-strip" aria-label="Wereldwijde bevolkingskerncijfers">
+        <dl class="hero-colophon pop-kpi-strip" id="world-hero-kpis" aria-label="Wereldwijde bevolkingskerncijfers">
           <div class="colophon-item">
             <dt>Wereldbevolking</dt>
             <dd class="pop-kpi-value" id="kpi-world-pop">—</dd>
@@ -99,7 +110,13 @@
           </div>
         </dl>
       </div>
+      <span class="hero-map-credit mono-note">Kaart: Harold Fisk (1944), Mississippi River Meander Belt</span>
     </section>
+
+    <!-- ===================================================================
+         WEERGAVE 1: WERELDWIJD (World Bank Open Data)
+         =================================================================== -->
+    <div id="pop-view-world" role="tabpanel" aria-labelledby="tab-pop-world">
 
     <!-- ===================================================================
          SECTIE 1: Live Thematische Wereldkaart (World Bank Choropleth)
@@ -288,23 +305,162 @@
       </div>
     </section>
 
+    </div><!-- /#pop-view-world -->
+
+    <!-- ===================================================================
+         WEERGAVE 2: NEDERLAND IN DETAIL (Live CBS StatLine & UNDP HDI)
+         =================================================================== -->
+    <div id="pop-view-netherlands" class="is-hidden" role="tabpanel" aria-labelledby="tab-pop-nl">
+      <section class="atlas-section nl-cbs-section" id="nederland-cbs" aria-labelledby="nl-cbs-heading">
+        <div class="section-container">
+          <div class="section-header-row">
+            <div class="section-heading-group">
+              <div class="nl-section-kicker">
+                <span class="mono-note">CBS StatLine Open Data (85496NED &amp; 85722ned) · UNDP HDI</span>
+              </div>
+              <h2 class="section-title" id="nl-cbs-heading">Bevolkingsdata Nederland (1950 – 2026)</h2>
+              <p class="section-subtitle">
+                Verdiepende demografische tijdreeksen rechtstreeks uit de open database van het Centraal Bureau voor de Statistiek (CBS): vruchtbaarheidscijfer en vervangingsgetal, vergrijzing en grijze druk, leeftijdsopbouw, geboorteoverschot versus migratiesaldo, huishoudensverdunning en de Human Development Index (UNDP).
+              </p>
+            </div>
+            <div class="mono-note nl-sync-badge" id="nl-cbs-sync-status">CBS-gegevens gereed om te laden…</div>
+          </div>
+
+          <!-- 6 Live kernindicatoren Nederland -->
+          <dl class="nl-kpi-grid" id="nl-kpi-grid" aria-label="Kerncijfers Nederlandse bevolking">
+            <div class="nl-kpi-card">
+              <dt>Bevolking Nederland</dt>
+              <dd class="pop-kpi-value" id="nl-kpi-pop">—</dd>
+              <span class="mono-note pop-kpi-sub" id="nl-kpi-pop-sub">CBS 85496NED</span>
+            </div>
+            <div class="nl-kpi-card">
+              <dt>Vruchtbaarheidscijfer</dt>
+              <dd class="pop-kpi-value" id="nl-kpi-tfr">—</dd>
+              <span class="mono-note pop-kpi-sub" id="nl-kpi-tfr-sub">Vervangingsgetal = 2,10</span>
+            </div>
+            <div class="nl-kpi-card">
+              <dt>Netto vervangingsfactor</dt>
+              <dd class="pop-kpi-value" id="nl-kpi-nvf">—</dd>
+              <span class="mono-note pop-kpi-sub" id="nl-kpi-nvf-sub">1,00 = stabiele generatie</span>
+            </div>
+            <div class="nl-kpi-card">
+              <dt>Aandeel 65+ &amp; grijze druk</dt>
+              <dd class="pop-kpi-value" id="nl-kpi-age65">—</dd>
+              <span class="mono-note pop-kpi-sub" id="nl-kpi-age65-sub">CBS 85496NED</span>
+            </div>
+            <div class="nl-kpi-card">
+              <dt>Gemiddelde leeftijd</dt>
+              <dd class="pop-kpi-value" id="nl-kpi-mean-age">—</dd>
+              <span class="mono-note pop-kpi-sub" id="nl-kpi-mean-age-sub">CBS 85496NED</span>
+            </div>
+            <div class="nl-kpi-card nl-kpi-card-hdi">
+              <dt>Human Development Index</dt>
+              <dd class="pop-kpi-value" id="nl-kpi-hdi">—</dd>
+              <span class="mono-note pop-kpi-sub" id="nl-kpi-hdi-sub">UNDP / OWID (0–1 schaal)</span>
+            </div>
+          </dl>
+
+          <!-- Interactieve 2-koloms CBS-analyse: links uitleg & sleutelcijfers, rechts tijdreeksgrafiek -->
+          <div class="pop-analysis-grid nl-analysis-grid">
+            <aside class="pop-profile-card nl-info-card">
+              <div class="pop-profile-header nl-info-head">
+                <span class="mono-note" id="nl-panel-kicker">CBS Geboorte; kerncijfers (85722ned)</span>
+                <h3 class="pop-profile-name" id="nl-panel-title">Vruchtbaarheid &amp; vervangingsgetal</h3>
+              </div>
+
+              <div class="pop-metrics-grid" id="nl-panel-metrics">
+                <div class="pop-loading-note">CBS-kerncijfers laden…</div>
+              </div>
+
+              <div class="case-study-box pop-dtm-note" id="nl-panel-explain-box">
+                <div class="case-study-label" id="nl-panel-explain-label">Aardrijkskundige duiding</div>
+                <p class="case-study-text" id="nl-panel-explain-text">Gegevens worden opgehaald bij het CBS…</p>
+              </div>
+
+              <div class="nl-terms-strip" id="nl-panel-terms" aria-label="Kernbegrippen bij deze grafiek"></div>
+            </aside>
+
+            <div class="pop-chart-card">
+              <div class="pop-chart-header">
+                <div class="pop-chart-tabs" id="nl-chart-tabs" role="tablist" aria-label="Kies Nederlandse demografische grafiek">
+                  <button type="button" class="panel-tab is-active" data-nl-chart="fertility" role="tab" aria-selected="true">Vruchtbaarheid &amp; vervanging</button>
+                  <button type="button" class="panel-tab" data-nl-chart="ageing" role="tab" aria-selected="false">Vergrijzing &amp; druk</button>
+                  <button type="button" class="panel-tab" data-nl-chart="structure" role="tab" aria-selected="false">Leeftijdsopbouw</button>
+                  <button type="button" class="panel-tab" data-nl-chart="growth" role="tab" aria-selected="false">Geboorte vs. migratie</button>
+                  <button type="button" class="panel-tab" data-nl-chart="hdi" role="tab" aria-selected="false">HDI (UNDP)</button>
+                  <button type="button" class="panel-tab" data-nl-chart="social" role="tab" aria-selected="false">Moederleeftijd &amp; huishoudens</button>
+                </div>
+                <div class="pop-chart-legend" id="nl-chart-legend"></div>
+              </div>
+
+              <div class="pop-chart-stage" id="nl-chart-stage">
+                <div class="pop-loading-note">Tijdreeks ophalen bij CBS StatLine…</div>
+              </div>
+
+              <div class="pop-chart-readout-bar" id="nl-chart-readout-bar" aria-live="polite">
+                <div class="pop-chart-readout-text" id="nl-chart-hover-readout">Beweeg over de grafiek of klik op een jaar om vast te zetten</div>
+                <button type="button" class="chart-unpin-btn is-hidden" id="btn-nl-chart-unpin" title="Vastgezet jaartal losmaken">Losmaken ×</button>
+              </div>
+
+              <div class="pop-chart-footer">
+                <span class="mono-note">Tip: klik op een punt in de grafiek om dat jaartal vast te zetten</span>
+                <span class="mono-note" id="nl-chart-source">Bron: CBS StatLine (85722ned)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tijdvergelijkingstabel Nederland (1950 · 1970 · 1990 · 2010 · Meest recent) -->
+          <div class="nl-milestones-block">
+            <div class="section-header-row nl-sub-header">
+              <div class="section-heading-group">
+                <h3 class="nl-sub-title">Nederland door de decennia heen</h3>
+                <p class="section-subtitle">
+                  Vergelijk de belangrijkste demografische kantelpunten van de wederopbouw (1950) en babyboom (1960–1970) tot de huidige vergrijzing.
+                </p>
+              </div>
+              <span class="mono-note">Live samengesteld uit CBS 85496NED, 85722ned &amp; UNDP</span>
+            </div>
+
+            <div class="pop-table-wrap">
+              <table class="pop-table nl-milestones-table" id="nl-milestones-table">
+                <thead>
+                  <tr>
+                    <th>Indicator</th>
+                    <th class="num">1950</th>
+                    <th class="num">1970</th>
+                    <th class="num">1990</th>
+                    <th class="num">2010</th>
+                    <th class="num" id="nl-col-latest">Recent</th>
+                    <th>Bron</th>
+                  </tr>
+                </thead>
+                <tbody id="nl-milestones-body">
+                  <tr><td colspan="7" class="pop-table-loading">Decenniumoverzicht ophalen bij het CBS…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div><!-- /#pop-view-netherlands -->
+
     <!-- Bronvermelding -->
     <section class="colophon-section" aria-labelledby="pop-source-heading">
       <div class="section-container colophon-grid">
         <div>
           <h2 class="section-title" id="pop-source-heading">Bron &amp; methodiek</h2>
           <p class="editorial-paragraph">
-            Alle gegevens op deze pagina worden rechtstreeks en live opgehaald uit de officiële <strong>World Bank Open Data API (v2)</strong>. De indicatoren zijn gebaseerd op de World Development Indicators (WDI), samengesteld in samenwerking met de Verenigde Naties (UN Population Division) en nationale bureaus voor de statistiek.
+            De wereldwijde landenvergelijking wordt live opgehaald uit de officiële <strong>World Bank Open Data (Data360 API)</strong>. Het verdiepende tabblad <strong>Nederland in detail</strong> haalt rechtstreeks live cijfers op bij <strong>CBS StatLine Open Data</strong> (tabellen <code>85496NED</code> en <code>85722ned</code>). Omdat het CBS zelf geen internationale VN-HDI berekent, wordt de <strong>Human Development Index (HDI)</strong> live aangevuld vanuit het <strong>UNDP Human Development Report</strong> (via Our World in Data).
           </p>
         </div>
         <div class="colophon-notes">
           <div class="note-block">
-            <h3 class="note-heading">Gebruikte World Bank-indicatoren</h3>
-            <p class="mono-note">SP.POP.TOTL · SP.POP.GROW · SP.DYN.CBRT.IN · SP.DYN.CDRT.IN · SP.DYN.LE00.IN · SP.DYN.TFRT.IN · SP.URB.TOTL.IN.ZS · EN.POP.DNST</p>
+            <h3 class="note-heading">Gebruikte bronnen &amp; tabellen</h3>
+            <p class="mono-note">CBS: 85496NED (Bevolking; kerncijfers) · 85722ned (Geboorte; kerncijfers) · UNDP HDI (1990–2025) · World Bank WDI</p>
           </div>
           <div class="note-block">
             <h3 class="note-heading">Toepassing in de les</h3>
-            <p>Combineer het tabblad <em>Geboorte- &amp; sterftecijfer</em> met landen als Nederland, Brazilië en Nigeria om het demografisch transitiemodel met echte, actuele data te illustreren.</p>
+            <p>Gebruik het tabblad <em>Nederland in detail (CBS)</em> om begrippen als vervangingsgetal (2,1), ontgroening, grijze druk, dubbele vergrijzing, migratiesaldo en HDI direct met actuele Nederlandse cijfers te onderbouwen.</p>
           </div>
         </div>
       </div>
@@ -312,8 +468,8 @@
 
     <footer class="site-footer">
       <div class="section-container footer-inner">
-        <span>Meneer Sijs · Wereldbevolking in Cijfers</span>
-        <span class="mono-note">Live gekoppeld aan World Bank Data360 API</span>
+        <span>Meneer Sijs · Bevolkingsdata Wereld &amp; Nederland</span>
+        <span class="mono-note">Live gekoppeld aan CBS StatLine · World Bank Data360 · UNDP</span>
       </div>
     </footer>
   </main>
@@ -321,6 +477,7 @@
   <script src="js/data/world-countries-iso.js"></script>
   <script src="js/data/wb-countries.js"></script>
   <script src="js/components/hero-relief.js"></script>
-  <script src="js/pages/population.js?v=20261208c"></script>
+  <script src="js/pages/population-nl.js?v=20261221a"></script>
+  <script src="js/pages/population.js?v=20261221b"></script>
 </body>
 </html>

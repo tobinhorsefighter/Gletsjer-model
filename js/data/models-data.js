@@ -7,7 +7,7 @@ window.GEO_ATLAS_DATA = {
     {
       id: 'all',
       name: 'Wereldwijd overzicht',
-      subtitle: 'Alle negen interactieve 3D-modellen',
+      subtitle: 'Alle tien interactieve 3D-modellen',
       viewBox: [0, 0, 1000, 500],
       description: 'Selecteer een continent op de kaart om direct naar de bijbehorende geologische en klimatologische 3D-modellen in te zoomen.'
     },
@@ -1387,6 +1387,65 @@ window.GEO_ATLAS_DATA = {
           term: 'Stuwingsregen',
           level: 'onderbouw',
           def: 'Neerslag die ontstaat wanneer vochtige zeewind tegen een gebergte (zoals de West-Ghats of Himalaya) opstijgt, afkoelt en condenseert.',
+          focusLocationId: ''
+        }
+      ],
+      locations: [],
+      timeline: []
+    },
+
+    {
+      id: 'seizoenen',
+      plate: 'Plaat 10',
+      title: 'Zon, Aarde & Seizoenen',
+      subtitle: 'Aardbaan, aardas-helling (23,5°), hemelbol & zonnestraalspreiding',
+      shortDesc: 'Ontdek in drie gesynchroniseerde 3D- en 2D-weergaven hoe de scheefstand van de aardas (23,5°), invalshoek van zonlicht, atmosfeerweglengte en daglengte de seizoenen en poolverschijnselen veroorzaken.',
+      difficulty: 'Onderbouw',
+      theme: 'Klimaat & Atmosfeer',
+      region: 'Mondiaal · Noordpoolcirkel tot Zuidpool',
+      coordinates: '66°33′N 15°00′O',
+      scale: '1 : 150.000.000',
+      continents: ['europa', 'afrika', 'azie', 'noord-amerika', 'zuid-amerika', 'oceanie'],
+      mapPin: { x: 525, y: 74, label: 'Noordpoolcirkel / Seizoenen' },
+      previewImage: 'assets/previews/seizoenen.jpg',
+      cardLayout: 'standard',
+      directSimUrl: 'seizoenen-3d/index.html?v=20261221a',
+      externalAppUrl: 'seizoenen-3d/index.html?v=20261221a',
+      externalAppLabel: 'Open in nieuw tabblad',
+      overview: [
+        'De aarde draait in een jaar om de zon terwijl de aardas vast 23,5° scheef staat. Daardoor schuift de loodrechte zonnestand heen en weer tussen de Kreeftskeerkring (21 juni) en de Steenbokskeerkring (21 december).',
+        'Op plaatsen met een hoge breedteligging vallen zonnestralen schuiner in: dezelfde bundel zonne-energie wordt uitgesmeerd over een groter aardoppervlak en moet een langere weg door de atmosfeer afleggen. Samen met de wisselende daglengte (tot 24 uur middernachtzon of 0 uur poolnacht boven de poolcirkels) verklaart dit de seizoenen en klimaatverschillen op aarde.'
+      ],
+      caseStudy: 'Vergelijk Nederland (52° NB) met de evenaar (0°), de Kreeftskeerkring (23,5° NB), het noordpoolgebied (80° NB) en het zuidelijk halfrond (35° ZB) op 21 maart, 21 juni, 23 september en 21 december.',
+      learningGoals: [
+        'Verklaren hoe de schuine stand van de aardas (23,5°) tijdens de baan om de zon de vier seizoenen veroorzaakt.',
+        'Het verband beschrijven tussen datum, loodrechte zonnestand (evenaar en keerkringen) en daglengte.',
+        'Uitleggen waarom hoge breedten kouder zijn door een kleinere invalshoek (oppervlaktespreiding) en een langere atmosfeerweglengte.',
+        'Herkennen wanneer en waar middernachtzon en poolnacht optreden rond de poolcirkels (66,5° NB en ZB).'
+      ],
+      glossary: [
+        {
+          term: 'Aardas-helling (23,5°)',
+          level: 'onderbouw',
+          def: 'De vaste schuine stand van de aardas ten opzichte van het vlak van de aardbaan, de hoofdoorzaak van de seizoenen.',
+          focusLocationId: ''
+        },
+        {
+          term: 'Loodrechte zonnestand',
+          level: 'onderbouw',
+          def: 'De breedtegraad waar de zon om 12:00 zonnetijd onder een hoek van 90° recht boven het hoofd staat.',
+          focusLocationId: ''
+        },
+        {
+          term: 'Zonnestraalspreiding',
+          level: 'onderbouw',
+          def: 'Het uitsmeren van een even brede lichtbundel over een groter oppervlak wanneer zonlicht onder een kleinere hoek invalt.',
+          focusLocationId: ''
+        },
+        {
+          term: 'Middernachtzon & poolnacht',
+          level: 'onderbouw',
+          def: 'Boven de poolcirkels (66,5°) blijft de zon in de zomer 24 uur boven de horizon en in de winter 24 uur eronder.',
           focusLocationId: ''
         }
       ],

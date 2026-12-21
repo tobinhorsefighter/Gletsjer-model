@@ -1548,6 +1548,16 @@ img {
   align-items: start;
 }
 
+.colophon-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.colophon-stack .colophon-notes {
+  max-width: 56ch;
+}
+
 .editorial-paragraph {
   margin-top: 14px;
   font-size: 1rem;
@@ -3089,6 +3099,202 @@ img {
 
   .pop-select-row {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   NEDERLAND IN DETAIL (CBS StatLine & UNDP HDI) — Tab binnen Bevolkingsdata
+   ========================================================================== */
+.pop-view-switcher {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 26px;
+  padding: 6px;
+  background: rgba(250, 249, 245, 0.92);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card);
+}
+
+.pop-view-tab {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 220px;
+  padding: 10px 20px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  color: var(--ink-ocean);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.pop-view-tab:hover {
+  background: var(--bg-paper-tint);
+}
+
+.pop-view-tab.is-active {
+  background: var(--ink-ocean);
+  border-color: var(--ink-ocean);
+  color: var(--bg-paper-elevated);
+}
+
+.pop-view-tab.is-active:hover {
+  background: var(--green-deep);
+  border-color: var(--green-deep);
+}
+
+.pop-view-tab-title {
+  font-family: var(--font-serif);
+  font-size: 1.06rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.pop-view-tab-meta {
+  font-size: 0.72rem;
+  color: var(--slate-muted);
+  line-height: 1.2;
+}
+
+.pop-view-tab.is-active .pop-view-tab-meta {
+  color: var(--sand-accent);
+}
+
+.nl-section-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.nl-sync-badge {
+  padding: 6px 10px;
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+  white-space: nowrap;
+}
+
+.nl-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0 0 26px;
+}
+
+.nl-kpi-card {
+  padding: 14px 16px;
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card);
+}
+
+.nl-kpi-card dt {
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--slate-muted);
+}
+
+.nl-kpi-card dd {
+  margin: 4px 0 0;
+}
+
+.nl-kpi-card-hdi {
+  border-left: 3px solid var(--green-deep);
+}
+
+.nl-info-head {
+  padding-top: 0;
+  border-top: none;
+}
+
+.nl-terms-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.nl-term-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-ocean);
+  background: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+  border-radius: 2px;
+}
+
+.nl-milestones-block {
+  margin-top: 34px;
+}
+
+.nl-sub-header {
+  margin-bottom: 14px;
+}
+
+.nl-sub-title {
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  font-weight: 500;
+  color: var(--ink-ocean);
+  margin: 0 0 4px;
+}
+
+.nl-milestones-table tbody tr {
+  cursor: default;
+}
+
+.nl-milestones-table tbody tr:hover {
+  background: var(--bg-paper);
+}
+
+.nl-table-source {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--slate-muted);
+  white-space: nowrap;
+}
+
+.nl-chart-note-badge {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--slate-volcanic);
+  padding: 2px 7px;
+  background: var(--bg-paper-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: 2px;
+}
+
+@media (max-width: 1060px) {
+  .nl-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .nl-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pop-view-switcher {
+    width: 100%;
+  }
+
+  .pop-view-tab {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
   }
 }
 
@@ -5346,6 +5552,98 @@ img {
 
 .world-svg.zoom-tier-2 .mountain-range-label.tier-2 {
   opacity: 0.94;
+}
+
+/* Plaatgrenzen bewegingspijlen (convergent, divergent, transform) */
+.plate-arrow-scale {
+  transform: scale(var(--map-zoom-scale, 1));
+}
+
+.plate-arrow-halo {
+  fill: none;
+  stroke: rgba(250, 249, 245, 0.92);
+  stroke-width: 3.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plate-arrow-stroke {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plate-arrow-pair.type-convergent .plate-arrow-stroke {
+  stroke: #B03024;
+}
+
+.plate-arrow-pair.type-divergent .plate-arrow-stroke {
+  stroke: #1A7554;
+}
+
+.plate-arrow-pair.type-transform .plate-arrow-stroke {
+  stroke: #5B4682;
+}
+
+/* Compacte legenda voor plaatbewegingen onder de kaart */
+.plates-legend-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 8px 16px;
+  background: var(--bg-paper-elevated);
+  border-top: 1px solid var(--border-hairline);
+  font-size: 0.78rem;
+  color: var(--slate-volcanic);
+}
+
+.plates-legend-title {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--ink-ocean);
+}
+
+.plates-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plates-legend-item strong {
+  color: var(--ink-ocean);
+  font-weight: 600;
+}
+
+.plates-arrow-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.25;
+  background: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+}
+
+.plates-legend-item.type-convergent .plates-arrow-icon {
+  color: #B03024;
+  border-color: rgba(176, 48, 36, 0.35);
+}
+
+.plates-legend-item.type-divergent .plates-arrow-icon {
+  color: #1A7554;
+  border-color: rgba(26, 117, 84, 0.35);
+}
+
+.plates-legend-item.type-transform .plates-arrow-icon {
+  color: #5B4682;
+  border-color: rgba(91, 70, 130, 0.35);
 }
 
 @media (max-width: 1180px) {
