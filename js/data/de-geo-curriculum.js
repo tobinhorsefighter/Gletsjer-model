@@ -144,14 +144,24 @@ window.DE_GEO_CURRICULUM = (function () {
               title: 'Japan: land in de Ring van Vuur',
               items: [{ type: 'model', id: 'platentektoniek' }]
             },
-            { id: 'k1-h4-p2', code: '§4.2', title: 'De grote Oost-Japanse ramp', items: [] },
+            {
+              id: 'k1-h4-p2',
+              code: '§4.2',
+              title: 'De grote Oost-Japanse ramp',
+              items: [{ type: 'model', id: 'tsunami' }]
+            },
             {
               id: 'k1-h4-p3',
               code: '§4.3',
               title: 'De vulkaan de Aso',
               items: [{ type: 'model', id: 'vulkanen' }]
             },
-            { id: 'k1-h4-p4', code: '§4.4', title: 'Bronnen: Omgaan met rampen', items: [] }
+            {
+              id: 'k1-h4-p4',
+              code: '§4.4',
+              title: 'Bronnen: Omgaan met rampen',
+              items: [{ type: 'model', id: 'tsunami' }]
+            }
           ]
         },
         {

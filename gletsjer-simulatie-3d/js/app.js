@@ -193,6 +193,20 @@ window.GlacierSim = window.GlacierSim || {};
     // Hotspot Manager
     const hotspotMgr = GS.Hotspots.createHotspotManager(camera);
 
+    // 3D Tekentool (teken direct in 3D op bergwanden en gletsjerijs)
+    const draw3D = window.GeoDraw3D
+      ? window.GeoDraw3D.create({
+          scene,
+          camera,
+          canvas,
+          renderer,
+          toggleBtn: document.getElementById('btn-draw-3d'),
+          excludeObjects: [skyMesh, snowPoints],
+          baseRadius: 0.56,
+          fallbackDistance: 95
+        })
+      : null;
+
     // --- UI ELEMENTS ---
     const navEl = document.getElementById('section-nav');
     const secBadge = document.getElementById('section-badge');
@@ -1330,8 +1344,8 @@ window.GlacierSim = window.GlacierSim || {};
         meltwaterSys.setVisible(true);
         meltwaterSys.setTunnelVisible(c.lengthT > 0.88, false);
         meltwaterSys.setSnoutZ(c.snoutZ);
-        // Clip the river stream inside the proglacial lake so it flows cleanly out of the eindmorene breach!
-        meltwaterSys.setLakeClipZ(c.lakeFill > 0.05 ? 39.2 : null);
+        // Clip the river stream inside the proglacial lake so the waterfall feeds cleanly into the river at the breach!
+        meltwaterSys.setLakeClipZ(c.lakeFill > 0.05 ? 43.2 : null);
         retreatSys.setVisible(true);
         retreatSys.updateLake(c);
 

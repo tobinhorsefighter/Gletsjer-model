@@ -226,6 +226,17 @@
     setActiveCamButton(null);
   };
 
+  if (window.GeoDraw3D) {
+    window.GeoDraw3D.create({
+      scene: scene,
+      camera: camera,
+      canvas: dom.canvas,
+      renderer: renderer,
+      toggleBtn: document.getElementById('btn-draw-3d'),
+      fallbackDistance: 56
+    });
+  }
+
   // =========================================================================
   // 4. Bovenste Fasetabs (#section-nav — exact GletsjerSim 3D .sec-pill stijl)
   // =========================================================================

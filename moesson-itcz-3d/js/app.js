@@ -259,6 +259,7 @@
     let currentMonth = 6;
     let phaseScenes = {};
     let hudElements = [];
+    let draw3d = null;
 
     // Begrippenlijst-filterstatus
     let glossaryLevel = 'all';
@@ -530,6 +531,7 @@
       }
 
       setCameraForPhase(activePhase, false);
+      if (draw3d) draw3d.setScope('phase-' + activePhase);
       rebuildHudDom(phaseScenes[activePhase]);
       updatePanelContent();
       updateCamPresetHighlight();
@@ -883,6 +885,23 @@
       });
 
       setCameraForPhase(1, true);
+      if (window.GeoDraw3D) {
+        draw3d = window.GeoDraw3D.create({
+          scene: scene,
+          camera: camera,
+          canvas: renderer.domElement,
+          renderer: renderer,
+          toggleBtn: document.getElementById('btn-draw-3d'),
+          fallbackDistance: 6,
+          onActiveChange: function (isOn) {
+            if (isOn && autoRotate) {
+              autoRotate = false;
+              btnToggleRotate.classList.remove('active');
+              btnToggleRotate.setAttribute('aria-pressed', 'false');
+            }
+          }
+        });
+      }
       setSeason('summer');
       setMonth(6);
       setPhase(1);

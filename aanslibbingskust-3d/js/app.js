@@ -205,6 +205,18 @@
         : 'Sleep om te draaien • Scroll om te zoomen • Rechtermuisknop om te pannen • WASD om te vliegen';
     };
 
+    if (window.GeoDraw3D) {
+      window.GeoDraw3D.create({
+        scene: scene,
+        camera: camera,
+        canvas: dom.canvas,
+        renderer: renderer,
+        toggleBtn: document.getElementById('btn-draw-3d'),
+        excludeObjects: atmosphere && atmosphere.group ? [atmosphere.group] : [],
+        fallbackDistance: 120
+      });
+    }
+
     // =========================================================================
     // 4. Bovenste Fasetabs (#section-nav — exact GletsjerSim 3D .sec-pill) & Statische UI
     // =========================================================================

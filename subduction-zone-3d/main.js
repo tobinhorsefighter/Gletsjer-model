@@ -2499,6 +2499,19 @@ syncPhaseUI(true);
 setPlayState(false);
 rebuildDynamicGeology(simState.progress);
 
+if (window.GeoDraw3D) {
+  window.GeoDraw3D.create({
+    THREE,
+    scene,
+    camera,
+    canvas,
+    renderer,
+    toggleBtn: document.getElementById("btn-draw-3d"),
+    fallbackDistance: 210,
+    getBaseRadius: (dist) => Math.max(0.32, dist * 0.0035)
+  });
+}
+
 // Fade out warm editorial loading screen after initial render
 requestAnimationFrame(() => {
   if (loadingOverlay) {

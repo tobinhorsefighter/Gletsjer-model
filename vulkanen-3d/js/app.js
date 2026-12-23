@@ -242,6 +242,17 @@
         : 'Sleep om te draaien • Scroll om in/uit te zoomen • Rechtermuisknop om te verschuiven • C = doorsnede';
     };
 
+    if (window.GeoDraw3D) {
+      window.GeoDraw3D.create({
+        scene: scene,
+        camera: camera,
+        canvas: dom.canvas,
+        renderer: renderer,
+        toggleBtn: document.getElementById('btn-draw-3d'),
+        fallbackDistance: 140
+      });
+    }
+
     // =========================================================================
     // 4. Opbouw Top-Fasetabs, Leerdoelen & Samenvatting
     // =========================================================================

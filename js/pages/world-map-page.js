@@ -11,6 +11,7 @@
     relief: 'Reliëf',
     climate: 'Klimaatzones',
     density: 'Bevolkingsdichtheid',
+    currents: 'Zeestromen & gyres',
     plates: 'Plaatgrenzen',
     rivers: 'Rivieren',
     mountains: 'Gebergten',
@@ -22,29 +23,34 @@
 
   const LAYER_ORDER = [
     'relief', 'climate', 'density',
-    'plates', 'rivers', 'mountains', 'latitudes',
+    'currents', 'plates', 'rivers', 'mountains', 'latitudes',
     'countries', 'capitals', 'profile'
   ];
 
   const PRESETS = {
     fysisch: {
       relief: true, climate: false, density: false,
-      plates: true, rivers: false, mountains: false, latitudes: false,
+      currents: false, plates: true, rivers: false, mountains: false, latitudes: false,
       countries: false, capitals: false, profile: false
     },
     klimaat: {
       relief: false, climate: true, density: false,
-      plates: false, rivers: false, mountains: false, latitudes: true,
+      currents: false, plates: false, rivers: false, mountains: false, latitudes: true,
+      countries: false, capitals: false, profile: false
+    },
+    zeestromen: {
+      relief: false, climate: true, density: false,
+      currents: true, plates: false, rivers: false, mountains: false, latitudes: false,
       countries: false, capitals: false, profile: false
     },
     topografie: {
       relief: false, climate: false, density: false,
-      plates: false, rivers: true, mountains: false, latitudes: false,
+      currents: false, plates: false, rivers: true, mountains: false, latitudes: false,
       countries: true, capitals: true, profile: false
     },
     bevolking: {
       relief: false, climate: false, density: true,
-      plates: false, rivers: false, mountains: false, latitudes: false,
+      currents: false, plates: false, rivers: false, mountains: false, latitudes: false,
       countries: true, capitals: false, profile: false
     }
   };
@@ -232,6 +238,7 @@
       }
     };
 
+    toggleParam(['zeestromen', 'stromen', 'gyres', 'currents'], 'currents');
     toggleParam(['platen', 'plaatgrenzen'], 'plates');
     toggleParam(['breedtegraden', 'parallellen'], 'latitudes');
     toggleParam(['rivieren'], 'rivers');

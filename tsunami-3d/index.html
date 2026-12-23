@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=2" />
+  <title>Tsunami &amp; Fukushima 3D — De Grote Oost-Japanse Ramp (2011)</title>
+  <meta name="description" content="Interactief 3D-leermodel over het ontstaan van een tsunami door subductie en zeebeving (M 9,1), opstuwing bij de kust, meegesleurd puin en boten vanaf zee, en de kernramp bij Fukushima Daiichi." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=20261223b" />
+  <link rel="stylesheet" href="../js/shared/draw3d.css?v=20261223d" />
+</head>
+<body>
+  <div id="viewport-container">
+    <!-- 3D WebGL-viewport -->
+    <canvas id="scene-canvas" aria-label="Interactief 3D-leermodel van het ontstaan van een tsunami en de Fukushima-ramp"></canvas>
+
+    <!-- Zone-banners langs de voorrand van het diorama -->
+    <div id="zone-banners-layer" aria-label="Zones: Subductiezone, Open oceaan, Kust en Fukushima"></div>
+
+    <!-- Interactieve 3D-Hotspots / Labels -->
+    <div id="hotspots-layer" aria-label="Interactieve geologische labels"></div>
+
+    <!-- Bovenste navigatiebalk (GeoAtlas Editorial Museum Theme) -->
+    <header id="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 15.5C5.5 15.5 7 10 11 8.5C13.8 7.5 15.5 9.8 14.2 11.8C13.2 13.2 11.5 12.2 12 10.8" />
+            <path d="M2 19C6 19 8.5 16.5 13 16.5C17 16.5 19 18 22 18" stroke="#967D54" />
+            <path d="M16.5 15.5V10.5H20.5V15.5" stroke="#1E5372" stroke-width="1.6" />
+          </svg>
+        </div>
+        <div>
+          <h1>Tsunami 3D</h1>
+          <p class="brand-sub">Japan &middot; 2011</p>
+        </div>
+      </div>
+
+      <!-- Genummerde fasetabs in het midden -->
+      <nav id="section-nav" aria-label="Fasen van de tsunami"></nav>
+
+      <!-- Actieknoppen rechts -->
+      <div class="top-actions">
+        <button type="button" id="btn-glossary" class="icon-btn" title="Overzicht van alle begrippen in dit model">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Begrippen</span>
+        </button>
+
+        <button type="button" id="btn-play-sim" class="icon-btn" title="Tsunami-proces afspelen / pauzeren (Spatie)">
+          <svg id="icon-play" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <svg id="icon-pause" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          <span id="play-label">Afspelen</span>
+        </button>
+
+        <button type="button" id="btn-toggle-cutaway" class="icon-btn" aria-pressed="false" title="Reactor- &amp; noodgenerator-doorsnede openen/sluiten (C)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20" stroke-dasharray="2 2"/><circle cx="16.5" cy="12" r="2.2"/></svg>
+          <span>Doorsnede</span>
+        </button>
+
+        <button type="button" id="btn-open-summary" class="icon-btn" title="Procesketen &amp; samenvatting van de ramp openen">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="17" y2="13"/><line x1="7" y1="17" x2="13" y2="17"/></svg>
+          <span>Samenvatting</span>
+        </button>
+
+        <button type="button" id="btn-toggle-hotspots" class="icon-btn active" aria-pressed="true" title="Labels tonen/verbergen (H)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9" stroke-dasharray="4 3"/></svg>
+          <span>Labels</span>
+        </button>
+
+        <button type="button" id="btn-draw-3d" class="icon-btn" aria-pressed="false" title="In 3D op het model tekenen (T)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <span>Tekenen</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Linker inklapbaar uitlegpaneel (Museum Exhibit Sheet) -->
+    <aside id="info-panel" class="glass-panel" aria-label="Uitleg bij huidige fase">
+      <div class="panel-header">
+        <div>
+          <span id="phase-badge" class="section-badge">Fase 1 / 6</span>
+          <h2 id="phase-title">Subductie &amp; Spanningsopbouw</h2>
+        </div>
+        <button type="button" id="btn-collapse-panel" class="mini-btn" title="Paneel inklappen (I)" aria-label="Paneel inklappen">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+
+      <div id="panel-body">
+        <p id="phase-summary" class="section-desc section-lead"></p>
+        <p id="phase-detail" class="section-desc"></p>
+
+        <!-- 2x2 Live Meetwaarden -->
+        <div class="metrics-grid" aria-live="polite">
+          <div class="metric-card">
+            <div class="metric-label">GOLFHOOGTE</div>
+            <div class="metric-value accent" id="metric-height">0,0 m</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">GOLFSNELHEID</div>
+            <div class="metric-value warm" id="metric-speed">8,3 cm/jr</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">LENGTE &middot; DIEPTE</div>
+            <div class="metric-value" id="metric-depth">&mdash; &middot; 4.800 m</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">FUKUSHIMA DAIICHI</div>
+            <div class="metric-value success" id="metric-fukushima">Normaal</div>
+          </div>
+        </div>
+
+        <!-- Tijdlijn-besturing + Live SVG Dwarsprofiel -->
+        <div class="control-box">
+          <div class="control-row">
+            <span class="control-label">Tijdlijn (11 maart 2011)</span>
+            <span class="control-val" id="timeline-readout">14:44 uur</span>
+          </div>
+
+          <!-- Compact live SVG dwarsprofiel: subductie -> golf -> zeewering -> Fukushima -->
+          <div class="profile-mini-wrap" aria-hidden="true">
+            <svg id="profile-mini-svg" viewBox="0 0 300 66" preserveAspectRatio="none">
+              <!-- Achtergrondzones -->
+              <rect x="0" y="0" width="110" height="66" fill="rgba(46,100,133,0.10)" />
+              <rect x="110" y="0" width="90" height="66" fill="rgba(30,83,114,0.07)" />
+              <rect x="200" y="0" width="100" height="66" fill="rgba(150,125,84,0.11)" />
+              <!-- Duikende Pacifische plaat -->
+              <path d="M 0 46 L 56 49 L 138 66 L 106 66 L 50 55 L 0 53 Z" fill="rgba(38,50,60,0.65)" />
+              <!-- Zeebodem & Kustlijn -->
+              <path d="M 0 46 L 56 49 L 95 41 L 165 38 L 204 29 L 258 28 L 300 12 L 300 66 L 138 66 L 56 49 Z" fill="rgba(116,105,88,0.42)" />
+              <!-- Zeewering & Fukushima icoontje -->
+              <rect id="svg-seawall" x="202" y="23" width="3" height="6" fill="#6F7370" />
+              <rect x="218" y="21" width="14" height="7" fill="#6D8DA2" />
+              <rect x="234" y="18" width="10" height="10" fill="#5D7E94" />
+              <!-- Live waterprofiel -->
+              <path id="svg-wave-fill" d="M 0 29 L 204 29 L 204 38 L 56 49 L 0 46 Z" fill="rgba(30,83,114,0.28)" />
+              <path id="svg-wave-line" d="M 0 29 L 204 29" fill="none" stroke="#1E5372" stroke-width="2" />
+              <!-- Hypocentrum-stip -->
+              <circle id="svg-hypo-dot" cx="84" cy="54" r="3.2" fill="#D95F38" stroke="#FAF9F5" stroke-width="1" />
+              <!-- Labels -->
+              <text x="52" y="10" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7" fill="#2E6485">JAPANTROG</text>
+              <text x="152" y="10" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7" fill="#1E5372">OCEAAN</text>
+              <text x="252" y="10" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7" fill="#967D54">FUKUSHIMA</text>
+              <!-- Live tijdlijn-cursor -->
+              <line id="profile-cursor-line" x1="18" y1="0" x2="18" y2="66" stroke="#967D54" stroke-width="1.2" stroke-dasharray="2 2" />
+            </svg>
+          </div>
+
+          <input id="timeline-slider" class="sim-slider" type="range" min="0" max="1" step="0.001" value="0.06" aria-label="Tijdlijn van subductie, zeebeving, tsunami en Fukushima-ramp" />
+
+          <div class="slider-ticks" id="timeline-ticks">
+            <button type="button" class="tick-btn active" data-progress="0.06">Spanning</button>
+            <button type="button" class="tick-btn" data-progress="0.23">Beving</button>
+            <button type="button" class="tick-btn" data-progress="0.41">Open zee</button>
+            <button type="button" class="tick-btn" data-progress="0.58">Terugtrek</button>
+            <button type="button" class="tick-btn" data-progress="0.76">Overslag</button>
+            <button type="button" class="tick-btn" data-progress="0.94">Fukushima</button>
+          </div>
+
+          <div class="control-row speed-row">
+            <div class="speed-group" role="group" aria-label="Afspeelsnelheid">
+              <button type="button" class="seg-btn speed-btn" data-speed="0.5">0,5&times;</button>
+              <button type="button" class="seg-btn speed-btn active" data-speed="1.0">1&times;</button>
+              <button type="button" class="seg-btn speed-btn" data-speed="1.8">2&times;</button>
+            </div>
+            <button type="button" id="btn-panel-play" class="seg-btn">Speel proces af</button>
+          </div>
+
+          <div class="sediment-strip">
+            <span class="sediment-strip-label">Kust &amp; Puin:</span>
+            <span id="metric-debris" class="sediment-strip-val">Rustige haven · 5,7 m zeewering</span>
+          </div>
+        </div>
+
+        <!-- Preventie-scenario: 2011 (5,7 m muur) vs. Na 2011 (Japans preventiepakket) -->
+        <div class="control-box scenario-box">
+          <div class="control-row">
+            <span class="control-label">Tsunamipreventie (Japan)</span>
+            <span class="control-val" id="seawall-mode-badge">2011 · 5,7 m muur</span>
+          </div>
+          <div class="mode-switch-group" role="group" aria-label="Vergelijk de situatie uit 2011 met het uitgebreide Japanse preventiepakket na 2011">
+            <button type="button" id="btn-wall-2011" class="seg-btn active" aria-pressed="true">2011 (5,7 m)</button>
+            <button type="button" id="btn-wall-new" class="seg-btn" aria-pressed="false">Na 2011 (Preventie)</button>
+          </div>
+          <p id="seawall-note" class="scenario-note">
+            Altijd zichtbaar in 3D: DART-tsunamiboei (S-net), J-Alert sirene, evacuatietoren en hoog evacuatiepunt. Schakel hier naar het complete na-2011 preventiepakket.
+          </p>
+          <div id="prevention-layers-card" class="prevention-layers-card" aria-live="polite">
+            <div class="legend-title" id="prevention-layers-title">JAPANSE PREVENTIE IN DIT MODEL</div>
+            <ul class="effects-list" id="prevention-layers-list">
+              <li><strong>Waarschuwing:</strong> DART-tsunamiboei op zee &amp; J-Alert sirene (<em>Bōsai Musen</em>).</li>
+              <li><strong>Evacuatie:</strong> open evacuatietoren op pijlers + groene route naar heuvel.</li>
+              <li><strong>Zeewering 2011:</strong> 5,7 m muur (te laag voor 14–15 m golf).</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Kernpunten van deze fase -->
+        <div class="legend-box">
+          <span class="legend-title">BELANGRIJKSTE PROCESSEN &amp; KENMERKEN</span>
+          <ul id="phase-points" class="phase-points"></ul>
+        </div>
+
+        <!-- Klikbare begrippen -->
+        <div class="legend-box">
+          <span class="legend-title">BEGRIPPEN IN DEZE FASE</span>
+          <div id="phase-terms" class="term-chips"></div>
+        </div>
+
+        <!-- Leerdoelen -->
+        <div class="legend-box">
+          <span class="legend-title">LEERDOELEN</span>
+          <ol id="learning-goals-list" class="goals-list"></ol>
+        </div>
+      </div>
+
+      <!-- Vorige / Volgende navigatie -->
+      <div class="panel-footer">
+        <button type="button" id="btn-prev-phase" class="nav-step-btn">&larr; Vorige</button>
+        <button type="button" id="btn-next-phase" class="nav-step-btn nav-step-primary">Volgende &rarr;</button>
+      </div>
+    </aside>
+
+    <!-- Zwevende knop om linkerpaneel weer te openen -->
+    <button type="button" id="btn-reopen-panel" class="glass-pill hidden" title="Uitlegpaneel openen (I)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+      <span>Uitleg</span>
+    </button>
+
+    <!-- Educatieve Hotspot Popup rechtsboven -->
+    <section id="hotspot-popup" class="glass-panel hidden" role="dialog" aria-modal="false" aria-labelledby="popup-title">
+      <div class="popup-header">
+        <div class="popup-title-wrap">
+          <span class="popup-dot" aria-hidden="true"></span>
+          <h3 id="popup-title">Hotspot</h3>
+        </div>
+        <button type="button" id="popup-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+      </div>
+      <div id="popup-location" class="popup-location"></div>
+      <p id="popup-text" class="popup-text"></p>
+      <div id="popup-details" class="popup-details"></div>
+      <div class="popup-footer">
+        <button type="button" id="popup-term-btn" class="glossary-jump-btn">Bekijk in begrippenlijst &rarr;</button>
+      </div>
+    </section>
+
+    <!-- Begrippenlijst Modal (filterbaar op onderbouw / bovenbouw & fase) -->
+    <div id="glossary-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-title">
+      <div class="glossary-dialog glass-panel">
+        <div class="glossary-header">
+          <div>
+            <span class="section-badge" id="glossary-count">Begrippenlijst &middot; 6 fasen</span>
+            <h2 id="glossary-title">Alle begrippen in Tsunami &amp; Fukushima 3D</h2>
+          </div>
+          <button type="button" id="glossary-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+        </div>
+        <div class="glossary-toolbar">
+          <div class="glossary-search-row">
+            <input id="glossary-search" class="glossary-search" type="search" placeholder="Zoek op begrip, proces of uitleg..." aria-label="Zoek een begrip" />
+            <div id="glossary-level-filters" class="glossary-level-filters" role="group" aria-label="Filter op leerniveau">
+              <span class="glossary-filter-label">Niveau</span>
+              <button type="button" class="glossary-level-btn is-active" data-level="all">Alle</button>
+              <button type="button" class="glossary-level-btn" data-level="onderbouw">Onderbouw</button>
+              <button type="button" class="glossary-level-btn" data-level="bovenbouw">Bovenbouw</button>
+            </div>
+          </div>
+          <div id="glossary-filters" class="glossary-filters" role="tablist" aria-label="Filter op fase"></div>
+        </div>
+        <div id="glossary-list" class="glossary-list"></div>
+      </div>
+    </div>
+
+    <!-- Samenvatting Modal (Procesketen van zeebeving tot Fukushima) -->
+    <div id="summary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+      <div class="modal-dialog summary-dialog glass-panel">
+        <div class="modal-header">
+          <div>
+            <span class="section-badge">11 maart 2011 &middot; Procesketen</span>
+            <h2 id="summary-title">Van zeebeving tot tsunami en Fukushima</h2>
+          </div>
+          <button type="button" id="summary-close" class="mini-btn" aria-label="Sluiten">&times;</button>
+        </div>
+
+        <div class="summary-body">
+          <div class="zones-compare-list" id="summary-steps"></div>
+          <div class="summary-text-card">
+            <span class="legend-title">SAMENVATTING</span>
+            <p id="summary-text" class="summary-paragraph"></p>
+          </div>
+        </div>
+
+        <div class="summary-footer">
+          <button type="button" id="btn-summary-play" class="nav-step-btn">Speel hele ramp af</button>
+          <button type="button" id="btn-summary-continue" class="nav-step-btn nav-step-primary">Verder verkennen in 3D</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Onderste camerabalk -->
+    <div id="camera-bar" class="glass-panel" aria-label="Camerastandpunten en navigatie">
+      <div class="cam-group">
+        <span class="cam-group-label">Standpunt</span>
+        <button type="button" class="cam-btn active" data-preset="overzicht" title="Volledig overzicht (1)">Overzicht</button>
+        <button type="button" class="cam-btn" data-preset="subductie" title="Subductiezone &amp; hypocentrum (2)">Zeebeving</button>
+        <button type="button" class="cam-btn" data-preset="openzee" title="Open oceaan &amp; golfsnelheid (3)">Open zee</button>
+        <button type="button" class="cam-btn" data-preset="kusthaven" title="Haven, boten &amp; puinstroom (4)">Haven &amp; Puin</button>
+        <button type="button" class="cam-btn" data-preset="fukushima" title="Kerncentrale Fukushima Daiichi (5)">Fukushima</button>
+        <button type="button" class="cam-btn" data-preset="preventie" title="Japanse tsunamipreventie &amp; meervoudige kustverdediging (6)">Preventie</button>
+        <button type="button" class="cam-btn" data-preset="doorsnede" title="Geologische dwarsdoorsnede (7)">Doorsnede</button>
+      </div>
+      <div class="cam-divider"></div>
+      <div class="cam-group">
+        <button type="button" id="btn-bar-seawall" class="cam-btn" aria-pressed="false" title="Schakel tussen 2011 (5,7 m) en het Japanse preventiepakket na 2011 (K)">Preventiepakket</button>
+        <button type="button" id="btn-fly-mode" class="cam-btn" title="Vrij vliegen in/uit (F — bestuur met muis en WASD/Q/E)">Vliegen</button>
+      </div>
+      <div class="cam-divider"></div>
+      <div class="cam-group cam-zoom-group">
+        <button type="button" id="btn-zoom-in" class="mini-btn" aria-label="Inzoomen" title="Inzoomen">+</button>
+        <button type="button" id="btn-zoom-out" class="mini-btn" aria-label="Uitzoomen" title="Uitzoomen">&minus;</button>
+      </div>
+    </div>
+
+    <!-- Subtiele bedieningstip -->
+    <div id="controls-hint" class="glass-pill">
+      <span id="controls-hint-text">Sleep om te draaien &bull; Scroll om te zoomen &bull; Rechtermuisknop om te pannen &bull; Spatie = Afspelen</span>
+    </div>
+
+    <!-- Laadscherm -->
+    <div id="loading-overlay" role="status" aria-live="polite">
+      <div class="loader-card">
+        <div class="loader-spinner" aria-hidden="true"></div>
+        <h2>Tsunami &amp; Fukushima 3D opbouwen...</h2>
+        <p>Japantrog, subductieplaat, vissershaven, schepen, puinstroom en kerncentrale Fukushima Daiichi worden geladen.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js r147 UMD met multi-CDN fallback -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script>
+    (function () {
+      if (window.THREE) return;
+      var urls = [
+        'https://unpkg.com/three@0.147.0/build/three.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/three.js/r147/three.min.js'
+      ];
+      window.__waitForThree = true;
+      function tryNext(idx) {
+        if (window.THREE) {
+          if (typeof window.initTsunamiApp === 'function') window.initTsunamiApp();
+          return;
+        }
+        if (idx >= urls.length) {
+          var box = document.querySelector('#loading-overlay .loader-card');
+          if (box) {
+            box.innerHTML =
+              '<h2>3D-bibliotheek kon niet laden</h2>' +
+              '<p>Controleer je internetverbinding of herlaad de pagina (Ctrl+F5).</p>';
+          }
+          return;
+        }
+        var s = document.createElement('script');
+        s.src = urls[idx];
+        s.onload = function () {
+          if (typeof window.initTsunamiApp === 'function') window.initTsunamiApp();
+        };
+        s.onerror = function () { tryNext(idx + 1); };
+        document.head.appendChild(s);
+      }
+      tryNext(0);
+    })();
+  </script>
+
+  <!-- Modulaire 3D-simulatiebestanden -->
+  <script src="js/noise.js?v=20261223b"></script>
+  <script src="js/data.js?v=20261223c"></script>
+  <script src="js/textures.js?v=20261223b"></script>
+  <script src="js/terrain.js?v=20261223b"></script>
+  <script src="js/ocean.js?v=20261223b"></script>
+  <script src="js/fukushima.js?v=20261223b"></script>
+  <script src="js/coast.js?v=20261223b"></script>
+  <script src="js/debris.js?v=20261223b"></script>
+  <script src="js/camera.js?v=20261223b"></script>
+  <script src="js/hotspots.js?v=20261223c"></script>
+  <script src="../js/shared/draw3d.js?v=20261223d"></script>
+  <script src="js/app.js?v=20261223c"></script>
+</body>
+</html>

@@ -325,7 +325,7 @@ window.GlacierSim = window.GlacierSim || {};
             getPos: () => {
               const z = 12;
               const cx = T.valleyCenterX(z);
-              const x = cx + 14.5;
+              const x = cx + 15.8;
               return { x, y: T.getTerrainHeight(x, z, 1.0) + 4.8, z };
             }
           },

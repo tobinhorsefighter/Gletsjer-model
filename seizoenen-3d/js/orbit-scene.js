@@ -736,7 +736,10 @@ window.SEIZOENEN_ORBIT_SCENE = (function () {
       setState: setState,
       resetCamera: function () { resetCamera(false); },
       resize: resize,
-      render: render
+      render: render,
+      getThreeContext: function () {
+        return { scene: scene, camera: camera, renderer: renderer, canvas: canvas };
+      }
     };
   }
 

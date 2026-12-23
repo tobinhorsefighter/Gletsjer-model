@@ -79,6 +79,28 @@ window.GeoSceneEngine = (function () {
 
       this._bindEvents();
 
+      // 3D-tekentool voor ingebouwde modellen (Platentektoniek, Klimaatzones, enz.)
+      this.draw3d = null;
+      if (window.GeoDraw3D) {
+        const viewerEl = document.getElementById('model-viewer-view');
+        const workspaceEl = viewerEl ? viewerEl.querySelector('.viewer-workspace') : null;
+        this.draw3d = window.GeoDraw3D.create({
+          scene: this.scene,
+          camera: this.camera,
+          canvas: this.canvas,
+          renderer: this.renderer,
+          toggleBtn: document.getElementById('btn-viewer-draw-3d'),
+          activeClass: 'is-active',
+          uiContainer: document.getElementById('viewer-stage') || document.body,
+          fallbackDistance: 9.5,
+          isEnabled: () => !!(
+            viewerEl &&
+            !viewerEl.classList.contains('is-hidden') &&
+            (!workspaceEl || !workspaceEl.classList.contains('is-hidden'))
+          )
+        });
+      }
+
       // Loop
       this.clock = new THREE.Clock();
       this.rafId = null;
@@ -226,6 +248,10 @@ window.GeoSceneEngine = (function () {
 
     loadModel(modelData) {
       this._clearCurrentModel();
+      if (this.draw3d) {
+        this.draw3d.setActive(false);
+        this.draw3d.clearAll();
+      }
 
       if (window.GeoModelsBuilder && typeof window.GeoModelsBuilder.build === 'function') {
         this.activeController = window.GeoModelsBuilder.build(modelData.id, this.modelRoot);
@@ -355,6 +381,14 @@ window.GeoSceneEngine = (function () {
         startTarget: this.target.clone(),
         endTarget: new THREE.Vector3(targetArr[0], targetArr[1], targetArr[2])
       };
+    }
+
+    setDrawActive(enabled) {
+      if (this.draw3d) this.draw3d.setActive(enabled);
+    }
+
+    clearDrawings() {
+      if (this.draw3d) this.draw3d.clearAll();
     }
 
     resetView() {

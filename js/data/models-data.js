@@ -7,7 +7,7 @@ window.GEO_ATLAS_DATA = {
     {
       id: 'all',
       name: 'Wereldwijd overzicht',
-      subtitle: 'Alle tien interactieve 3D-modellen',
+      subtitle: 'Alle elf interactieve 3D-modellen',
       viewBox: [0, 0, 1000, 500],
       description: 'Selecteer een continent op de kaart om direct naar de bijbehorende geologische en klimatologische 3D-modellen in te zoomen.'
     },
@@ -72,8 +72,8 @@ window.GEO_ATLAS_DATA = {
       mapPin: { x: 282, y: 318, label: 'Peru-Chilitrog' },
       previewImage: 'assets/previews/subductiezones.jpg',
       cardLayout: 'standard',
-      directSimUrl: 'subduction-zone-3d/index.html?v=20261208a',
-      externalAppUrl: 'subduction-zone-3d/index.html?v=20261208a',
+      directSimUrl: 'subduction-zone-3d/index.html?v=20261223d',
+      externalAppUrl: 'subduction-zone-3d/index.html?v=20261223d',
       externalAppLabel: 'Open in nieuw tabblad',
       overview: [
         'Wanneer een oceanische plaat met een hoge soortelijke massa (basalt) botst op een lichtere continentale plaat (graniet), duikt de oceanische plaat de aardmantel in. Dit proces heet subductie en vindt plaats met een snelheid van enkele centimeters per jaar.',
@@ -260,8 +260,8 @@ window.GEO_ATLAS_DATA = {
       mapPin: { x: 842, y: 175, label: 'De Aso / Mount Fuji' },
       previewImage: 'assets/previews/vulkanen.jpg',
       cardLayout: 'standard',
-      directSimUrl: 'vulkanen-3d/index.html?v=20261221a',
-      externalAppUrl: 'vulkanen-3d/index.html?v=20261221a',
+      directSimUrl: 'vulkanen-3d/index.html?v=20261223d',
+      externalAppUrl: 'vulkanen-3d/index.html?v=20261223d',
       externalAppLabel: 'Open in nieuw tabblad',
       overview: [
         'Een stratovulkaan (of samengestelde vulkaan) ontstaat meestal boven subductiezones. De kegelvormige berg wordt in duizenden jaren opgebouwd uit afwisselende lagen gestolde, stroperige lava en vulkanische as (tefra).',
@@ -634,8 +634,8 @@ window.GEO_ATLAS_DATA = {
       mapPin: { x: 484, y: 112, label: 'Rijn · Alpen–Noordzee', dx: -8, dy: -5, anchor: 'end' },
       previewImage: 'assets/previews/riviersystemen.jpg',
       cardLayout: 'standard',
-      directSimUrl: 'rivier-stroomgebied-3d/index.html?v=20261221a',
-      externalAppUrl: 'rivier-stroomgebied-3d/index.html?v=20261221a',
+      directSimUrl: 'rivier-stroomgebied-3d/index.html?v=20261223d',
+      externalAppUrl: 'rivier-stroomgebied-3d/index.html?v=20261223d',
       externalAppLabel: 'Open in nieuw tabblad',
       overview: [
         'Een rivier is een dynamisch transportsysteem van water en verweringsmateriaal dat onder invloed van de zwaartekracht van hoog naar laag stroomt. Het evenwicht tussen erosie, transport en sedimentatie verandert voortdurend langs de rivierloop.',
@@ -705,8 +705,8 @@ window.GEO_ATLAS_DATA = {
       mapPin: { x: 506, y: 136, label: 'Alpen · Aletsch', dx: -8, dy: 12, anchor: 'end' },
       previewImage: 'assets/previews/gletsjers.jpg',
       cardLayout: 'standard',
-      directSimUrl: 'gletsjer-simulatie-3d/index.html',
-      externalAppUrl: 'gletsjer-simulatie-3d/index.html',
+      directSimUrl: 'gletsjer-simulatie-3d/index.html?v=20261223d',
+      externalAppUrl: 'gletsjer-simulatie-3d/index.html?v=20261223d',
       externalAppLabel: 'Open in nieuw tabblad',
       overview: [
         'Boven de sneeuwgrens in het hooggebergte blijft sneeuw ook in de zomer liggen. Onder het gewicht van nieuwe sneeuwlagen wordt lucht uitgeperst: via korrelige firn ontstaat na tientallen jaren blauwachtig, plastisch vervormbaar gletsjerijs.',
@@ -1103,8 +1103,8 @@ window.GEO_ATLAS_DATA = {
       mapPin: { x: 500, y: 112, label: 'Étretat / Klifkust' },
       previewImage: 'assets/previews/klifkust.jpg',
       cardLayout: 'standard',
-      directSimUrl: 'afbraakkust-3d/index.html?v=20261210a',
-      externalAppUrl: 'afbraakkust-3d/index.html?v=20261210a',
+      directSimUrl: 'afbraakkust-3d/index.html?v=20261223d',
+      externalAppUrl: 'afbraakkust-3d/index.html?v=20261223d',
       externalAppLabel: 'Open in nieuw tabblad',
       overview: [
         'Kustlandschappen worden voortdurend gevormd door de wisselwerking tussen afbraak (mariene erosie) en opbouw (sedimentatie). Langs steile rotskusten slaan golven met grote kracht tegen de voet van het gesteente, waardoor een brandingsnis ontstaat en de bovenliggende klif geleidelijk instort.',
@@ -1291,8 +1291,8 @@ window.GEO_ATLAS_DATA = {
       mapPin: { x: 494, y: 126, label: 'La Dune du Pilat' },
       previewImage: 'assets/previews/aanslibbingskust.jpg',
       cardLayout: 'standard',
-      directSimUrl: 'aanslibbingskust-3d/index.html?v=20261221c',
-      externalAppUrl: 'aanslibbingskust-3d/index.html?v=20261221c',
+      directSimUrl: 'aanslibbingskust-3d/index.html?v=20261223d',
+      externalAppUrl: 'aanslibbingskust-3d/index.html?v=20261223d',
       externalAppLabel: 'Open in nieuw tabblad',
       overview: [
         'Een aanslibbingskust ontstaat wanneer rivieren en zeestromingen meer sediment aanvoeren en afzetten dan golven kunnen wegslijten. Hierdoor groeit het strand geleidelijk zeewaarts en ontstaat een brede, zandige kustzone.',
@@ -1350,8 +1350,8 @@ window.GEO_ATLAS_DATA = {
       mapPin: { x: 716, y: 196, label: 'India / ITCZ & Moesson' },
       previewImage: 'assets/previews/moesson-itcz.jpg',
       cardLayout: 'standard',
-      directSimUrl: 'moesson-itcz-3d/index.html?v=20261216a',
-      externalAppUrl: 'moesson-itcz-3d/index.html?v=20261216a',
+      directSimUrl: 'moesson-itcz-3d/index.html?v=20261223d',
+      externalAppUrl: 'moesson-itcz-3d/index.html?v=20261223d',
       externalAppLabel: 'Open in nieuw tabblad',
       overview: [
         'Rond de evenaar stijgt warme, vochtige lucht op in de Intertropische Convergentiezone (ITCZ), wat zorgt voor een lagedrukgordel met zware tropische neerslag. Rond 30° NB en ZB daalt deze lucht via de Hadleycel droog weer neer in subtropische hogedrukgebieden.',
@@ -1409,8 +1409,8 @@ window.GEO_ATLAS_DATA = {
       mapPin: { x: 525, y: 74, label: 'Noordpoolcirkel / Seizoenen' },
       previewImage: 'assets/previews/seizoenen.jpg',
       cardLayout: 'standard',
-      directSimUrl: 'seizoenen-3d/index.html?v=20261221a',
-      externalAppUrl: 'seizoenen-3d/index.html?v=20261221a',
+      directSimUrl: 'seizoenen-3d/index.html?v=20261223d',
+      externalAppUrl: 'seizoenen-3d/index.html?v=20261223d',
       externalAppLabel: 'Open in nieuw tabblad',
       overview: [
         'De aarde draait in een jaar om de zon terwijl de aardas vast 23,5° scheef staat. Daardoor schuift de loodrechte zonnestand heen en weer tussen de Kreeftskeerkring (21 juni) en de Steenbokskeerkring (21 december).',
@@ -1446,6 +1446,64 @@ window.GEO_ATLAS_DATA = {
           term: 'Middernachtzon & poolnacht',
           level: 'onderbouw',
           def: 'Boven de poolcirkels (66,5°) blijft de zon in de zomer 24 uur boven de horizon en in de winter 24 uur eronder.',
+          focusLocationId: ''
+        }
+      ],
+      locations: [],
+      timeline: []
+    },
+
+    {
+      id: 'tsunami',
+      plate: 'Plaat 11',
+      title: 'Tsunami & Fukushima',
+      subtitle: 'Zeebeving (M 9,1), puinstroom, Fukushima & Japanse preventie',
+      shortDesc: 'Volg hoe een zeebeving langs de Japantrog een tsunami met boten en puin aan land spoelt, hoe Fukushima Daiichi overstroomde en hoe Japan zich met meervoudige tsunamipreventie beschermt.',
+      difficulty: 'Onderbouw',
+      theme: 'Endogene krachten',
+      region: 'Oost-Japan · Tōhoku & Fukushima',
+      coordinates: '37°25′N 141°02′O',
+      scale: '1 : 500.000',
+      continents: ['azie', 'oceanie'],
+      mapPin: { x: 858, y: 162, label: 'Fukushima / Japantrog', dx: 8, dy: -6, anchor: 'start' },
+      cardLayout: 'standard',
+      directSimUrl: 'tsunami-3d/index.html?v=20261223b',
+      externalAppUrl: 'tsunami-3d/index.html?v=20261223b',
+      externalAppLabel: 'Open in nieuw tabblad',
+      overview: [
+        'Voor de oostkust van Japan duikt de Pacifische plaat onder de continentale plaat van Honshu. Op 11 maart 2011 schoot het vastzittende breukvlak plotseling meters omhoog (M 9,1), waardoor de hele vier kilometer diepe waterkolom werd opgetild.',
+        'Op open oceaan raast de golf met 800 km/u maar blijft hij minder dan een meter hoog. Bij de ondiepe kust remt het water af, stuwt op tot 14–15 meter, sleurt vissersboten, schepen en containers het kustdorp in en overspoelt de 5,7 meter hoge zeewering en noodgeneratoren van Fukushima Daiichi.'
+      ],
+      caseStudy: 'De Grote Oost-Japanse Ramp (11 maart 2011) bij Sendai en Fukushima Daiichi — inclusief uitgebreide vergelijking met het Japanse preventiepakket (DART-boeien & J-Alert, 15 m zeewering, kustbos, evacuatietorens en hooggelegen noodgeneratoren).',
+      learningGoals: [
+        'Uitleggen hoe subductie en een verticale verschuiving van de zeebodem een tsunami veroorzaken.',
+        'Verklaren waarom een tsunami op open zee laag en razendsnel is, maar bij de kust afremt en metershoog opstuwt.',
+        'Beschrijven hoe meegesleurd puin (boten, containers, wrakhout) en de kettingreactie bij Fukushima Daiichi tot grote schade leidden.',
+        'Harde en zachte Japanse tsunamipreventie (DART-boeien, J-Alert, zeeweringen, kustbossen, evacuatietorens, ruimtelijke ordening) herkennen en vergelijken.'
+      ],
+      glossary: [
+        {
+          term: 'Zeebeving',
+          level: 'onderbouw',
+          def: 'Een aardbeving op de zeebodem. Alleen bij een verticale verplaatsing van de zeebodem ontstaat een grote tsunami.',
+          focusLocationId: ''
+        },
+        {
+          term: 'Opstuwing (shoaling)',
+          level: 'bovenbouw',
+          def: 'Het afremmen en metershoog opstapelen van een tsunamigolf zodra het water bij de kust ondiep wordt.',
+          focusLocationId: ''
+        },
+        {
+          term: 'Puinstroom (debris flow)',
+          level: 'onderbouw',
+          def: 'Donker, kolkend tsunamiewater gevuld met meegesleurde boten, zeecontainers, voertuigen en wrakhout.',
+          focusLocationId: ''
+        },
+        {
+          term: 'Kernsmelting (meltdown)',
+          level: 'onderbouw',
+          def: 'Oververhitting en smelten van kernbrandstof doordat de koeling van een reactor uitvalt, zoals in Fukushima Daiichi.',
           focusLocationId: ''
         }
       ],

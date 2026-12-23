@@ -1,0 +1,222 @@
+/* ==========================================================================
+   GeoAtlas 3D — Gedeelde 3D-Tekentool UI (Editorial Museum Theme)
+   ========================================================================== */
+
+body.geo-draw-active canvas {
+  cursor: crosshair !important;
+  touch-action: none;
+}
+
+body.geo-draw-active.geo-draw-eraser canvas {
+  cursor: cell !important;
+}
+
+body.geo-draw-active #hotspots-layer,
+body.geo-draw-active #labels-layer,
+body.geo-draw-active #viewer-hotspots-layer,
+body.geo-draw-active #orbit-labels-layer,
+body.geo-draw-active #zone-banners-layer {
+  pointer-events: none !important;
+}
+
+/* Zwevende tekenbalk rechtsboven onder de top-bar */
+.geo-draw-bar {
+  position: fixed;
+  top: 64px;
+  right: 16px;
+  z-index: 48;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: calc(100vw - 32px);
+  padding: 7px 11px;
+  background: rgba(250, 249, 245, 0.95);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(18, 38, 52, 0.22);
+  border-radius: 6px;
+  box-shadow: 0 6px 22px rgba(18, 38, 52, 0.14);
+  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #122634;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.geo-draw-bar.is-embedded {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  max-width: calc(100% - 24px);
+}
+
+.geo-draw-bar.is-hidden {
+  opacity: 0;
+  transform: translateY(-8px);
+  pointer-events: none;
+}
+
+.geo-draw-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.geo-draw-sep {
+  width: 1px;
+  height: 22px;
+  background: rgba(18, 38, 52, 0.14);
+  margin: 0 2px;
+}
+
+.geo-draw-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(18, 38, 52, 0.16);
+  background: #F6F4EE;
+  color: #122634;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.geo-draw-tool-btn:hover {
+  border-color: rgba(18, 38, 52, 0.34);
+  background: #ECE8DD;
+}
+
+.geo-draw-tool-btn.is-active {
+  background: #214037;
+  border-color: #214037;
+  color: #FAF9F5;
+}
+
+.geo-draw-tool-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.geo-draw-tool-btn.is-danger:hover:not(:disabled) {
+  background: #F9E7E5;
+  border-color: rgba(180, 48, 34, 0.45);
+  color: #9A2B1F;
+}
+
+.geo-draw-tool-btn.is-done {
+  background: #122634;
+  border-color: #122634;
+  color: #FAF9F5;
+}
+
+.geo-draw-tool-btn.is-done:hover {
+  background: #214037;
+  border-color: #214037;
+}
+
+/* Kleurbolletjes */
+.geo-draw-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(18, 38, 52, 0.22);
+  padding: 0;
+  cursor: pointer;
+  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+}
+
+.geo-draw-swatch:hover {
+  transform: scale(1.1);
+}
+
+.geo-draw-swatch.is-active {
+  border-color: #122634;
+  box-shadow: 0 0 0 2px #FAF9F5, 0 0 0 4px #214037;
+  transform: scale(1.06);
+}
+
+/* Lijndikte-knopjes */
+.geo-draw-size-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  border: 1px solid rgba(18, 38, 52, 0.16);
+  background: #F6F4EE;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.geo-draw-size-btn:hover {
+  background: #ECE8DD;
+}
+
+.geo-draw-size-btn.is-active {
+  background: #214037;
+  border-color: #214037;
+}
+
+.geo-draw-size-dot {
+  border-radius: 50%;
+  background: #122634;
+  display: block;
+}
+
+.geo-draw-size-btn.is-active .geo-draw-size-dot {
+  background: #FAF9F5;
+}
+
+.geo-draw-count {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  color: #5F666C;
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Status-banner onderaan tijdens tekenen */
+.geo-draw-banner {
+  position: fixed;
+  top: 112px;
+  right: 16px;
+  z-index: 47;
+  padding: 5px 11px;
+  border-radius: 4px;
+  background: rgba(33, 64, 55, 0.92);
+  color: #FAF9F5;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.71rem;
+  letter-spacing: 0.01em;
+  box-shadow: 0 4px 14px rgba(18, 38, 52, 0.16);
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+
+.geo-draw-banner.is-embedded {
+  position: absolute;
+  top: 60px;
+  right: 12px;
+}
+
+.geo-draw-banner.is-hidden {
+  opacity: 0;
+}
+
+@media (max-width: 780px) {
+  .geo-draw-bar {
+    top: 58px;
+    left: 10px;
+    right: 10px;
+    justify-content: center;
+  }
+
+  .geo-draw-banner {
+    display: none;
+  }
+}

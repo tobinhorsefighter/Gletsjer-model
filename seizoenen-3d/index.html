@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css?v=20261221a" />
+  <link rel="stylesheet" href="../js/shared/draw3d.css?v=20261223d" />
 </head>
 <body>
   <div id="app-shell">
@@ -68,6 +69,11 @@
         <button type="button" id="btn-scroll-explain" class="icon-btn" title="Ga naar de toelichting en leerdoelen">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
           <span>Uitleg</span>
+        </button>
+
+        <button type="button" id="btn-draw-3d" class="icon-btn" aria-pressed="false" title="In 3D op het aardbaan-/hemelbolmodel tekenen (T)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <span>Tekenen</span>
         </button>
 
         <a href="../index.html#hoofdstukken" id="btn-back-overview" class="icon-btn icon-btn-subtle" title="Terug naar het overzicht op meneersijs.nl">
@@ -420,6 +426,7 @@
   <script src="js/orbit-scene.js?v=20261221a"></script>
   <script src="js/earth-scene.js?v=20261221a"></script>
   <script src="js/surface-canvas.js?v=20261221a"></script>
-  <script src="js/app.js?v=20261221a"></script>
+  <script src="../js/shared/draw3d.js?v=20261223d"></script>
+  <script src="js/app.js?v=20261223d"></script>
 </body>
 </html>

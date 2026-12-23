@@ -227,6 +227,17 @@
         : 'Sleep om te draaien • Scroll om te zoomen • Rechtermuisknop om te pannen • WASD om te vliegen';
     };
 
+    if (window.GeoDraw3D) {
+      window.GeoDraw3D.create({
+        scene: scene,
+        camera: camera,
+        canvas: dom.canvas,
+        renderer: renderer,
+        toggleBtn: document.getElementById('btn-draw-3d'),
+        fallbackDistance: 165
+      });
+    }
+
     // =========================================================================
     // 4. Bovenste Onderdeeltabs (#section-nav) & Statische UI
     // =========================================================================

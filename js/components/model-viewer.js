@@ -215,6 +215,9 @@ window.GeoModelViewer = (function () {
 
   function close() {
     if (!viewerEl) return;
+    if (engine && typeof engine.setDrawActive === 'function') {
+      engine.setDrawActive(false);
+    }
     viewerEl.classList.add('is-hidden');
     document.body.classList.remove('viewer-open');
     if (embedFrameEl) embedFrameEl.src = 'about:blank';

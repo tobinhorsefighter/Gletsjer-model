@@ -9,7 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=20261221e" />
+  <link rel="stylesheet" href="css/styles.css?v=20261223a" />
+  <link rel="stylesheet" href="js/shared/draw3d.css?v=20261223d" />
 </head>
 <body>
   <!-- =====================================================================
@@ -302,6 +303,7 @@
           <button type="button" class="viewer-tool-btn is-active" id="toggle-hotspots" aria-pressed="true">Locaties</button>
           <button type="button" class="viewer-tool-btn is-active" id="toggle-processes" aria-pressed="true">Processen</button>
           <button type="button" class="viewer-tool-btn is-active" id="toggle-water" aria-pressed="true">Water</button>
+          <button type="button" class="viewer-tool-btn" id="btn-viewer-draw-3d" aria-pressed="false" title="In 3D op het model tekenen (T)">Tekenen</button>
           <button type="button" class="viewer-tool-btn" id="btn-reset-camera">Reset zicht</button>
         </div>
         <a href="#" class="btn-external-sim is-hidden" id="btn-external-sim" target="_blank" rel="noopener">
@@ -386,15 +388,16 @@
           onerror="this.onerror=null;this.src='https://unpkg.com/three@0.147.0/build/three.min.js';"></script>
 
   <!-- Applicatiemodules -->
-  <script src="js/data/models-data.js?v=20261221a"></script>
+  <script src="js/data/models-data.js?v=20261223d"></script>
   <script src="js/data/de-geo-curriculum.js?v=20261221a"></script>
   <script src="js/data/world-geo.js"></script>
-  <script src="js/three/scene-engine.js"></script>
+  <script src="js/shared/draw3d.js?v=20261223d"></script>
+  <script src="js/three/scene-engine.js?v=20261223d"></script>
   <script src="js/three/models-builder.js?v=20261210a"></script>
   <script src="js/components/hero-relief.js"></script>
-  <script src="js/components/world-map.js?v=20261221b"></script>
+  <script src="js/components/world-map.js?v=20261223a"></script>
   <script src="js/components/gallery.js?v=20261217d"></script>
-  <script src="js/components/model-viewer.js?v=20261217a"></script>
+  <script src="js/components/model-viewer.js?v=20261223d"></script>
   <script src="js/app.js?v=20261217a"></script>
 <script data-goatcounter="https://tcsijs.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>

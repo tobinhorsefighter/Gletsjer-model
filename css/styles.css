@@ -5646,6 +5646,255 @@ img {
   border-color: rgba(91, 70, 130, 0.35);
 }
 
+/* ==========================================================================
+   Zeestromen op aarde & 5 Subtropische Gyres (Bosatlas-stijl)
+   ========================================================================== */
+.world-svg.has-currents-active .bosatlas-ocean-label {
+  opacity: 0.2;
+  transition: opacity 200ms ease;
+}
+
+.ocean-current-item,
+.gyre-group {
+  transition: opacity 220ms ease;
+}
+
+.current-halo {
+  fill: none;
+  stroke: rgba(250, 249, 245, 0.86);
+  stroke-width: calc(3.7px * var(--map-zoom-scale, 1));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.current-stroke {
+  fill: none;
+  stroke-width: calc(1.95px * var(--map-zoom-scale, 1));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ocean-current-item.temp-warm .current-stroke {
+  stroke: #C8432E;
+}
+
+.ocean-current-item.temp-cold .current-stroke {
+  stroke: #1762A6;
+}
+
+.current-flow {
+  fill: none;
+  stroke: rgba(250, 249, 245, 0.56);
+  stroke-width: calc(0.85px * var(--map-zoom-scale, 1));
+  stroke-linecap: round;
+  stroke-dasharray: 4.5 11.5;
+  animation: currentFlowDash 3.6s linear infinite;
+}
+
+@keyframes currentFlowDash {
+  from {
+    stroke-dashoffset: 16;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.current-arrow-scale {
+  transform: scale(var(--map-zoom-scale, 1));
+}
+
+.current-arrowhead {
+  paint-order: stroke;
+  stroke: rgba(250, 249, 245, 0.94);
+  stroke-width: 1.05;
+  stroke-linejoin: round;
+}
+
+.ocean-current-item.temp-warm .current-arrowhead {
+  fill: #B83521;
+}
+
+.ocean-current-item.temp-cold .current-arrowhead {
+  fill: #12518B;
+}
+
+.current-label {
+  font-family: var(--font-sans);
+  font-style: italic;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: rgba(250, 249, 245, 0.94);
+  stroke-linejoin: round;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+.current-label.temp-warm {
+  fill: #8E2516;
+}
+
+.current-label.temp-cold {
+  fill: #0F4273;
+}
+
+.current-label.tier-1 {
+  font-size: calc(5.2px * var(--map-zoom-scale, 1));
+  stroke-width: calc(1.8px * var(--map-zoom-scale, 1));
+  opacity: 0.96;
+}
+
+.current-label.tier-2 {
+  font-size: calc(4.6px * var(--map-zoom-scale, 1));
+  stroke-width: calc(1.6px * var(--map-zoom-scale, 1));
+  opacity: 0;
+}
+
+.world-svg.zoom-tier-2 .current-label.tier-2 {
+  opacity: 0.94;
+}
+
+/* 5 Subtropische Gyres — uitgelichte kringstromen met draairichting (NH ↻ / ZH ↺) */
+.gyre-halo-fill {
+  stroke: none;
+  opacity: 0.78;
+  transition: opacity 220ms ease;
+}
+
+.gyre-inner-ring {
+  fill: none;
+  stroke: rgba(154, 102, 20, 0.34);
+  stroke-width: calc(0.85px * var(--map-zoom-scale, 1));
+  stroke-dasharray: 2.5 3.5;
+}
+
+.gyre-ring-halo {
+  fill: none;
+  stroke: rgba(250, 249, 245, 0.78);
+  stroke-width: calc(3.0px * var(--map-zoom-scale, 1));
+}
+
+.gyre-ring {
+  fill: none;
+  stroke: #B57A1A;
+  stroke-width: calc(1.45px * var(--map-zoom-scale, 1));
+  stroke-linecap: round;
+  stroke-dasharray: 7 5;
+}
+
+.gyre-group.dir-cw .gyre-ring {
+  animation: gyreSpinCw 4.2s linear infinite;
+}
+
+.gyre-group.dir-ccw .gyre-ring {
+  animation: gyreSpinCcw 4.2s linear infinite;
+}
+
+@keyframes gyreSpinCw {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+@keyframes gyreSpinCcw {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 12;
+  }
+}
+
+.gyre-ring-arrow {
+  fill: #9A6412;
+  paint-order: stroke;
+  stroke: rgba(250, 249, 245, 0.95);
+  stroke-width: 1.05;
+  stroke-linejoin: round;
+}
+
+.gyre-label-wrap {
+  transform: scale(var(--map-zoom-scale, 1));
+}
+
+.gyre-title {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  fill: #5C3A06;
+  font-size: 5.8px;
+  paint-order: stroke;
+  stroke: rgba(250, 249, 245, 0.95);
+  stroke-width: 2.2px;
+  stroke-linejoin: round;
+}
+
+.gyre-dir-label {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  fill: #7B4E0A;
+  font-size: 4.3px;
+  paint-order: stroke;
+  stroke: rgba(250, 249, 245, 0.95);
+  stroke-width: 1.7px;
+  stroke-linejoin: round;
+}
+
+/* Interactieve legenda-focus: Warme zeestroom / Koude zeestroom / Subtropische gyres */
+.world-svg.has-currents-focus-warm .ocean-current-item.temp-cold {
+  opacity: 0.14;
+}
+
+.world-svg.has-currents-focus-warm .gyre-group {
+  opacity: 0.28;
+}
+
+.world-svg.has-currents-focus-cold .ocean-current-item.temp-warm {
+  opacity: 0.14;
+}
+
+.world-svg.has-currents-focus-cold .gyre-group {
+  opacity: 0.28;
+}
+
+.world-svg.has-currents-focus-gyre .ocean-current-item.is-non-gyre {
+  opacity: 0.12;
+}
+
+.world-svg.has-currents-focus-gyre .ocean-current-item.is-gyre-member {
+  opacity: 0.88;
+}
+
+.world-svg.has-currents-focus-gyre .gyre-ring {
+  stroke: #8E5608;
+  stroke-width: calc(2.05px * var(--map-zoom-scale, 1));
+}
+
+.world-svg.has-currents-focus-gyre .gyre-halo-fill {
+  opacity: 1;
+}
+
+.wm-map-frame .climate-legend-grid.currents-legend-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.currents-swatch.type-gyre {
+  border-radius: 50%;
+  border: 2px dashed #7B4E0A;
+  background: rgba(198, 139, 44, 0.26) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .current-flow,
+  .gyre-group.dir-cw .gyre-ring,
+  .gyre-group.dir-ccw .gyre-ring {
+    animation: none;
+  }
+}
+
 @media (max-width: 1180px) {
   .wm-map-frame .climate-legend-grid.density-legend-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -5659,6 +5908,10 @@ img {
 
   .wm-map-frame .climate-legend-grid.density-legend-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wm-map-frame .climate-legend-grid.currents-legend-grid {
+    grid-template-columns: 1fr;
   }
 
   .wm-active-pills {

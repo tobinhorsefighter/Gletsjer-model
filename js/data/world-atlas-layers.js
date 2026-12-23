@@ -467,6 +467,346 @@ window.GEO_ATLAS_LAYERS = (function () {
     { name: 'GREAT DIVIDING RANGE', lon: 147.8, lat: -27.5, rot: -74, tier: 1 }
   ];
 
+  // ========================================================================
+  // Zeestromen op aarde & de 5 grote subtropische gyres (kringstromen)
+  // ========================================================================
+  const CURRENT_LEGEND_ITEMS = [
+    {
+      id: 'warm',
+      name: 'Warme zeestroom',
+      code: 'Evenaar → polen',
+      color: '#C8432E',
+      info: 'Warme zeestromen voeren warm tropisch water richting hogere breedten. Ze maken kustgebieden warmer en natter — de Golfstroom en Noord-Atlantische Drift zorgen bijvoorbeeld voor ons milde West-Europese zeeklimaat.'
+    },
+    {
+      id: 'cold',
+      name: 'Koude zeestroom',
+      code: 'Polen → evenaar',
+      color: '#1762A6',
+      info: 'Koude zeestromen voeren koud polair of opwellend diepzeewater richting de evenaar. Ze koelen kusten af en remmen neerslag, waardoor kustwoestijnen zoals de Atacama (Humboldtstroom) en Namib (Benguelastroom) ontstaan.'
+    },
+    {
+      id: 'gyre',
+      name: 'Subtropische gyre (5×)',
+      code: 'NH ↻ · ZH ↺',
+      color: '#C68B2C',
+      info: 'Een gyre is een gigantische kringstroom in een oceaanbekken, aangedreven door passaten, westenwinden en het Corioliseffect: met de klok mee (↻) op het noordelijk halfrond en tegen de klok in (↺) op het zuidelijk halfrond. In het rustige centrum hoopt drijvend plastic (plasticsoep) zich op.'
+    }
+  ];
+
+  const OCEAN_GYRES = [
+    {
+      id: 'na-gyre',
+      name: 'Noord-Atlantische Gyre',
+      lines: ['NOORD-ATLANTISCHE', 'GYRE'],
+      lon: -44,
+      lat: 28,
+      rx: 42,
+      ry: 24,
+      dir: 'cw',
+      dirLabel: '↻ met de klok mee (NH)'
+    },
+    {
+      id: 'sa-gyre',
+      name: 'Zuid-Atlantische Gyre',
+      lines: ['ZUID-ATLANTISCHE', 'GYRE'],
+      lon: -16,
+      lat: -24,
+      rx: 42,
+      ry: 24,
+      dir: 'ccw',
+      dirLabel: '↺ tegen de klok in (ZH)'
+    },
+    {
+      id: 'np-gyre',
+      name: 'Noord-Pacifische Gyre',
+      lines: ['NOORD-PACIFISCHE', 'GYRE'],
+      lon: -150,
+      lat: 28,
+      rx: 56,
+      ry: 24,
+      dir: 'cw',
+      dirLabel: '↻ met de klok mee (NH)'
+    },
+    {
+      id: 'sp-gyre',
+      name: 'Zuid-Pacifische Gyre',
+      lines: ['ZUID-PACIFISCHE', 'GYRE'],
+      lon: -124,
+      lat: -25,
+      rx: 56,
+      ry: 24,
+      dir: 'ccw',
+      dirLabel: '↺ tegen de klok in (ZH)'
+    },
+    {
+      id: 'in-gyre',
+      name: 'Indische Gyre',
+      lines: ['INDISCHE', 'GYRE'],
+      lon: 78,
+      lat: -26,
+      rx: 44,
+      ry: 22,
+      dir: 'ccw',
+      dirLabel: '↺ tegen de klok in (ZH)'
+    }
+  ];
+
+  // Alle grote oppervlaktezeestromen (vloeiende oceanische routes in [lon, lat], opgesplitst bij ±180°)
+  const OCEAN_CURRENTS = [
+    // --- NOORD-ATLANTISCHE GYRE (↻) + subpolaire takken ---
+    {
+      id: 'na-eq',
+      name: 'Noord-Equatoriale stroom',
+      temp: 'warm',
+      gyre: 'na-gyre',
+      pts: [[-23, 15], [-38, 14], [-55, 16], [-69, 21]],
+      label: { lon: -45, lat: 11.5, rot: -4, tier: 2 }
+    },
+    {
+      id: 'gulf-stream',
+      name: 'Golfstroom',
+      temp: 'warm',
+      gyre: 'na-gyre',
+      pts: [[-77, 25], [-74, 33], [-62, 39], [-44, 43]],
+      label: { lon: -63, lat: 37, rot: -24, tier: 1 }
+    },
+    {
+      id: 'na-drift',
+      name: 'Noord-Atlantische Drift',
+      temp: 'warm',
+      gyre: 'na-gyre',
+      pts: [[-44, 43], [-28, 49], [-12, 57], [4, 65]],
+      label: { lon: -24, lat: 53.5, rot: -26, tier: 1 }
+    },
+    {
+      id: 'canary',
+      name: 'Canarische stroom',
+      temp: 'cold',
+      gyre: 'na-gyre',
+      pts: [[-18, 41], [-18, 31], [-20, 22], [-23, 16]],
+      label: { lon: -21, lat: 29, rot: 80, tier: 1 }
+    },
+    {
+      id: 'labrador',
+      name: 'Labradorstroom',
+      temp: 'cold',
+      gyre: null,
+      pts: [[-56, 61], [-50, 52], [-53, 44]],
+      label: { lon: -50, lat: 54.5, rot: 62, tier: 2 }
+    },
+    {
+      id: 'east-greenland',
+      name: 'Oost-Groenlandstroom',
+      temp: 'cold',
+      gyre: null,
+      pts: [[-12, 73], [-28, 65], [-40, 59]],
+      label: { lon: -27, lat: 68, rot: -32, tier: 2 }
+    },
+
+    // --- ZUID-ATLANTISCHE GYRE (↺) ---
+    {
+      id: 'sa-eq',
+      name: 'Zuid-Equatoriale stroom',
+      temp: 'warm',
+      gyre: 'sa-gyre',
+      pts: [[5, -4], [-11, -5], [-25, -7], [-34, -10]],
+      label: { lon: -16, lat: -3, rot: 7, tier: 2 }
+    },
+    {
+      id: 'brazil',
+      name: 'Braziliëstroom',
+      temp: 'warm',
+      gyre: 'sa-gyre',
+      pts: [[-35, -13], [-38, -22], [-46, -32], [-51, -39]],
+      label: { lon: -42, lat: -27, rot: -55, tier: 1 }
+    },
+    {
+      id: 'sa-current',
+      name: 'Zuid-Atlantische stroom',
+      temp: 'cold',
+      gyre: 'sa-gyre',
+      pts: [[-44, -43], [-24, -44], [-4, -41], [10, -36]],
+      label: { lon: -18, lat: -46.5, rot: -6, tier: 2 }
+    },
+    {
+      id: 'benguela',
+      name: 'Benguelastroom',
+      temp: 'cold',
+      gyre: 'sa-gyre',
+      pts: [[12, -33], [9, -23], [7, -14], [5, -6]],
+      label: { lon: 6, lat: -21, rot: 78, tier: 1 }
+    },
+
+    // --- NOORD-PACIFISCHE GYRE (↻) + subpolaire takken ---
+    {
+      id: 'np-eq-e',
+      name: 'Noord-Equatoriale stroom',
+      temp: 'warm',
+      gyre: 'np-gyre',
+      pts: [[-114, 15], [-136, 14], [-158, 14], [-179, 14]],
+      label: { lon: -146, lat: 11, rot: 0, tier: 1 }
+    },
+    {
+      id: 'np-eq-w',
+      name: 'Noord-Equatoriale stroom',
+      temp: 'warm',
+      gyre: 'np-gyre',
+      pts: [[179, 14], [158, 14], [140, 16], [129, 20]],
+      label: { lon: 154, lat: 11.5, rot: -4, tier: 2 }
+    },
+    {
+      id: 'kuroshio',
+      name: 'Kuroshio',
+      temp: 'warm',
+      gyre: 'np-gyre',
+      pts: [[127, 22], [134, 30], [145, 36], [163, 39], [179, 41]],
+      label: { lon: 147, lat: 33.5, rot: -22, tier: 1 }
+    },
+    {
+      id: 'np-current',
+      name: 'Noord-Pacifische stroom',
+      temp: 'warm',
+      gyre: 'np-gyre',
+      pts: [[-179, 41], [-158, 42], [-139, 42], [-128, 39]],
+      label: { lon: -154, lat: 45, rot: 0, tier: 1 }
+    },
+    {
+      id: 'california',
+      name: 'Californiëstroom',
+      temp: 'cold',
+      gyre: 'np-gyre',
+      pts: [[-127, 38], [-123, 30], [-118, 22], [-114, 16]],
+      label: { lon: -124, lat: 27, rot: 62, tier: 1 }
+    },
+    {
+      id: 'oyashio',
+      name: 'Oyashio',
+      temp: 'cold',
+      gyre: null,
+      pts: [[164, 52], [155, 45], [146, 39]],
+      label: { lon: 158, lat: 49, rot: -38, tier: 2 }
+    },
+    {
+      id: 'alaska',
+      name: 'Alaskastroom',
+      temp: 'warm',
+      gyre: null,
+      pts: [[-134, 44], [-136, 52], [-148, 56]],
+      label: { lon: -140, lat: 53, rot: 26, tier: 2 }
+    },
+
+    // --- ZUID-PACIFISCHE GYRE (↺) ---
+    {
+      id: 'sp-eq-e',
+      name: 'Zuid-Equatoriale stroom',
+      temp: 'warm',
+      gyre: 'sp-gyre',
+      pts: [[-86, -4], [-114, -5], [-148, -7], [-179, -9]],
+      label: { lon: -128, lat: -3.5, rot: 4, tier: 1 }
+    },
+    {
+      id: 'sp-eq-w',
+      name: 'Zuid-Equatoriale stroom',
+      temp: 'warm',
+      gyre: 'sp-gyre',
+      pts: [[179, -9], [166, -12], [156, -18]],
+      label: { lon: 168, lat: -10, rot: 14, tier: 2 }
+    },
+    {
+      id: 'east-aus',
+      name: 'Oost-Australische stroom',
+      temp: 'warm',
+      gyre: 'sp-gyre',
+      pts: [[155, -20], [156, -29], [154, -37], [162, -42]],
+      label: { lon: 160, lat: -29, rot: 82, tier: 1 }
+    },
+    {
+      id: 'sp-current-w',
+      name: 'Zuid-Pacifische stroom',
+      temp: 'cold',
+      gyre: 'sp-gyre',
+      pts: [[164, -44], [179, -45]],
+      label: null
+    },
+    {
+      id: 'sp-current-e',
+      name: 'Zuid-Pacifische stroom',
+      temp: 'cold',
+      gyre: 'sp-gyre',
+      pts: [[-179, -45], [-144, -46], [-110, -45], [-82, -41]],
+      label: { lon: -130, lat: -48.5, rot: -2, tier: 2 }
+    },
+    {
+      id: 'humboldt',
+      name: 'Humboldtstroom (Peru)',
+      temp: 'cold',
+      gyre: 'sp-gyre',
+      pts: [[-78, -38], [-76, -26], [-80, -15], [-85, -6]],
+      label: { lon: -81, lat: -24, rot: 78, tier: 1 }
+    },
+
+    // --- INDISCHE GYRE (↺) ---
+    {
+      id: 'in-eq',
+      name: 'Zuid-Equatoriale stroom',
+      temp: 'warm',
+      gyre: 'in-gyre',
+      pts: [[104, -12], [86, -12], [68, -12], [53, -14]],
+      label: { lon: 78, lat: -9.5, rot: 0, tier: 2 }
+    },
+    {
+      id: 'agulhas',
+      name: 'Agulhasstroom',
+      temp: 'warm',
+      gyre: 'in-gyre',
+      pts: [[42, -16], [39, -24], [33, -32], [22, -37]],
+      label: { lon: 36, lat: -29, rot: -52, tier: 1 }
+    },
+    {
+      id: 'in-south',
+      name: 'Zuid-Indische stroom',
+      temp: 'cold',
+      gyre: 'in-gyre',
+      pts: [[28, -41], [54, -42], [82, -41], [104, -37]],
+      label: { lon: 68, lat: -44, rot: -3, tier: 2 }
+    },
+    {
+      id: 'west-aus',
+      name: 'West-Australische stroom',
+      temp: 'cold',
+      gyre: 'in-gyre',
+      pts: [[109, -34], [110, -25], [109, -17], [105, -13]],
+      label: { lon: 105.5, lat: -24, rot: 86, tier: 1 }
+    },
+
+    // --- ANTARCTISCHE CIRCUMPOLAIRE STROOM (Westwinddrift) ---
+    {
+      id: 'acc-1',
+      name: 'Antarctische Circumpolaire Stroom',
+      temp: 'cold',
+      gyre: null,
+      pts: [[-176, -57], [-122, -58], [-69, -58]],
+      label: { lon: -125, lat: -61, rot: 0, tier: 2 }
+    },
+    {
+      id: 'acc-2',
+      name: 'Antarctische Circumpolaire Stroom (Westwinddrift)',
+      temp: 'cold',
+      gyre: null,
+      pts: [[-58, -57], [0, -56], [58, -56]],
+      label: { lon: 0, lat: -59.5, rot: 0, tier: 1 }
+    },
+    {
+      id: 'acc-3',
+      name: 'Antarctische Circumpolaire Stroom',
+      temp: 'cold',
+      gyre: null,
+      pts: [[66, -56], [122, -57], [176, -57]],
+      label: { lon: 120, lat: -60.5, rot: 0, tier: 2 }
+    }
+  ];
+
   function getDensityClass(val) {
     if (val == null || isNaN(val)) return null;
     for (let i = 0; i < DENSITY_CLASSES.length; i++) {
@@ -482,6 +822,9 @@ window.GEO_ATLAS_LAYERS = (function () {
     CAPITALS,
     MAJOR_RIVERS,
     MOUNTAIN_RANGES,
+    CURRENT_LEGEND_ITEMS,
+    OCEAN_GYRES,
+    OCEAN_CURRENTS,
     getDensityClass
   };
 })();

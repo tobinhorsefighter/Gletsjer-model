@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css?v=20261221a" />
+  <link rel="stylesheet" href="../js/shared/draw3d.css?v=20261223d" />
 </head>
 <body>
   <div id="viewport-container">
@@ -67,6 +68,11 @@
         <button type="button" id="btn-toggle-hotspots" class="icon-btn active" aria-pressed="true" title="Labels tonen/verbergen (H)">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9" stroke-dasharray="4 3"/></svg>
           <span>Labels</span>
+        </button>
+
+        <button type="button" id="btn-draw-3d" class="icon-btn" aria-pressed="false" title="In 3D op het model tekenen (T)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <span>Tekenen</span>
         </button>
       </div>
     </header>
@@ -387,6 +393,7 @@
   <script src="js/processes.js?v=20261221b"></script>
   <script src="js/camera.js?v=20261221b"></script>
   <script src="js/hotspots.js?v=20261221b"></script>
-  <script src="js/app.js?v=20261221b"></script>
+  <script src="../js/shared/draw3d.js?v=20261223d"></script>
+  <script src="js/app.js?v=20261223d"></script>
 </body>
 </html>

@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2" />
   <title>Interactieve Wereldkaart — Kaartlagen voor Aardrijkskunde · Meneer Sijs</title>
-  <meta name="description" content="Losse interactieve Bosatlas-wereldkaart voor in de aardrijkskundeles met kaartlagen voor reliëf, klimaatzones, bevolkingsdichtheid, plaatgrenzen, belangrijke rivieren, gebergten, breedtegraden, landennamen, hoofdsteden en hoogteprofiel." />
+  <meta name="description" content="Losse interactieve Bosatlas-wereldkaart voor in de aardrijkskundeles met kaartlagen voor reliëf, klimaatzones, bevolkingsdichtheid, zeestromen en gyres, plaatgrenzen, belangrijke rivieren, gebergten, breedtegraden, landennamen, hoofdsteden en hoogteprofiel." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=20261221a" />
+  <link rel="stylesheet" href="css/styles.css?v=20261223a" />
 </head>
 <body class="wm-page-body">
   <!-- =====================================================================
@@ -135,6 +135,13 @@
                     <div class="wm-popover-col">
                       <div class="wm-menu-group">
                         <div class="wm-menu-heading">Fysische aardrijkskunde</div>
+                        <button type="button" class="wm-menu-item" data-map-layer="currents" aria-pressed="false">
+                          <span class="wm-menu-indicator" aria-hidden="true"></span>
+                          <span class="wm-menu-text">
+                            <span class="wm-menu-label">Zeestromen &amp; gyres</span>
+                            <span class="wm-menu-desc">Warme/koude stromen &amp; 5 subtropische gyres (↻/↺)</span>
+                          </span>
+                        </button>
                         <button type="button" class="wm-menu-item" data-map-layer="plates" aria-pressed="false">
                           <span class="wm-menu-indicator" aria-hidden="true"></span>
                           <span class="wm-menu-text">
@@ -184,6 +191,7 @@
                     <div class="wm-preset-btns">
                       <button type="button" class="wm-preset-chip" data-map-preset="fysisch">Reliëf &amp; platen</button>
                       <button type="button" class="wm-preset-chip" data-map-preset="klimaat">Klimaat &amp; breedte</button>
+                      <button type="button" class="wm-preset-chip" data-map-preset="zeestromen">Zeestromen &amp; gyres</button>
                       <button type="button" class="wm-preset-chip" data-map-preset="topografie">Topografie</button>
                       <button type="button" class="wm-preset-chip" data-map-preset="bevolking">Bevolking</button>
                     </div>
@@ -276,6 +284,19 @@
               </div>
             </div>
 
+            <!-- Dynamische legenda voor zeestromen & subtropische gyres -->
+            <div class="climate-legend-panel wm-legend-panel is-hidden" id="currents-legend-panel" aria-live="polite">
+              <div class="climate-legend-header">
+                <span class="climate-legend-title">Legenda zeestromen &amp; 5 subtropische gyres (kringstromen)</span>
+                <button type="button" class="climate-legend-reset is-hidden" id="btn-currents-reset">Toon alle stromen</button>
+              </div>
+              <div class="climate-legend-grid currents-legend-grid" id="currents-legend-grid"></div>
+              <div class="climate-legend-detail" id="currents-legend-detail">
+                <span class="climate-detail-swatch" id="currents-detail-swatch" style="background:#C68B2C;"></span>
+                <p class="climate-legend-info" id="currents-legend-info">Klik op Warme zeestroom, Koude zeestroom of Subtropische gyre (5×) om ze op de kaart uit te lichten.</p>
+              </div>
+            </div>
+
             <!-- Compacte legenda voor plaatbewegingen (verschijnt als kaartlaag 'Plaatgrenzen' aan staat) -->
             <div class="plates-legend-bar is-hidden" id="plates-legend-panel" aria-live="polite">
               <span class="plates-legend-title">Plaatbewegingen:</span>
@@ -308,11 +329,11 @@
   </main>
 
   <!-- Data & interactieve wereldkaartmodule -->
-  <script src="js/data/models-data.js?v=20261216a"></script>
+  <script src="js/data/models-data.js?v=20261223d"></script>
   <script src="js/data/world-geo.js"></script>
   <script src="js/data/world-countries-iso.js"></script>
-  <script src="js/data/world-atlas-layers.js?v=20261218c"></script>
-  <script src="js/components/world-map.js?v=20261221a"></script>
-  <script src="js/pages/world-map-page.js?v=20261218b"></script>
+  <script src="js/data/world-atlas-layers.js?v=20261223a"></script>
+  <script src="js/components/world-map.js?v=20261223a"></script>
+  <script src="js/pages/world-map-page.js?v=20261223a"></script>
 </body>
 </html>

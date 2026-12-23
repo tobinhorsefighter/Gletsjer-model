@@ -121,6 +121,7 @@
     let orbitScene = null;
     let earthScene = null;
     let surfaceView = null;
+    let draw3d = null;
     let monthCells = [];
 
     let glossaryLevel = 'all';
@@ -463,6 +464,9 @@
           showLabels: state.showOrbitLabels
         });
       }
+      if (draw3d) {
+        draw3d.setScope(state.leftMode);
+      }
       if (earthScene) {
         earthScene.setState({
           day: state.day,
@@ -760,6 +764,21 @@
         canvas: surfaceCanvas,
         frameEl: surfaceFrame
       });
+
+      if (window.GeoDraw3D && orbitScene && typeof orbitScene.getThreeContext === 'function') {
+        const ctx = orbitScene.getThreeContext();
+        draw3d = window.GeoDraw3D.create({
+          scene: ctx.scene,
+          camera: ctx.camera,
+          canvas: ctx.canvas,
+          renderer: ctx.renderer,
+          toggleBtn: document.getElementById('btn-draw-3d'),
+          fallbackDistance: 14,
+          onActiveChange: function (isOn) {
+            if (isOn && state.isPlaying) setPlaying(false);
+          }
+        });
+      }
 
       function handleResize() {
         if (orbitScene) orbitScene.resize();

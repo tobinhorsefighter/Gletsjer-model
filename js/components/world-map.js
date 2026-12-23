@@ -402,6 +402,59 @@ window.GeoWorldMap = (function () {
     };
   }
 
+  // Smooth Catmull-Rom to Cubic Bezier SVG path + end/midpoint tangents for ocean currents
+  function buildSmoothCurrentPath(lonLatPts) {
+    const pts = lonLatPts.map(([lon, lat]) => proj(lon, lat));
+    const n = pts.length;
+    if (n < 2) return { d: '', arrows: [] };
+
+    let totalLen = 0;
+    for (let i = 1; i < n; i++) {
+      totalLen += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    }
+
+    let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+    const tension = 0.22;
+    let lastCp2 = pts[0];
+    let midArrow = null;
+    const midSegIdx = Math.floor((n - 1) / 2);
+
+    for (let i = 0; i < n - 1; i++) {
+      const p0 = pts[Math.max(0, i - 1)];
+      const p1 = pts[i];
+      const p2 = pts[i + 1];
+      const p3 = pts[Math.min(n - 1, i + 2)];
+
+      const cp1x = p1[0] + (p2[0] - p0[0]) * tension;
+      const cp1y = p1[1] + (p2[1] - p0[1]) * tension;
+      const cp2x = p2[0] - (p3[0] - p1[0]) * tension;
+      const cp2y = p2[1] - (p3[1] - p1[1]) * tension;
+
+      d += ` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+      lastCp2 = [cp2x, cp2y];
+
+      if (i === midSegIdx && totalLen > 68) {
+        // Cubic Bezier point & derivative at t = 0.5
+        const mx = 0.125 * p1[0] + 0.375 * cp1x + 0.375 * cp2x + 0.125 * p2[0];
+        const my = 0.125 * p1[1] + 0.375 * cp1y + 0.375 * cp2y + 0.125 * p2[1];
+        const dx = 0.75 * (cp1x - p1[0]) + 1.5 * (cp2x - cp1x) + 0.75 * (p2[0] - cp2x);
+        const dy = 0.75 * (cp1y - p1[1]) + 1.5 * (cp2y - cp1y) + 0.75 * (p2[1] - cp2y);
+        midArrow = { x: mx, y: my, angle: (Math.atan2(dy, dx) * 180) / Math.PI };
+      }
+    }
+
+    const endPt = pts[n - 1];
+    const endDx = endPt[0] - lastCp2[0];
+    const endDy = endPt[1] - lastCp2[1];
+    const endAngle = (Math.atan2(endDy, endDx) * 180) / Math.PI;
+
+    const arrows = [];
+    if (midArrow) arrows.push(midArrow);
+    arrows.push({ x: endPt[0], y: endPt[1], angle: endAngle });
+
+    return { d, arrows };
+  }
+
   function init(onOpenModel, options = {}) {
     const container = document.getElementById('world-map-container');
     const tabsEl = document.getElementById('continent-tabs');
@@ -431,6 +484,12 @@ window.GeoWorldMap = (function () {
     const densityResetBtn = document.getElementById('btn-density-reset');
     const platesLegendPanel = document.getElementById('plates-legend-panel');
 
+    const currentsLegendPanel = document.getElementById('currents-legend-panel');
+    const currentsLegendGrid = document.getElementById('currents-legend-grid');
+    const currentsLegendInfo = document.getElementById('currents-legend-info');
+    const currentsDetailSwatch = document.getElementById('currents-detail-swatch');
+    const currentsResetBtn = document.getElementById('btn-currents-reset');
+
     const profileToggleBtn = document.getElementById('btn-toggle-profile');
     const profilePanel = document.getElementById('elevation-profile-panel');
     const profilePresetsWrap = document.getElementById('profile-presets');
@@ -458,15 +517,18 @@ window.GeoWorldMap = (function () {
     let lockedClimateId = null;
     let lockedReliefId = null;
     let lockedDensityId = null;
+    let lockedCurrentsId = null;
     let currentClimateFocusId = null;
     let currentReliefFocusId = null;
     let currentDensityFocusId = null;
+    let currentCurrentsFocusId = null;
     let suppressNextClick = false;
     const activeLayers = {
       relief: true,
       climate: false,
       density: false,
       plates: false,
+      currents: false,
       rivers: false,
       mountains: false,
       latitudes: false,
@@ -513,6 +575,7 @@ window.GeoWorldMap = (function () {
           climate: activeLayers.climate,
           density: activeLayers.density,
           plates: activeLayers.plates,
+          currents: activeLayers.currents,
           rivers: activeLayers.rivers,
           mountains: activeLayers.mountains,
           latitudes: activeLayers.latitudes,
@@ -524,7 +587,8 @@ window.GeoWorldMap = (function () {
         profileLabel: profileState.label,
         focusedReliefId: currentReliefFocusId,
         focusedClimateId: currentClimateFocusId,
-        focusedDensityId: currentDensityFocusId
+        focusedDensityId: currentDensityFocusId,
+        focusedCurrentsId: currentCurrentsFocusId
       };
     }
 
@@ -721,6 +785,7 @@ window.GeoWorldMap = (function () {
     let capitalsMarkup = '';
     let majorRiversMarkup = '';
     let mountainRangesMarkup = '';
+    let oceanCurrentsMarkup = '';
     const countryHitList = [];
 
     if (atlasLayers && countriesIso.length > 0) {
@@ -820,12 +885,92 @@ window.GeoWorldMap = (function () {
       }).join('');
     }
 
+    if (atlasLayers && Array.isArray(atlasLayers.OCEAN_CURRENTS)) {
+      const gyres = Array.isArray(atlasLayers.OCEAN_GYRES) ? atlasLayers.OCEAN_GYRES : [];
+      const gyresMarkup = gyres.map((g) => {
+        const [gx, gy] = proj(g.lon, g.lat);
+        const isCw = g.dir === 'cw';
+        // 4 richtingspijlen op de ellipsrand tonen direct ↻ (NH) of ↺ (ZH)
+        const rimArrows = [
+          { x: 0, y: -g.ry, rot: isCw ? 0 : 180 },
+          { x: g.rx, y: 0, rot: isCw ? 90 : -90 },
+          { x: 0, y: g.ry, rot: isCw ? 180 : 0 },
+          { x: -g.rx, y: 0, rot: isCw ? -90 : 90 }
+        ].map((a) => `
+          <g transform="translate(${a.x.toFixed(1)}, ${a.y.toFixed(1)}) rotate(${a.rot})">
+            <g class="current-arrow-scale">
+              <polygon class="gyre-ring-arrow" points="3.6,0 -3.4,-2.6 -1.8,0 -3.4,2.6" />
+            </g>
+          </g>
+        `).join('');
+
+        const titleLines = g.lines.map((line, idx) =>
+          `<tspan x="0" dy="${idx === 0 ? '0' : '1.15em'}">${line}</tspan>`
+        ).join('');
+        const titleStartY = g.lines.length > 1 ? -4.2 : -0.5;
+
+        return `
+          <g class="gyre-group dir-${g.dir}" data-gyre-id="${g.id}" transform="translate(${gx.toFixed(1)}, ${gy.toFixed(1)})">
+            <ellipse class="gyre-halo-fill" cx="0" cy="0" rx="${g.rx}" ry="${g.ry}" fill="url(#gyre-core-grad)" />
+            <ellipse class="gyre-inner-ring" cx="0" cy="0" rx="${(g.rx * 0.56).toFixed(1)}" ry="${(g.ry * 0.56).toFixed(1)}" />
+            <ellipse class="gyre-ring-halo" cx="0" cy="0" rx="${g.rx}" ry="${g.ry}" />
+            <ellipse class="gyre-ring" cx="0" cy="0" rx="${g.rx}" ry="${g.ry}" />
+            <g class="gyre-rim-arrows">${rimArrows}</g>
+            <g class="gyre-label-wrap">
+              <text class="gyre-title" x="0" y="${titleStartY}" text-anchor="middle">${titleLines}</text>
+              <text class="gyre-dir-label" x="0" y="9.8" text-anchor="middle">${g.dirLabel}</text>
+            </g>
+          </g>
+        `;
+      }).join('');
+
+      const streamsMarkup = atlasLayers.OCEAN_CURRENTS.map((c) => {
+        const built = buildSmoothCurrentPath(c.pts);
+        if (!built.d) return '';
+        const arrowsSvg = built.arrows.map((a) => `
+          <g transform="translate(${a.x.toFixed(1)}, ${a.y.toFixed(1)}) rotate(${a.angle.toFixed(1)})">
+            <g class="current-arrow-scale">
+              <polygon class="current-arrowhead" points="3.1,0 -3.4,-2.35 -1.9,0 -3.4,2.35" />
+            </g>
+          </g>
+        `).join('');
+
+        let labelSvg = '';
+        if (c.label) {
+          const [lx, ly] = proj(c.label.lon, c.label.lat);
+          const rotAttr = c.label.rot ? ` transform="rotate(${c.label.rot} ${lx.toFixed(1)} ${ly.toFixed(1)})"` : '';
+          labelSvg = `<text class="current-label temp-${c.temp} tier-${c.label.tier}" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle"${rotAttr}>${c.name}</text>`;
+        }
+
+        const gyreClass = c.gyre ? ' is-gyre-member' : ' is-non-gyre';
+        return `
+          <g class="ocean-current-item temp-${c.temp}${gyreClass}" data-current-id="${c.id}" data-current-temp="${c.temp}" data-current-gyre="${c.gyre || ''}">
+            <path class="current-halo" d="${built.d}" />
+            <path class="current-stroke" d="${built.d}" />
+            <path class="current-flow" d="${built.d}" />
+            ${arrowsSvg}
+            ${labelSvg}
+          </g>
+        `;
+      }).join('');
+
+      oceanCurrentsMarkup = `
+        <g class="ocean-gyres-group">${gyresMarkup}</g>
+        <g class="ocean-currents-group">${streamsMarkup}</g>
+      `;
+    }
+
     container.innerHTML = `
       <svg class="world-svg" id="world-svg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Bosatlas-wereldkaart met echt OSM/DEM-hoogteprofiel, plaatgrenzen en klimaatzones">
         <defs>
           <clipPath id="land-clip">
             ${allLandCombinedMarkup}
           </clipPath>
+          <radialGradient id="gyre-core-grad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#D9A036" stop-opacity="0.28" />
+            <stop offset="68%" stop-color="#C68B2C" stop-opacity="0.14" />
+            <stop offset="100%" stop-color="#C68B2C" stop-opacity="0.02" />
+          </radialGradient>
         </defs>
 
         <!-- Echte bathymetrische Bosatlas-oceaan uit OSM / Terrarium DEM (troggen, Mid-Atlantische Rug, continentaal plat) -->
@@ -890,6 +1035,12 @@ window.GeoWorldMap = (function () {
 
         <!-- Continent-focus overlay bij inzoomen -->
         <g pointer-events="none">${continentDimOverlays}</g>
+
+        <!-- Kaartlaag: Zeestromen op aarde & 5 subtropische gyres -->
+        ${oceanCurrentsMarkup ? `
+        <g class="map-layer-group is-layer-hidden" data-layer-group="currents" id="currents-layer-group" pointer-events="none">
+          ${oceanCurrentsMarkup}
+        </g>` : ''}
 
         <!-- Kaartlaag: Belangrijke rivieren (benadrukte hydrografie + Nederlandse riviernamen) -->
         ${majorRiversMarkup ? `
@@ -1114,11 +1265,13 @@ window.GeoWorldMap = (function () {
     const reliefFooterText = 'Hoogtedata: OpenStreetMap / Terrarium DEM · Beweeg over de kaart voor hoogte in meters';
     const climateFooterText = 'Klimaatdata: GloH2O – Beck et al. (2023) (Köppen-Geiger 1991–2020) · Beweeg over land voor klimaatzone';
     const densityFooterText = 'Bevolkingsdichtheid: UN / World Bank · Beweeg over een land voor inwoners per km²';
+    const currentsFooterText = 'Zeestromen & 5 subtropische gyres (NH ↻ · ZH ↺) · Beweeg over de kaart voor coördinaten';
     const baseFooterText = 'Basiskaart: Natural Earth & OSM · Beweeg over de kaart voor coördinaten en landinfo';
     function getDefaultFooterText() {
       if (activeLayers.density) return densityFooterText;
       if (isClimateLayerActive) return climateFooterText;
       if (activeLayers.relief) return reliefFooterText;
+      if (activeLayers.currents) return currentsFooterText;
       return baseFooterText;
     }
 
@@ -1690,6 +1843,74 @@ window.GeoWorldMap = (function () {
     }
 
     // ========================================================================
+    // Interactive Ocean Currents & Gyres Legend (warm / cold / 5 subtropical gyres)
+    // ========================================================================
+    const defaultCurrentsPrompt = 'Klik op Warme zeestroom, Koude zeestroom of Subtropische gyre (5×) om ze op de kaart uit te lichten.';
+
+    function setCurrentsFocus(focusId) {
+      currentCurrentsFocusId = focusId || null;
+      svgEl.classList.remove('has-currents-focus-warm', 'has-currents-focus-cold', 'has-currents-focus-gyre');
+      if (!focusId || !atlasLayers || !Array.isArray(atlasLayers.CURRENT_LEGEND_ITEMS)) {
+        if (currentsLegendInfo) currentsLegendInfo.textContent = defaultCurrentsPrompt;
+        if (currentsDetailSwatch) currentsDetailSwatch.style.background = '#C68B2C';
+        if (currentsResetBtn) currentsResetBtn.classList.add('is-hidden');
+        emitStateChange('currentsFocus', 'currents');
+        return;
+      }
+      const item = atlasLayers.CURRENT_LEGEND_ITEMS.find((it) => it.id === focusId);
+      svgEl.classList.add(`has-currents-focus-${focusId}`);
+      if (currentsLegendInfo && item) {
+        currentsLegendInfo.textContent = `${item.name} (${item.code}): ${item.info}`;
+      }
+      if (currentsDetailSwatch && item) {
+        currentsDetailSwatch.style.background = item.color;
+      }
+      if (currentsResetBtn) {
+        currentsResetBtn.classList.toggle('is-hidden', !lockedCurrentsId);
+      }
+      emitStateChange('currentsFocus', 'currents');
+    }
+
+    if (currentsResetBtn) {
+      currentsResetBtn.addEventListener('click', () => {
+        lockedCurrentsId = null;
+        if (currentsLegendGrid) {
+          currentsLegendGrid.querySelectorAll('.climate-legend-item').forEach((b) => b.classList.remove('is-active'));
+        }
+        setCurrentsFocus(null);
+      });
+    }
+
+    if (currentsLegendGrid && atlasLayers && Array.isArray(atlasLayers.CURRENT_LEGEND_ITEMS)) {
+      currentsLegendGrid.innerHTML = atlasLayers.CURRENT_LEGEND_ITEMS.map((item) => `
+        <button type="button" class="climate-legend-item" data-legend-current="${item.id}">
+          <span class="climate-swatch currents-swatch type-${item.id}" style="background:${item.color};"></span>
+          <span class="climate-legend-text">
+            <span class="climate-legend-name">${item.name}</span>
+            <span class="climate-legend-code">${item.code}</span>
+          </span>
+        </button>
+      `).join('');
+
+      currentsLegendGrid.querySelectorAll('[data-legend-current]').forEach((btn) => {
+        const fId = btn.dataset.legendCurrent;
+        btn.addEventListener('pointerenter', () => {
+          if (!lockedCurrentsId) setCurrentsFocus(fId);
+        });
+        btn.addEventListener('pointerleave', () => {
+          if (!lockedCurrentsId) setCurrentsFocus(null);
+        });
+        btn.addEventListener('click', () => {
+          lockedCurrentsId = lockedCurrentsId === fId ? null : fId;
+          currentsLegendGrid.querySelectorAll('[data-legend-current]').forEach((b) => {
+            b.classList.toggle('is-active', b.dataset.legendCurrent === lockedCurrentsId);
+          });
+          setCurrentsFocus(lockedCurrentsId);
+        });
+      });
+    }
+
+    // ========================================================================
     // Smooth SVG ViewBox Zoom & Continent Selection
     // ========================================================================
     function syncZoomClasses() {
@@ -2017,6 +2238,18 @@ window.GeoWorldMap = (function () {
         if (platesLegendPanel) platesLegendPanel.classList.toggle('is-hidden', !active);
       }
 
+      if (layerName === 'currents') {
+        svgEl.classList.toggle('has-currents-active', active);
+        if (currentsLegendPanel) currentsLegendPanel.classList.toggle('is-hidden', !active);
+        if (!active) {
+          lockedCurrentsId = null;
+          setCurrentsFocus(null);
+          if (currentsLegendGrid) {
+            currentsLegendGrid.querySelectorAll('.climate-legend-item').forEach((b) => b.classList.remove('is-active'));
+          }
+        }
+      }
+
       if (layerName === 'latitudes') {
         svgEl.classList.toggle('has-latitudes-active', active);
       }
@@ -2032,7 +2265,7 @@ window.GeoWorldMap = (function () {
         }
       }
 
-      if (projectionNoteEl && BASE_THEMATIC_LAYERS.includes(layerName)) {
+      if (projectionNoteEl && (BASE_THEMATIC_LAYERS.includes(layerName) || layerName === 'currents')) {
         projectionNoteEl.textContent = getDefaultFooterText();
       }
 
@@ -2066,6 +2299,7 @@ window.GeoWorldMap = (function () {
 
     setLayerActive('relief', true);
     setLayerActive('plates', false);
+    setLayerActive('currents', false);
     setLayerActive('climate', false);
     setLayerActive('density', false);
     setLayerActive('rivers', false);

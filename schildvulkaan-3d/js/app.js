@@ -226,6 +226,17 @@
         : 'Sleep om te draaien • Scroll om te zoomen • Rechtermuisknop om te pannen • C voor doorsnede';
     };
 
+    if (window.GeoDraw3D) {
+      window.GeoDraw3D.create({
+        scene: scene,
+        camera: camera,
+        canvas: dom.canvas,
+        renderer: renderer,
+        toggleBtn: document.getElementById('btn-draw-3d'),
+        fallbackDistance: 160
+      });
+    }
+
     // =========================================================================
     // 4. Opbouw Top-Fasetabs, Leerdoelen, Procesketen & Vergelijkingstabel
     // =========================================================================
