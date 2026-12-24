@@ -20,6 +20,15 @@
   const PARASITIC_X = 29.0;
   const PARASITIC_Z = 0.0;    // Exact op de z=0 doorsnedewand zodat zijgang & nevenkrater openliggen!
   const LAKE_MAX_Y = 14.8;
+  // Exacte hoeken van de 6 lavastromen zodat de kraterrand op die plekken subtiele overloopgeulen krijgt
+  const LAVA_SPILL_ANGLES = [1.88, 2.60, -2.28, -0.34, -1.12, 0.78];
+
+  function angleDiff(a, b) {
+    let d = (a - b) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    return Math.abs(d);
+  }
 
   function VolcanoTerrain(scene, textures) {
     this.scene = scene;
@@ -175,12 +184,27 @@
       coneY = peakHeight * baseProfile + (radialGully * 1.25 * gullyMask + rockDetail) * ms.coneGrowth;
     }
 
-    // Topkrater-insnijding: een echte, diepe rotsachtige kraterkom waarin lava zich kan ophopen!
+    // Topkrater-insnijding: een echte, diepe rotsachtige kraterkom met subtiele overloopgeulen (spillways)
     const craterR = N.lerp(3.5, 5.4, ms.coneGrowth) + ms.craterBlast * 3.8;
+    // Bereken of (x, z) op een van de 6 lava-overloopgeulen langs de kraterrand ligt
+    let spillNotch = 0.0;
+    const spillActive = N.smoothstep(0.35, 0.95, ms.p) * (1.0 - ms.craterBlast * 0.8);
+    if (spillActive > 0.01 && r > craterR * 0.5 && r < craterR * 1.9) {
+      const radialEnv = Math.exp(-Math.pow((r - craterR * 1.03) / (craterR * 0.36), 2));
+      for (let k = 0; k < LAVA_SPILL_ANGLES.length; k++) {
+        const da = angleDiff(angle, LAVA_SPILL_ANGLES[k]);
+        if (da < 0.24) {
+          const angEnv = 1.0 - N.smoothstep(0.05, 0.24, da);
+          if (angEnv * radialEnv > spillNotch) spillNotch = angEnv * radialEnv;
+        }
+      }
+      spillNotch *= spillActive;
+    }
+
     const craterRimLip =
-      Math.exp(-Math.pow((r - craterR * 1.04) / 1.55, 2)) * 1.25 * ms.coneGrowth * (1.0 - ms.craterBlast * 0.55);
+      Math.exp(-Math.pow((r - craterR * 1.04) / 1.55, 2)) * 1.25 * ms.coneGrowth * (1.0 - ms.craterBlast * 0.55) * (1.0 - spillNotch * 0.92);
     const craterDepth = 5.8 + ms.craterBlast * 4.4;
-    const craterCut = (1.0 - N.smoothstep(craterR * 0.36, craterR * 1.05, r)) * craterDepth;
+    const craterCut = (1.0 - N.smoothstep(craterR * 0.36, craterR * 1.05, r)) * craterDepth + spillNotch * 1.55;
 
     // --- 2. Parasitaire kegel (nevenkrater) op de oostflank (x = 29, z = 0) ---
     let parasiticY = 0.0;
@@ -316,12 +340,31 @@
       cb = N.lerp(cb, 0.22, flowT);
     }
 
-    // 4. Lichte vulkanische as / hooggebergte-sneeuw op hoge stratovulkaantop (voor instorting)
-    const highSummitMask = N.smoothstep(29.0, 39.0, y + (n1 - 0.5) * 3.0) * (1.0 - ms.eruptionIntensity * 0.85);
+    // 4. Lichte vulkanische as / hooggebergte-sneeuw op hoge stratovulkaantop (weggebrand rond lava-overloopgeulen!)
+    let spillScorch = 0.0;
+    if (r > 2.5 && r < 14.0 && ms.collapse < 0.3) {
+      const rEnv = 1.0 - N.smoothstep(7.0, 14.0, r);
+      for (let k = 0; k < LAVA_SPILL_ANGLES.length; k++) {
+        const da = angleDiff(angle, LAVA_SPILL_ANGLES[k]);
+        if (da < 0.28) {
+          const s = (1.0 - N.smoothstep(0.06, 0.28, da)) * rEnv;
+          if (s > spillScorch) spillScorch = s;
+        }
+      }
+    }
+    const highSummitMask =
+      N.smoothstep(29.0, 39.0, y + (n1 - 0.5) * 3.0) *
+      (1.0 - ms.eruptionIntensity * 0.85) *
+      (1.0 - spillScorch * 0.92);
     if (highSummitMask > 0.01) {
       cr = N.lerp(cr, 0.84, highSummitMask * 0.72);
       cg = N.lerp(cg, 0.83, highSummitMask * 0.72);
       cb = N.lerp(cb, 0.81, highSummitMask * 0.72);
+    }
+    if (spillScorch > 0.05 && ms.collapse < 0.3) {
+      cr = N.lerp(cr, 0.22, spillScorch * 0.72);
+      cg = N.lerp(cg, 0.19, spillScorch * 0.72);
+      cb = N.lerp(cb, 0.18, spillScorch * 0.72);
     }
 
     // 5. Zware asdeken tijdens & na de Plinische uitbarsting (Fase 4-5)

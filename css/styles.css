@@ -5554,36 +5554,28 @@ img {
   opacity: 0.94;
 }
 
-/* Plaatgrenzen bewegingspijlen (convergent, divergent, transform) */
+/* Plaatgrenzen bewegingspijlen (gevulde Bosatlas-pijlen: convergent, divergent, transform) */
 .plate-arrow-scale {
   transform: scale(var(--map-zoom-scale, 1));
 }
 
-.plate-arrow-halo {
-  fill: none;
-  stroke: rgba(250, 249, 245, 0.92);
-  stroke-width: 3.1;
-  stroke-linecap: round;
+.plate-arrow-filled {
+  paint-order: stroke;
+  stroke: rgba(250, 249, 245, 0.94);
+  stroke-width: 1.55;
   stroke-linejoin: round;
 }
 
-.plate-arrow-stroke {
-  fill: none;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.plate-arrow-pair.type-convergent .plate-arrow-filled {
+  fill: #B03024;
 }
 
-.plate-arrow-pair.type-convergent .plate-arrow-stroke {
-  stroke: #B03024;
+.plate-arrow-pair.type-divergent .plate-arrow-filled {
+  fill: #1A7554;
 }
 
-.plate-arrow-pair.type-divergent .plate-arrow-stroke {
-  stroke: #1A7554;
-}
-
-.plate-arrow-pair.type-transform .plate-arrow-stroke {
-  stroke: #5B4682;
+.plate-arrow-pair.type-transform .plate-arrow-filled {
+  fill: #5B4682;
 }
 
 /* Compacte legenda voor plaatbewegingen onder de kaart */
@@ -5659,36 +5651,29 @@ img {
   transition: opacity 220ms ease;
 }
 
-.current-halo {
-  fill: none;
-  stroke: rgba(250, 249, 245, 0.86);
-  stroke-width: calc(3.7px * var(--map-zoom-scale, 1));
-  stroke-linecap: round;
+.current-ribbon {
+  paint-order: stroke;
+  stroke: rgba(250, 249, 245, 0.92);
+  stroke-width: calc(1.75px * var(--map-zoom-scale, 1));
   stroke-linejoin: round;
+  transition: fill 200ms ease;
 }
 
-.current-stroke {
-  fill: none;
-  stroke-width: calc(1.95px * var(--map-zoom-scale, 1));
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.ocean-current-item.temp-warm .current-ribbon {
+  fill: #C8402B;
 }
 
-.ocean-current-item.temp-warm .current-stroke {
-  stroke: #C8432E;
-}
-
-.ocean-current-item.temp-cold .current-stroke {
-  stroke: #1762A6;
+.ocean-current-item.temp-cold .current-ribbon {
+  fill: #1862A4;
 }
 
 .current-flow {
   fill: none;
-  stroke: rgba(250, 249, 245, 0.56);
-  stroke-width: calc(0.85px * var(--map-zoom-scale, 1));
+  stroke: rgba(255, 253, 248, 0.56);
+  stroke-width: 0.72;
   stroke-linecap: round;
   stroke-dasharray: 4.5 11.5;
-  animation: currentFlowDash 3.6s linear infinite;
+  animation: currentFlowDash 3.4s linear infinite;
 }
 
 @keyframes currentFlowDash {
@@ -5700,23 +5685,12 @@ img {
   }
 }
 
-.current-arrow-scale {
-  transform: scale(var(--map-zoom-scale, 1));
-}
-
-.current-arrowhead {
-  paint-order: stroke;
-  stroke: rgba(250, 249, 245, 0.94);
-  stroke-width: 1.05;
+.current-mid-chevron {
+  fill: none;
+  stroke: rgba(255, 253, 248, 0.86);
+  stroke-width: 0.82;
+  stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.ocean-current-item.temp-warm .current-arrowhead {
-  fill: #B83521;
-}
-
-.ocean-current-item.temp-cold .current-arrowhead {
-  fill: #12518B;
 }
 
 .current-label {
@@ -5768,52 +5742,22 @@ img {
   stroke-dasharray: 2.5 3.5;
 }
 
-.gyre-ring-halo {
-  fill: none;
-  stroke: rgba(250, 249, 245, 0.78);
-  stroke-width: calc(3.0px * var(--map-zoom-scale, 1));
-}
-
-.gyre-ring {
-  fill: none;
-  stroke: #B57A1A;
-  stroke-width: calc(1.45px * var(--map-zoom-scale, 1));
-  stroke-linecap: round;
-  stroke-dasharray: 7 5;
-}
-
-.gyre-group.dir-cw .gyre-ring {
-  animation: gyreSpinCw 4.2s linear infinite;
-}
-
-.gyre-group.dir-ccw .gyre-ring {
-  animation: gyreSpinCcw 4.2s linear infinite;
-}
-
-@keyframes gyreSpinCw {
-  from {
-    stroke-dashoffset: 0;
-  }
-  to {
-    stroke-dashoffset: -12;
-  }
-}
-
-@keyframes gyreSpinCcw {
-  from {
-    stroke-dashoffset: 0;
-  }
-  to {
-    stroke-dashoffset: 12;
-  }
-}
-
-.gyre-ring-arrow {
-  fill: #9A6412;
+.gyre-arc-ribbon {
+  fill: #BA7D1A;
   paint-order: stroke;
-  stroke: rgba(250, 249, 245, 0.95);
-  stroke-width: 1.05;
+  stroke: rgba(250, 249, 245, 0.92);
+  stroke-width: calc(1.4px * var(--map-zoom-scale, 1));
   stroke-linejoin: round;
+  transition: fill 200ms ease;
+}
+
+.gyre-arc-flow {
+  fill: none;
+  stroke: rgba(255, 252, 242, 0.62);
+  stroke-width: 0.58;
+  stroke-linecap: round;
+  stroke-dasharray: 3.5 12.5;
+  animation: currentFlowDash 2.9s linear infinite;
 }
 
 .gyre-label-wrap {
@@ -5868,9 +5812,8 @@ img {
   opacity: 0.88;
 }
 
-.world-svg.has-currents-focus-gyre .gyre-ring {
-  stroke: #8E5608;
-  stroke-width: calc(2.05px * var(--map-zoom-scale, 1));
+.world-svg.has-currents-focus-gyre .gyre-arc-ribbon {
+  fill: #965D08;
 }
 
 .world-svg.has-currents-focus-gyre .gyre-halo-fill {
@@ -5889,8 +5832,7 @@ img {
 
 @media (prefers-reduced-motion: reduce) {
   .current-flow,
-  .gyre-group.dir-cw .gyre-ring,
-  .gyre-group.dir-ccw .gyre-ring {
+  .gyre-arc-flow {
     animation: none;
   }
 }

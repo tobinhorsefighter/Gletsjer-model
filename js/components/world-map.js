@@ -402,22 +402,155 @@ window.GeoWorldMap = (function () {
     };
   }
 
-  // Smooth Catmull-Rom to Cubic Bezier SVG path + end/midpoint tangents for ocean currents
+  // Build a seamless, tapered Bosatlas ribbon arrow polygon + interior flow path from dense [x, y] samples
+  function buildTaperedRibbonArrow(samples, opts = {}) {
+    const n = samples.length;
+    if (n < 2) return { ribbonD: '', flowD: '', midChevron: null };
+
+    const tailHalfW = opts.tailHalfW != null ? opts.tailHalfW : 0.42;
+    const neckHalfW = opts.neckHalfW != null ? opts.neckHalfW : 1.08;
+    const barbHalfW = opts.barbHalfW != null ? opts.barbHalfW : 2.75;
+    const headLen = opts.headLen != null ? opts.headLen : 4.8;
+    const barbBack = opts.barbBack != null ? opts.barbBack : 1.35;
+
+    const cumDist = [0];
+    for (let i = 1; i < n; i++) {
+      cumDist.push(cumDist[i - 1] + Math.hypot(samples[i][0] - samples[i - 1][0], samples[i][1] - samples[i - 1][1]));
+    }
+    const totalLen = cumDist[n - 1];
+    if (totalLen < 2) return { ribbonD: '', flowD: '', midChevron: null };
+
+    const effHeadLen = Math.min(headLen, totalLen * 0.34);
+    const effBarbBack = Math.min(barbBack, effHeadLen * 0.35);
+    const shaftEndDist = Math.max(totalLen * 0.45, totalLen - effHeadLen * 0.72);
+
+    // Helper: interpolate point & unit tangent at exact arc distance d
+    function sampleAtDist(targetD) {
+      const d = Math.max(0, Math.min(totalLen, targetD));
+      let idx = 0;
+      while (idx < n - 2 && cumDist[idx + 1] < d) idx++;
+      const segLen = Math.max(1e-6, cumDist[idx + 1] - cumDist[idx]);
+      const frac = (d - cumDist[idx]) / segLen;
+      const x = samples[idx][0] + (samples[idx + 1][0] - samples[idx][0]) * frac;
+      const y = samples[idx][1] + (samples[idx + 1][1] - samples[idx][1]) * frac;
+      const prevIdx = Math.max(0, idx - 1);
+      const nextIdx = Math.min(n - 1, idx + 2);
+      let tx = samples[nextIdx][0] - samples[prevIdx][0];
+      let ty = samples[nextIdx][1] - samples[prevIdx][1];
+      const tLen = Math.hypot(tx, ty) || 1;
+      tx /= tLen;
+      ty /= tLen;
+      return { x, y, tx, ty };
+    }
+
+    // Collect shaft centerline points from 0 to shaftEndDist
+    const shaftPts = [];
+    for (let i = 0; i < n; i++) {
+      if (cumDist[i] < shaftEndDist) {
+        shaftPts.push({ x: samples[i][0], y: samples[i][1], d: cumDist[i] });
+      }
+    }
+    const neckSample = sampleAtDist(shaftEndDist);
+    shaftPts.push({ x: neckSample.x, y: neckSample.y, d: shaftEndDist });
+
+    const m = shaftPts.length;
+    const leftEdge = [];
+    const rightEdge = [];
+    let tailTangent = [1, 0];
+
+    for (let i = 0; i < m; i++) {
+      const pPrev = shaftPts[Math.max(0, i - 1)];
+      const pNext = shaftPts[Math.min(m - 1, i + 1)];
+      let tx = pNext.x - pPrev.x;
+      let ty = pNext.y - pPrev.y;
+      const len = Math.hypot(tx, ty) || 1;
+      tx /= len;
+      ty /= len;
+      if (i === 0) tailTangent = [tx, ty];
+      const nx = -ty;
+      const ny = tx;
+      const u = shaftEndDist > 0 ? shaftPts[i].d / shaftEndDist : 1;
+      const hw = tailHalfW + (neckHalfW - tailHalfW) * Math.pow(u, 0.72);
+      leftEdge.push([shaftPts[i].x + nx * hw, shaftPts[i].y + ny * hw]);
+      rightEdge.push([shaftPts[i].x - nx * hw, shaftPts[i].y - ny * hw]);
+    }
+
+    // Sculpted curved arrowhead anchored at neckSample, pointing along final curve tangent
+    const endSample = sampleAtDist(totalLen);
+    const tx = endSample.tx;
+    const ty = endSample.ty;
+    const nx = -ty;
+    const ny = tx;
+    const cx = neckSample.x;
+    const cy = neckSample.y;
+    const toWorld = (along, across) => [
+      cx + tx * along + nx * across,
+      cy + ty * along + ny * across
+    ];
+
+    const leftBarb = toWorld(-effBarbBack, barbHalfW);
+    const leftNeckCtrl = toWorld(-effBarbBack * 0.28, barbHalfW * 0.56);
+    const leftBladeCtrl = toWorld(effHeadLen * 0.36, barbHalfW * 0.46);
+    const noseTip = toWorld(effHeadLen, 0);
+    const rightBladeCtrl = toWorld(effHeadLen * 0.36, -barbHalfW * 0.46);
+    const rightBarb = toWorld(-effBarbBack, -barbHalfW);
+    const rightNeckCtrl = toWorld(-effBarbBack * 0.28, -barbHalfW * 0.56);
+    const tailTip = [
+      shaftPts[0].x - tailTangent[0] * (tailHalfW * 1.15),
+      shaftPts[0].y - tailTangent[1] * (tailHalfW * 1.15)
+    ];
+
+    const fmt = (pt) => `${pt[0].toFixed(2)},${pt[1].toFixed(2)}`;
+    let ribbonD = `M${fmt(leftEdge[0])}`;
+    for (let i = 1; i < leftEdge.length; i++) {
+      ribbonD += ` L${fmt(leftEdge[i])}`;
+    }
+    ribbonD += ` Q${fmt(leftNeckCtrl)} ${fmt(leftBarb)}`;
+    ribbonD += ` Q${fmt(leftBladeCtrl)} ${fmt(noseTip)}`;
+    ribbonD += ` Q${fmt(rightBladeCtrl)} ${fmt(rightBarb)}`;
+    ribbonD += ` Q${fmt(rightNeckCtrl)} ${fmt(rightEdge[rightEdge.length - 1])}`;
+    for (let i = rightEdge.length - 2; i >= 0; i--) {
+      ribbonD += ` L${fmt(rightEdge[i])}`;
+    }
+    ribbonD += ` Q${fmt(tailTip)} ${fmt(leftEdge[0])} Z`;
+
+    // Interior animated flow centerline (stops cleanly inside the ribbon before the arrowhead)
+    const flowStart = totalLen * 0.07;
+    const flowEnd = shaftEndDist * 0.94;
+    const flowSamples = [];
+    const flowSteps = Math.max(6, Math.round((flowEnd - flowStart) / 6));
+    for (let i = 0; i <= flowSteps; i++) {
+      const d = flowStart + ((flowEnd - flowStart) * i) / flowSteps;
+      const sp = sampleAtDist(d);
+      flowSamples.push([sp.x, sp.y]);
+    }
+    const flowD = flowSamples.length >= 2
+      ? `M${flowSamples.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L')}`
+      : '';
+
+    // Subtle mid-stream directional chevron for long currents
+    let midChevron = null;
+    if (opts.includeMidChevron && totalLen > 72) {
+      const mid = sampleAtDist(shaftEndDist * 0.48);
+      midChevron = {
+        x: mid.x,
+        y: mid.y,
+        angle: (Math.atan2(mid.ty, mid.tx) * 180) / Math.PI
+      };
+    }
+
+    return { ribbonD, flowD, midChevron };
+  }
+
+  // Smooth Catmull-Rom to Cubic Bezier sampler -> tapered Bosatlas ocean current ribbon
   function buildSmoothCurrentPath(lonLatPts) {
     const pts = lonLatPts.map(([lon, lat]) => proj(lon, lat));
     const n = pts.length;
-    if (n < 2) return { d: '', arrows: [] };
+    if (n < 2) return { ribbonD: '', flowD: '', midChevron: null };
 
-    let totalLen = 0;
-    for (let i = 1; i < n; i++) {
-      totalLen += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    }
-
-    let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
     const tension = 0.22;
-    let lastCp2 = pts[0];
-    let midArrow = null;
-    const midSegIdx = Math.floor((n - 1) / 2);
+    const samples = [];
+    const stepsPerSeg = 12;
 
     for (let i = 0; i < n - 1; i++) {
       const p0 = pts[Math.max(0, i - 1)];
@@ -430,29 +563,54 @@ window.GeoWorldMap = (function () {
       const cp2x = p2[0] - (p3[0] - p1[0]) * tension;
       const cp2y = p2[1] - (p3[1] - p1[1]) * tension;
 
-      d += ` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
-      lastCp2 = [cp2x, cp2y];
-
-      if (i === midSegIdx && totalLen > 68) {
-        // Cubic Bezier point & derivative at t = 0.5
-        const mx = 0.125 * p1[0] + 0.375 * cp1x + 0.375 * cp2x + 0.125 * p2[0];
-        const my = 0.125 * p1[1] + 0.375 * cp1y + 0.375 * cp2y + 0.125 * p2[1];
-        const dx = 0.75 * (cp1x - p1[0]) + 1.5 * (cp2x - cp1x) + 0.75 * (p2[0] - cp2x);
-        const dy = 0.75 * (cp1y - p1[1]) + 1.5 * (cp2y - cp1y) + 0.75 * (p2[1] - cp2y);
-        midArrow = { x: mx, y: my, angle: (Math.atan2(dy, dx) * 180) / Math.PI };
+      const startStep = i === 0 ? 0 : 1;
+      for (let s = startStep; s <= stepsPerSeg; s++) {
+        const t = s / stepsPerSeg;
+        const mt = 1 - t;
+        const x = mt * mt * mt * p1[0] + 3 * mt * mt * t * cp1x + 3 * mt * t * t * cp2x + t * t * t * p2[0];
+        const y = mt * mt * mt * p1[1] + 3 * mt * mt * t * cp1y + 3 * mt * t * t * cp2y + t * t * t * p2[1];
+        samples.push([x, y]);
       }
     }
 
-    const endPt = pts[n - 1];
-    const endDx = endPt[0] - lastCp2[0];
-    const endDy = endPt[1] - lastCp2[1];
-    const endAngle = (Math.atan2(endDy, endDx) * 180) / Math.PI;
+    return buildTaperedRibbonArrow(samples, {
+      tailHalfW: 0.42,
+      neckHalfW: 1.08,
+      barbHalfW: 2.75,
+      headLen: 5.0,
+      barbBack: 1.4,
+      includeMidChevron: true
+    });
+  }
 
-    const arrows = [];
-    if (midArrow) arrows.push(midArrow);
-    arrows.push({ x: endPt[0], y: endPt[1], angle: endAngle });
+  // Build 4 graceful tapered orbital swirl arrows around a subtropical gyre ellipse
+  function buildGyreOrbitalArrows(rx, ry, isCw) {
+    const arcs = [
+      [-132, -48], // boven (poolwaarts)
+      [-24, 24],   // oostkant
+      [48, 132],   // onder (equatoriaal)
+      [156, 204]   // westkant
+    ];
 
-    return { d, arrows };
+    return arcs.map(([degA, degB]) => {
+      const startDeg = isCw ? degA : degB;
+      const endDeg = isCw ? degB : degA;
+      const steps = 16;
+      const samples = [];
+      for (let i = 0; i <= steps; i++) {
+        const deg = startDeg + ((endDeg - startDeg) * i) / steps;
+        const rad = (deg * Math.PI) / 180;
+        samples.push([rx * Math.cos(rad), ry * Math.sin(rad)]);
+      }
+      return buildTaperedRibbonArrow(samples, {
+        tailHalfW: 0.28,
+        neckHalfW: 0.82,
+        barbHalfW: 2.15,
+        headLen: 3.9,
+        barbBack: 1.05,
+        includeMidChevron: false
+      });
+    });
   }
 
   function init(onOpenModel, options = {}) {
@@ -729,29 +887,22 @@ window.GeoWorldMap = (function () {
 
     const plateArrowsMarkup = PLATE_MOTION_ARROWS.map((a) => {
       const [ax, ay] = proj(a.lon, a.lat);
-      let inner = '';
+      let dPath = '';
       if (a.type === 'convergent') {
-        // Twee pijlen naar elkaar toe (→ ←) gericht op de plaatgrens in het midden
-        inner = `
-          <path class="plate-arrow-halo" d="M-11.5,0 L-2.6,0 M-5.4,-2.3 L-2.2,0 L-5.4,2.3 M11.5,0 L2.6,0 M5.4,-2.3 L2.2,0 L5.4,2.3" />
-          <path class="plate-arrow-stroke" d="M-11.5,0 L-2.6,0 M-5.4,-2.3 L-2.2,0 L-5.4,2.3 M11.5,0 L2.6,0 M5.4,-2.3 L2.2,0 L5.4,2.3" />
-        `;
+        // Twee strakke gevulde Bosatlas-pijlen naar elkaar toe (→ ←) gericht op de plaatgrens
+        dPath = 'M-12.2,-0.55 L-5.8,-0.95 L-6.8,-2.75 Q-4.0,-1.4 -1.6,0 Q-4.0,1.4 -6.8,2.75 L-5.8,0.95 L-12.2,0.55 Z M12.2,-0.55 L5.8,-0.95 L6.8,-2.75 Q4.0,-1.4 1.6,0 Q4.0,1.4 6.8,2.75 L5.8,0.95 L12.2,0.55 Z';
       } else if (a.type === 'divergent') {
-        // Twee pijlen van elkaar af (← →) weg van de plaatgrens
-        inner = `
-          <path class="plate-arrow-halo" d="M-2.2,0 L-11.2,0 M-8.2,-2.3 L-11.4,0 L-8.2,2.3 M2.2,0 L11.2,0 M8.2,-2.3 L11.4,0 L8.2,2.3" />
-          <path class="plate-arrow-stroke" d="M-2.2,0 L-11.2,0 M-8.2,-2.3 L-11.4,0 L-8.2,2.3 M2.2,0 L11.2,0 M8.2,-2.3 L11.4,0 L8.2,2.3" />
-        `;
+        // Twee strakke gevulde Bosatlas-pijlen van elkaar af (← →) weg van de plaatgrens
+        dPath = 'M-1.7,-0.55 L-7.8,-0.95 L-6.8,-2.75 Q-9.6,-1.4 -12.2,0 Q-9.6,1.4 -6.8,2.75 L-7.8,0.95 L-1.7,0.55 Z M1.7,-0.55 L7.8,-0.95 L6.8,-2.75 Q9.6,-1.4 12.2,0 Q9.6,1.4 6.8,2.75 L7.8,0.95 L1.7,0.55 Z';
       } else {
-        // Transform: twee tegengestelde evenwijdige pijlen langs de breuklijn
-        inner = `
-          <path class="plate-arrow-halo" d="M-5.8,-2.7 L5.8,-2.7 M3.0,-4.7 L6.0,-2.7 L3.0,-0.7 M5.8,2.7 L-5.8,2.7 M-3.0,0.7 L-6.0,2.7 L-3.0,4.7" />
-          <path class="plate-arrow-stroke" d="M-5.8,-2.7 L5.8,-2.7 M3.0,-4.7 L6.0,-2.7 L3.0,-0.7 M5.8,2.7 L-5.8,2.7 M-3.0,0.7 L-6.0,2.7 L-3.0,4.7" />
-        `;
+        // Transform: twee gestroomlijnde gevulde schuifpijlen langs de breuklijn
+        dPath = 'M-6.4,-3.1 L1.6,-3.35 L0.7,-4.85 Q3.4,-3.7 6.0,-2.65 Q3.4,-1.6 0.7,-0.45 L1.6,-1.95 L-6.4,-2.2 Z M6.4,2.2 L-1.6,1.95 L-0.7,0.45 Q-3.4,1.6 -6.0,2.65 Q-3.4,3.7 -0.7,4.85 L-1.6,3.35 L6.4,3.1 Z';
       }
       return `
         <g class="plate-arrow-pair type-${a.type}" transform="translate(${ax.toFixed(1)}, ${ay.toFixed(1)}) rotate(${a.angle})">
-          <g class="plate-arrow-scale">${inner}</g>
+          <g class="plate-arrow-scale">
+            <path class="plate-arrow-filled" d="${dPath}" />
+          </g>
         </g>
       `;
     }).join('');
@@ -890,18 +1041,10 @@ window.GeoWorldMap = (function () {
       const gyresMarkup = gyres.map((g) => {
         const [gx, gy] = proj(g.lon, g.lat);
         const isCw = g.dir === 'cw';
-        // 4 richtingspijlen op de ellipsrand tonen direct ↻ (NH) of ↺ (ZH)
-        const rimArrows = [
-          { x: 0, y: -g.ry, rot: isCw ? 0 : 180 },
-          { x: g.rx, y: 0, rot: isCw ? 90 : -90 },
-          { x: 0, y: g.ry, rot: isCw ? 180 : 0 },
-          { x: -g.rx, y: 0, rot: isCw ? -90 : 90 }
-        ].map((a) => `
-          <g transform="translate(${a.x.toFixed(1)}, ${a.y.toFixed(1)}) rotate(${a.rot})">
-            <g class="current-arrow-scale">
-              <polygon class="gyre-ring-arrow" points="3.6,0 -3.4,-2.6 -1.8,0 -3.4,2.6" />
-            </g>
-          </g>
+        // 4 elegante gebogen gyre-boogpijlen die de kringstroom (↻ NH / ↺ ZH) vormen
+        const orbitalArcs = buildGyreOrbitalArrows(g.rx, g.ry, isCw).map((arc) => `
+          <path class="gyre-arc-ribbon" d="${arc.ribbonD}" />
+          ${arc.flowD ? `<path class="gyre-arc-flow" d="${arc.flowD}" />` : ''}
         `).join('');
 
         const titleLines = g.lines.map((line, idx) =>
@@ -913,9 +1056,7 @@ window.GeoWorldMap = (function () {
           <g class="gyre-group dir-${g.dir}" data-gyre-id="${g.id}" transform="translate(${gx.toFixed(1)}, ${gy.toFixed(1)})">
             <ellipse class="gyre-halo-fill" cx="0" cy="0" rx="${g.rx}" ry="${g.ry}" fill="url(#gyre-core-grad)" />
             <ellipse class="gyre-inner-ring" cx="0" cy="0" rx="${(g.rx * 0.56).toFixed(1)}" ry="${(g.ry * 0.56).toFixed(1)}" />
-            <ellipse class="gyre-ring-halo" cx="0" cy="0" rx="${g.rx}" ry="${g.ry}" />
-            <ellipse class="gyre-ring" cx="0" cy="0" rx="${g.rx}" ry="${g.ry}" />
-            <g class="gyre-rim-arrows">${rimArrows}</g>
+            <g class="gyre-orbital-arrows">${orbitalArcs}</g>
             <g class="gyre-label-wrap">
               <text class="gyre-title" x="0" y="${titleStartY}" text-anchor="middle">${titleLines}</text>
               <text class="gyre-dir-label" x="0" y="9.8" text-anchor="middle">${g.dirLabel}</text>
@@ -926,14 +1067,13 @@ window.GeoWorldMap = (function () {
 
       const streamsMarkup = atlasLayers.OCEAN_CURRENTS.map((c) => {
         const built = buildSmoothCurrentPath(c.pts);
-        if (!built.d) return '';
-        const arrowsSvg = built.arrows.map((a) => `
-          <g transform="translate(${a.x.toFixed(1)}, ${a.y.toFixed(1)}) rotate(${a.angle.toFixed(1)})">
-            <g class="current-arrow-scale">
-              <polygon class="current-arrowhead" points="3.1,0 -3.4,-2.35 -1.9,0 -3.4,2.35" />
-            </g>
-          </g>
-        `).join('');
+        if (!built.ribbonD) return '';
+
+        const midChevronSvg = built.midChevron
+          ? `<g transform="translate(${built.midChevron.x.toFixed(1)}, ${built.midChevron.y.toFixed(1)}) rotate(${built.midChevron.angle.toFixed(1)})">
+               <path class="current-mid-chevron" d="M-1.5,-1.15 L1.35,0 L-1.5,1.15" />
+             </g>`
+          : '';
 
         let labelSvg = '';
         if (c.label) {
@@ -945,10 +1085,9 @@ window.GeoWorldMap = (function () {
         const gyreClass = c.gyre ? ' is-gyre-member' : ' is-non-gyre';
         return `
           <g class="ocean-current-item temp-${c.temp}${gyreClass}" data-current-id="${c.id}" data-current-temp="${c.temp}" data-current-gyre="${c.gyre || ''}">
-            <path class="current-halo" d="${built.d}" />
-            <path class="current-stroke" d="${built.d}" />
-            <path class="current-flow" d="${built.d}" />
-            ${arrowsSvg}
+            <path class="current-ribbon" d="${built.ribbonD}" />
+            ${built.flowD ? `<path class="current-flow" d="${built.flowD}" />` : ''}
+            ${midChevronSvg}
             ${labelSvg}
           </g>
         `;

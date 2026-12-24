@@ -470,16 +470,16 @@
    * Berekent de hoogte van de lava-ophoping / lavaprop op punt (x, z) in de kraterkom.
    */
   VolcanoMagma.prototype._computeCraterFillHeight = function (x, z, rNorm, rimY, floorY, ms) {
-    // Fase 1-2: dikke lava hoopt zich diep IN de kraterkom op (duidelijk onder de kraterrand!)
+    // Fase 1-2: dikke lava vult de kraterkom tot vlak onder de overloopgeulen zodat ze er vloeiend overheen loopt!
     // Fase 3 (lavaPlug -> 1): ruwe donkere lavaprop zwelt vol de kom op en bolt ruig op tot net boven de rand
     const isResurgent = ms.resurgentGrowth > 0.35;
     const fillBase = isResurgent
       ? N.lerp(floorY + 0.4, rimY - 0.75, ms.resurgentGrowth)
-      : N.lerp(floorY + 1.0, rimY - 1.65, ms.coneGrowth) + ms.lavaPlug * 1.15;
+      : N.lerp(floorY + 1.4, rimY - 1.05, ms.coneGrowth) + ms.lavaPlug * 0.95;
 
     const domeHeight = isResurgent
       ? 0.8 * ms.resurgentGrowth
-      : 1.05 * (1.0 - ms.eruptionIntensity * 0.6) + ms.lavaPlug * 2.55;
+      : 1.15 * (1.0 - ms.eruptionIntensity * 0.6) + ms.lavaPlug * 2.45;
 
     const profile = Math.pow(Math.max(0, 1.0 - rNorm * rNorm), 0.78);
 
@@ -579,20 +579,20 @@
           const idx = r * (wall.cols + 1) + c;
 
           if (wall.axis === 'z0') {
-            pos.setXYZ(idx, dist, y, 0.16);
+            pos.setXYZ(idx, dist, y, 0.10);
           } else {
-            pos.setXYZ(idx, 0.16, y, dist);
+            pos.setXYZ(idx, 0.10, y, dist);
           }
 
           // Verticale temperatuurgradiënt in de doorsnede van de lavaprop:
           // Onderin bij de kraterpijp gloeiend oranje-rood -> bovenin dikke donkere gestolde lavakorst!
-          const crustFactor = N.smoothstep(0.32 - ms.lavaPlug * 0.15, 0.88, vr);
+          const crustFactor = N.smoothstep(0.28 - ms.lavaPlug * 0.15, 0.82, vr);
           const edgeCool = N.smoothstep(0.55, 1.0, rNorm);
           const cool = N.clamp(Math.max(crustFactor, edgeCool * 0.85), 0, 1);
 
-          const cr = N.lerp(1.0, 0.24, cool);
-          const cg = N.lerp(0.84, 0.21, cool);
-          const cb = N.lerp(0.72, 0.21, cool);
+          const cr = N.lerp(1.0, 0.20, cool);
+          const cg = N.lerp(0.84, 0.18, cool);
+          const cb = N.lerp(0.72, 0.18, cool);
           tmpCol.setRGB(cr, cg, cb).convertSRGBToLinear();
           col.setXYZ(idx, tmpCol.r, tmpCol.g, tmpCol.b);
         }
@@ -725,7 +725,7 @@
     this.flowMeshes = [];
 
     for (let i = 0; i < this.flowSpecs.length; i++) {
-      const segs = 34;
+      const segs = 44;
       const vCount = (segs + 1) * crossPts;
       const positions = new Float32Array(vCount * 3);
       const colors = new Float32Array(vCount * 3);
@@ -970,7 +970,7 @@
       this.faultZ.arrow.position.y = arrowY;
     }
 
-    // 5. Echte, dikke 3D-lavastromen over de hele vulkaan (met opstaande donkere zijwanden & gloeiend middenkanaal)
+    // 5. Echte, dikke 3D-lavastromen die naadloos VANUIT de kraterkom door de overloopgeulen naar buiten stromen!
     const lavaFlowVis =
       N.smoothstep(0.32, 0.95, ms.p) * (1.0 - N.smoothstep(2.92, 3.55, ms.p));
     this.lavaFlowsGroup.visible = lavaFlowVis > 0.02;
@@ -980,10 +980,11 @@
       this.lavaFlowMat.emissiveIntensity = (1.35 + lavaFlowVis * 0.55 + ms.eruptionIntensity * 0.65) * lavaBoost;
 
       const craterR = N.lerp(3.5, 5.4, ms.coneGrowth);
-      const startR = craterR * 0.95;
-      // 7-punts 3D-profiel: ingebedde voet, steile buitenwand, verhoogde donkere lavawal, bol gloeiend middenkanaal
+      // Begin midden-in de lavakom (0.58 * craterR) zodat de lava vloeiend over de inkeping in de kraterrand stroomt!
+      const startR = craterR * 0.58;
+      const rimRefY = this.terrain.getElevationAtState(-craterR * 1.02, 0, ms);
       const crossOffsets = [-1.06, -0.88, -0.58, 0.0, 0.58, 0.88, 1.06];
-      const crossHeights = [-0.45, 0.55, 1.12, 1.24, 1.12, 0.55, -0.45];
+      const crossHeights = [-0.45, 0.52, 1.08, 1.22, 1.08, 0.52, -0.45];
       const tmpCol = new THREE.Color();
 
       for (let i = 0; i < this.flowMeshes.length; i++) {
@@ -998,7 +999,7 @@
         const pos = fm.geo.attributes.position;
         const col = fm.geo.attributes.color;
         const stratoReachFactor = N.lerp(1.0, 0.78 + this.stratoLavaPulse * 0.28, inStratoPhase);
-        const reach = N.lerp(startR + 6.5, sp.maxR * stratoReachFactor, lavaFlowVis);
+        const reach = N.lerp(craterR + 6.5, sp.maxR * stratoReachFactor, lavaFlowVis);
         const cosA = Math.cos(sp.angle);
         const sinA = Math.sin(sp.angle);
         const perpX = -sinA;
@@ -1007,31 +1008,45 @@
         for (let s = 0; s <= fm.segs; s++) {
           const u = s / fm.segs;
           const r = N.lerp(startR, reach, u);
-          const wiggle = Math.sin(u * sp.freq + i * 1.9) * 1.65 * u;
+          // Pas kronkeling pas toe buiten de overloopgeul (zodat de monding precies door de inkeping stroomt!)
+          const outsideT = N.smoothstep(craterR * 1.05, craterR * 1.75, r);
+          const wiggle = Math.sin(u * sp.freq + i * 1.9) * 1.65 * outsideT;
           const cx = cosA * r + perpX * wiggle;
           const cz = sinA * r + perpZ * wiggle;
 
-          // Zachte start over de kraterrand + afgeronde 3D-lavakop aan het uiteinde (u -> 1)
-          const startEnv = N.smoothstep(0.0, 0.10, u);
+          // Zachte trechter-monding in de kraterkom + afgeronde 3D-lavakop aan het uiteinde (u -> 1)
+          const mouthTuck = N.smoothstep(0.0, 0.06, u);
           const noseDrop = 1.0 - N.smoothstep(0.90, 1.0, u);
           const tipWidth = 1.0 - N.smoothstep(0.84, 1.0, u) * 0.72;
-          const halfW = sp.width * (0.58 + 0.50 * Math.sin(u * Math.PI * 0.85)) * tipWidth * (0.65 + 0.35 * startEnv);
-          const lobeBump = 1.0 + Math.sin(u * 22.0 + i * 2.3) * 0.12;
+          const mouthWidthFactor = N.lerp(0.66, 1.0, outsideT);
+          const halfW = sp.width * mouthWidthFactor * (0.62 + 0.44 * Math.sin(u * Math.PI * 0.85)) * tipWidth;
+          const lobeBump = 1.0 + Math.sin(u * 22.0 + i * 2.3) * 0.12 * outsideT;
           const coolDown = N.smoothstep(0.56, 1.0, u);
 
           for (let k = 0; k < fm.crossPts; k++) {
             const px = cx + perpX * crossOffsets[k] * halfW;
             const pz = cz + perpZ * crossOffsets[k] * halfW;
             const groundY = this.terrain.getElevationAtState(px, pz, ms);
+
+            // Binnen de kraterkom (r < craterR * 1.20) volgt de lava het niveau van de lavakom & krult dik en vloeiend over de geul!
+            let baseSurfY = groundY;
+            if (r < craterR * 1.22) {
+              const rNorm = N.clamp(r / (craterR * 1.05), 0, 1);
+              const poolY = this._computeCraterFillHeight(px, pz, rNorm, rimRefY, summitFloorY, ms);
+              const blendToGround = N.smoothstep(craterR * 0.72, craterR * 1.18, r);
+              const rimBridge = Math.sin(N.clamp((r - craterR * 0.65) / (craterR * 0.55), 0, 1) * Math.PI) * 0.68;
+              baseSurfY = Math.max(groundY + rimBridge * 0.55, N.lerp(poolY - 0.05, groundY, blendToGround) + rimBridge);
+            }
+
             const rawH = crossHeights[k];
-            // Afgeronde neus aan begin (kraterrand) en einde (lavakop zakt in terrein)
+            const mouthScale = N.lerp(0.58, 1.0, outsideT) * mouthTuck;
             const hBoost =
               rawH > 0
-                ? rawH * lobeBump * (0.35 + 0.65 * startEnv) * (0.12 + 0.88 * noseDrop) - (1.0 - noseDrop) * 0.45
+                ? rawH * lobeBump * (0.35 + 0.65 * mouthScale) * (0.12 + 0.88 * noseDrop) - (1.0 - noseDrop) * 0.45 - (1.0 - mouthTuck) * 0.42
                 : rawH;
             const idx = s * fm.crossPts + k;
 
-            pos.setXYZ(idx, px, groundY + hBoost, pz);
+            pos.setXYZ(idx, px, baseSurfY + hBoost, pz);
 
             const isOuterWall = k === 0 || k === 1 || k === 5 || k === 6;
             const isLevee = k === 2 || k === 4;
